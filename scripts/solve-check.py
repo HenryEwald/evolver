@@ -152,6 +152,13 @@ def hessian_seek_unchanged():
 
 
 @case
+def area_normalized():
+    # itdebug makes the solver test its residual with the product of matrix and step (FIX-701)
+    out = run((root/'fe'/'mound.fe').read_text(), 'area_normalization on\nitdebug on\nr\nsolve', 'normalized')
+    yield 'the product with the shifted matrix has the metric', 'Solve' in out and 'WARNING 2561' not in out, out
+
+
+@case
 def names_of_words():
     # Each spelling of a call; every one must run the command.
     lines = ['aa := { solve; }', 'aa', 'bb := { solve 7 }', 'bb', 'cc := solve', 'cc', 's :::= solve 4', 's',
@@ -361,6 +368,30 @@ def no_hessian():
     out = run((root/'fe'/'knotty.fe').read_text(errors='replace'), 'set_insul\nset_hooke\ng 60\n%s\nsolve 3\n%s' % (SHOW, SHOW), 'knot2')
     m = marks(out)[-2:]
     yield 'step limit holds for gradient steps', m[1].startswith('s=2 n=3') and number(m[1], 'e') < number(m[0], 'e'), out
+
+
+# sqcurve_string and sqcurve_string_marked have a Hessian only for power 2 (FIX-597).
+@case
+def curvature_power():
+    def model(line, head=''):
+        return STRING.replace('1 1 2\n2 2 3\n3 3 4', '1 1 2 mark\n2 2 3 mark\n3 3 4 mark').replace(' mark', ' sqcurve_string_mark 1') % (
+            head + 'define edge attribute sqcurve_string_mark integer\nquantity bend energy method ' + line)
+    for k, (what, line, head, before, gradient) in enumerate((
+            ('default', 'sqcurve_string global', '', '', False),
+            ('parameter_1 2', 'sqcurve_string global parameter_1 2', 'parameter curvature_power = 3\n', '', False),
+            ('parameter_1 3', 'sqcurve_string global parameter_1 3', '', '', True),
+            ('parameter_1 1.5', 'sqcurve_string global parameter_1 1.5', '', '', True),
+            ('global 3', 'sqcurve_string global', 'parameter curvature_power = 3\n', '', True),
+            ('global set to 3', 'sqcurve_string global', '', 'curvature_power := 3', True),
+            ('global set to 2', 'sqcurve_string global', 'parameter curvature_power = 3\n', 'curvature_power := 2', False),
+            ('modulus 0', 'sqcurve_string global parameter_1 3', '', 'bend.modulus := 0', False),
+            ('marked', 'sqcurve_string_marked global', '', '', False),
+            ('marked 3', 'sqcurve_string_marked global parameter_1 3', '', '', True),
+            ('marked global 3', 'sqcurve_string_marked global', '', 'curvature_power := 3', True))):
+        out = run(model(line, head), '%s\nsolve 200\n%s' % (before, SHOW), 'power%d' % k)
+        says = 'has a Hessian only for curvature power 2' in out
+        yield 'curvature power, ' + what, says == gradient and clean(out) and marks(out)[-1].startswith('s=%d' % gradient), out
+        yield 'straight, ' + what, abs(number(marks(out)[-1], 'e') - 2) < 1e-6, out
 
 
 # The energy has a kink at its minimum, where the Hessian says nothing about it.

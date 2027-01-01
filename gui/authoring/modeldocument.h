@@ -160,8 +160,8 @@ struct Quantity {
 // uchar, ushort_int, uint, long_int, char, short_int); `sizes` holds one
 // resolved integer per dimension, at most MAXARRAYDIMS = 8, and is empty for a
 // scalar.  Rules are the ones measured on the CLI (validate()).  The
-// `function` form is not offered: every datafile function attribute is
-// refused by this engine (DATAFILE ERROR 2099) or ends it.
+// `function` form is not offered: the engine reads it (FIX-473), the author
+// document does not write it (FIX-747).
 struct ExtraAttribute {
     AuthorId authorId;
     QString element="vertex";

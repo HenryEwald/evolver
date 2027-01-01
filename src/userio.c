@@ -571,6 +571,29 @@ bridge_input_done:
   return 1; /* not EOF */
 } // end prompt_part()
 
+/***********************************************************************
+*
+*  function: prompt_user()
+*
+*  purpose:  A question that arises while a datafile is being loaded goes to
+*            the input that asked for the load, not to the datafile.
+*/
+
+int prompt_user(
+  char *promptmsg,
+  char *inmsg,
+  int max
+)
+{ FILE *fd = commandfd;
+  int retval;
+
+  if ( read_depth > 1 && cmdfile_stack[read_depth-1].top_datafile )
+    commandfd = cmdfile_stack[read_depth-2].fd;
+  retval = prompt(promptmsg,inmsg,max);
+  commandfd = fd;
+  return retval;
+} // end prompt_user()
+
 int prompt(
   char *promptmsg, /* to user */
   char *inmsg,    /* from user, space already allocated */
@@ -773,6 +796,7 @@ void push_commandfd(
 
   strncpy(cmdfile_stack[read_depth].filename,name,PATHSIZE-1);
   cmdfile_stack[read_depth].datafile_flag = datafile_flag;
+  cmdfile_stack[read_depth].top_datafile = 0;
   if ( read_depth > 0 )
      cmdfile_stack[read_depth-1].line = line_no; /* save previous line number */
   line_no = 1;

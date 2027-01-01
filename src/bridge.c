@@ -301,19 +301,28 @@ static long bridge_parameter_count(void)
   for(i=0;i<web.global_count;i++) if(bridge_is_parameter(globals(i))) n++;
   return n;
 }
-/* Whether the stored quantity/volume values predate the last mutation. This
-   mirrors the test show_volumes() uses to decide it must recalculate, but
-   only reports it: a snapshot never triggers calc_content(). */
+/* D-304: one rule for every published body volume, quantity and method
+   instance.  A value is current only if a pass computed it after the last
+   change that can affect it: value_current() in query.c.  A snapshot only
+   reports this: it never triggers calc_content(). */
+static int bridge_volumes_current(void)
+{
+  body_id b_id;
+  if(!web.bodycount) return 1;
+  FOR_ALL_BODIES(b_id)
+    if(!equal_id(b_id,web.outside_body) && !body_volume_current(b_id))
+      return 0;
+  return 1;
+}
 static int bridge_values_stale(void)
 {
   int k;
-  if(fixed_volume_timestamp<global_timestamp) return 1;
-  if(info_volume_timestamp<global_timestamp) return 1;
+  if(!bridge_volumes_current()) return 1;
   for(k=0;k<gen_quant_count;k++) {
     struct gen_quant *q=GEN_QUANT(k);
     if(q->flags & Q_DELETED) continue;
     if(!(q->flags & (Q_FIXED|Q_INFO|Q_ENERGY))) continue;
-    if(q->timestamp<global_timestamp) return 1;
+    if(!value_current(q->timestamp)) return 1;
   }
   return 0;
 }
@@ -802,11 +811,9 @@ static void add_flow_settings(cJSON *values,int loaded)
   cJSON_AddStringToObject(caps,"flow_homothety_reason",
     "Cannot do homothety without bodies (error 1233).");
 }
-/* 21av: numeric iteration switches.  approx_curv and stability_test share
-   the mobility matrix code (mobility_setup), which crashes this engine on
-   fixed vertices, volume constraints, constraints and strings (measured on
-   fe/cube.fe, fe/mound.fe, fe/knotty.fe, fe/cat.fe and fe/quad.fe), so only
-   switching approx_curv off is offered and stability_test is never sent. */
+/* 21av: numeric iteration switches.  Only switching approx_curv off is
+   offered; typed on, it works (FIX-471).  stability_test crashes on models
+   with fixed or boundary vertices and is never sent. */
 static void add_numeric_settings(cJSON *values,int loaded)
 {
   cJSON *s,*caps;
@@ -820,9 +827,8 @@ static void add_numeric_settings(cJSON *values,int loaded)
   cJSON_AddBoolToObject(s,"approx_curv",approx_curve_flag?1:0);
   cJSON_AddBoolToObject(caps,"numeric_approx_curv",approx_curve_flag?1:0);
   cJSON_AddStringToObject(caps,"numeric_approx_curv_reason",
-    "Unavailable in this engine: with approx_curv on, g crashes on models with "
-    "fixed vertices, volume constraints, constraints or strings (mobility_setup; "
-    "measured on cube, mound and knotty). Only switching it off is offered.");
+    "approx_curv is off. Only switching it off is offered here; type "
+    "approx_curv on at the command prompt to use it.");
   cJSON_AddBoolToObject(caps,"stability_test",0);
   cJSON_AddStringToObject(caps,"stability_test_reason",
     "Unavailable in this engine: stability_test crashes or corrupts memory on "
@@ -1265,6 +1271,7 @@ static void add_element_entry(cJSON *list,int type,element_id id)
       body_id b_id=id;
       ATTR attr=get_battr(b_id);
       add_real(e,"volume",get_body_volume(b_id));
+      cJSON_AddBoolToObject(e,"stale",!body_volume_current(b_id));
       add_real(e,"pressure",get_body_pressure(b_id));
       add_real(e,"target_volume",get_body_fixvol(b_id));
       add_real(e,"volconst",get_body_volconst(b_id));
@@ -1398,6 +1405,7 @@ static void add_bodies(cJSON *values,struct bridge_budget *budget)
     add_id(entry,"id",b_id);
     add_count(entry,"ordinal",(long)ordinal(b_id)+1);
     add_real(entry,"volume",get_body_volume(b_id));
+    cJSON_AddBoolToObject(entry,"stale",!body_volume_current(b_id));
     add_real(entry,"pressure",get_body_pressure(b_id));
     add_real(entry,"target_volume",get_body_fixvol(b_id));
     add_real(entry,"volconst",get_body_volconst(b_id));
@@ -1644,7 +1652,7 @@ static void add_quantities(cJSON *values,struct bridge_budget *budget)
     add_count(entry,"method_count",(long)q->method_count);
     cJSON_AddBoolToObject(entry,"default_quantity",
         (q->flags & DEFAULT_QUANTITY)?1:0);
-    cJSON_AddBoolToObject(entry,"stale",q->timestamp<global_timestamp);
+    cJSON_AddBoolToObject(entry,"stale",!value_current(q->timestamp));
     methods=cJSON_AddArrayToObject(entry,"methods");
     for(j=0;j<q->method_count;j++) {
       int number=abs(q->meth_inst[j]);
@@ -1665,7 +1673,7 @@ static void add_quantities(cJSON *values,struct bridge_budget *budget)
           (mi->flags & IGNORE_CONSTR)?1:0);
       cJSON_AddBoolToObject(method,"ignore_fixed",
           (mi->flags & IGNORE_FIXED)?1:0);
-      cJSON_AddBoolToObject(method,"stale",mi->timestamp<global_timestamp);
+      cJSON_AddBoolToObject(method,"stale",!value_current(mi->timestamp));
       if(mi->flags & METH_PARAMETER_1)
         add_real(method,"parameter_1",mi->parameter_1);
       if(mi->flags & ELEMENT_MODULUS_FLAG)
@@ -1993,7 +2001,7 @@ static void snapshot_locked(const char *state,uint64_t query)
     add_real(values,"scale",web.scale);
     add_real(values,"ambient_pressure",web.pressure);
     add_real(values,"constraint_tolerance",web.tolerance);
-    cJSON_AddBoolToObject(values,"volumes_current",web.vol_flag?1:0);
+    cJSON_AddBoolToObject(values,"volumes_current",bridge_volumes_current());
     cJSON_AddBoolToObject(values,"values_stale",bridge_values_stale());
     /* 21ao: set by convert_to_quantities, -q or the everything_quantities
        datafile keyword (the read-only internal variable of that name). */
@@ -2647,11 +2655,15 @@ int bridge_open(int *argc,char ***argv)
   if(pthread_create(&receiver_handle,NULL,receiver,NULL) ||
       pthread_create(&writer_handle,NULL,writer,NULL)) exit(2);
 #endif
-  deadline=now_ms()+5000;
+  /* A client that goes away closes the socket, which sets failed.  This limit
+     is for a silent one; on a loaded PC either side can stand still for many
+     seconds, so a finished handshake counts however late it is. */
+  deadline=now_ms()+60000;
   for(;;) {
     int done,failed; LOCK(); done=bridge.negotiated; failed=bridge.failed; UNLOCK();
-    if(failed || now_ms()>deadline) exit(3);
+    if(failed) exit(3);
     if(done) break;
+    if(now_ms()>deadline) exit(3);
 #ifdef WIN32
     Sleep(10);
 #else

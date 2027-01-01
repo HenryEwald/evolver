@@ -3396,7 +3396,8 @@ square power of distance between closest points of edges:
     Energy = 1/d^2 * |e1||e2|
 
  This should be roughly the same as edge_edge_knot_energy, but distances
-are calculated from edge midpoints there. This is not a smooth function, so
+are calculated from edge midpoints there. Edges with
+a common vertex are left out. This is not a smooth function, so
 we don't try to compute a gradient. DO NOT use as an energy; use just for
 info_only quantities.
  Element: edge. Parameters: none. Models: linear. Ambient dimension: 3.
@@ -4347,9 +4348,13 @@ q6: x3*x2  // 34 component
 
 <-------------------- facet_2form_sq_integral ---------------------------->
 facet_2form_sq_integral 
-Named method. Description: Integral of the square of a 2-form over a
-facet. Meant for ambient dimensions higher than 3. Uses Gaussian cubature
-of order integral_order_2D. Element: facet. Parameters: form_integrand
+Named method. Description: Square of the integral of a 2-form over a
+facet; the value of a quantity is the sum of these squares over its facets.
+The square is taken after the integral, so a 2-form that changes sign
+within a facet can cancel there, and the value depends on the
+triangulation: refining a flat facet with a constant 2-form into four equal
+facets divides the value by four. Meant for ambient dimensions higher than
+3. Uses Gaussian cubature of order integral_order_2D. Element: facet. Parameters: form_integrand
 (components in lexicographic order). Models: linear. Ambient dimension:
 any. Hessian: no. Orientable: no. Example datafile declaration in 4D: 
  
@@ -4431,6 +4436,25 @@ extension I use for datafilenames, since in early versions of Evolver,
 the datafile had to explicitly list all the facetedges.
 Synonyms: facetedges, facet_edge, facet_edges.
 
+<-------------------- facet_general_hi_d_integral ---------------------------->
+
+Named method. Description: Integral of a scalar function of position and
+oriented facet 2-vector over a facet, for any space dimension. Uses Gaussian
+cubature of order integral_order_2D. The components of the 2-vector are
+represented by continuing the coordinate indices, in the order 12, 13, ...,
+23, .... That is, in 4D the position coordinates are x1,x2,x3,x4 and the
+components 12, 13, 14, 23, 24, 34 are x5,x6,x7,x8,x9,x10; in 5D the ten
+components are x6 to x15. The component ij is u_i*v_j - u_j*v_i for the facet
+sides u and v, and it changes sign with the facet orientation. For proper
+behavior, the integrand should be homogeneous of degree 1 in the components.
+Element: facet. Parameters: scalar_integrand. Models: linear, quadratic.
+Ambient dimension: any. Hessian: yes. Example: The facet area in 4D could be
+calculated with this quantity:
+
+  quantity surfacearea energy method facet_general_hi_d_integral
+  scalar_integrand: sqrt(x5^2 + x6^2 + x7^2 + x8^2 + x9^2 + x10^2)
+
+
 <-------------------- facet_general_integral ---------------------------->
 
 Named method. Description: Integral of a scalar function of position and
@@ -4440,7 +4464,8 @@ continuing the coordinate indices. That is, in 3D the position coordinates
 are x1,x2,x3 and the normal components are x4,x5,x6. For proper behavior,
 the integrand should be homogeneous of degree 1 in the normal components.
 Element: facet. Parameters: scalar_integrand. Models: linear, quadratic,
-Lagrange. Ambient dimension: any. Hessian: yes. Example: The facet area
+Lagrange. Ambient dimension: 3; for higher dimensions use
+facet_general_hi_d_integral. Hessian: yes. Example: The facet area
 could be calculated with this quantity:
 
   quantity surfacearea energy method facet_general_integral
@@ -4449,13 +4474,15 @@ could be calculated with this quantity:
 
 <-------------------- facet_knot_energy ---------------------------->
 
-Named method. Description: Charge on vertex is proportional to area of
-neighboring facets. Meant for knotted surfaces in 4D. Power law of
-potential is adjustable via the global parameter `surface_knot_power'. See also
+Named method. Description: Charge on vertex is the total area of the
+neighboring facets. The energy is the sum over all ordered pairs of vertices
+of the product of the charges divided by a power of the distance. Meant for
+knotted surfaces in 4D. The power is adjustable via the global parameter
+`surface_knot_power', default 4. See also
 facet_knot_energy_fix. Element: vertex. Parameters: none. Models: linear.
 Ambient dimension: any. Hessian: no. Example datafile declaration:
 
-parameter knot_power  2     // the default
+parameter surface_knot_power  4     // the default
 quantity knotten energy method facet_knot_energy global
 
 
@@ -4464,10 +4491,11 @@ quantity knotten energy method facet_knot_energy global
 <-------------------- facet_knot_energy_fix ---------------------------->
 
 Named method. Description: Provides adjacent vertex correction to
-facet_knot_energy. Element: vertex. Parameters: none. Models: linear.
+facet_knot_energy. It is the same sum, over the pairs of vertices that are
+joined by an edge. Element: vertex. Parameters: none. Models: linear.
 Ambient dimension: any. Hessian: no. Example datafile declaration:
 
-parameter surface_knot_power  2     // the default
+parameter surface_knot_power  4     // the default
 quantity knotten energy method facet_knot_energy global
                         method facet_knot_energy_fix global
 
@@ -4540,10 +4568,10 @@ Named method. Description: Integral of a vectorfield inner product with
 the surface normal over a facet. The normal is the right-hand rule normal
 of the facet as defined in the datafile. Uses Gaussian cubature of order
 integral_order_2D. Element: facet. Parameters: vector_integrand. Models:
-linear, quadratic, Lagrange, simplex. Ambient dimension: any. Hessian: yes.
+linear, quadratic, Lagrange, simplex. Ambient dimension: 3. Hessian: yes.
 Orientable: yes. Example datafile declaration, for volume equivalent:
 
-quantity fvint energy method facet_vector_integrand
+quantity fvint energy method facet_vector_integral global
 vector_integrand:
 q1: 0
 q2: 0
@@ -4938,7 +4966,10 @@ window. Default off.
  Named method. Description: Gravitational energy, integral of p z^2/2 dxdy
 over a facet, where p is difference in adjacent body densities. Note: this
 method uses the gravitational constant as the modulus if invoked as
-full_gravity_method. Just gravity_method does not automatically use the
+full_gravity_method; a declared modulus multiplies it, and the value is zero
+while gravity is off. As an energy quantity it adds to the built-in
+gravitational energy of the bodies, and does not replace it.
+Just gravity_method does not automatically use the
 gravitational constant. Element: facet. Parameters: none. Models: linear,
 quadratic, Lagrange. Ambient dimension: 3. Hessian: yes. Orientable: yes.
 Example datafile declaration:
@@ -9131,8 +9162,18 @@ will inherit the edge method.
 <-------------------- neo_mu ---------------------------->
 
 neo_hookean 
-Named method. Contributed by Prof. Rabah Bouzidi. I don't seem to have the
-compact formula for this one. Needs neo_lambda, neo_mu, and form_factors.
+Named method. Contributed by Prof. Rabah Bouzidi. The energy density, per
+area of the unstrained facet, is
+  neo_mu/2*(tr(C) - 3) - neo_mu*ln(J) + neo_lambda/2*(ln(J))^2
+where C is the Cauchy-Green tensor of the material in three dimensions and
+J = sqrt(det(C)). In the facet, C = FQ, with F the Gram matrix of the sides
+of the strained facet and Q the inverse of the Gram matrix of the
+unstrained one. The entry of C across the facet, c, follows from the
+condition of plane stress, neo_mu*(c - 1) + neo_lambda*ln(J) = 0. The
+energy of a facet that collapses to area 0 is infinite, which is an error.
+neo_lambda must be greater than -2*neo_mu. Needs real-valued facet
+attributes neo_lambda and neo_mu, and the facet attribute form_factors,
+described in linear_elastic.
 Element: facet. Parameters: none. Models: linear. Ambient dimension: any.
 Hessian: yes. Example datafile declaration: 
  
@@ -12471,13 +12512,13 @@ tangent to f2 at x_2. The energy is conformally invariant for p = 1 and q =
 4. For p=0 and q=1, one gets electrostatic energy for a uniform charge
 density. Note that facet self-energies are not included. For electrostatic
 energy, this is approximately 2.8A^{3/2} per facet.
- The powers p and q are Evolver variables surface_knot_power and
-surface_cos_power respectively. The defaults are p=1 and q=4. Element:
+ The angular power p is the Evolver variable surface_cos_power, and the
+distance power q is surface_knot_power. The defaults are p=1 and q=4. Element:
 facet. Parameters: none. Models: linear. Ambient dimension: any. Hessian:
 no. Example datafile declaration:
 
-parameter surface_knot_power  1     // the default
-parameter surface_cos_power  4     // the default
+parameter surface_knot_power  4     // the default
+parameter surface_cos_power  1     // the default
 quantity knotten energy method sphere_knot_energy global
 
 
@@ -15152,12 +15193,23 @@ are "hemisphere" for a Wulff shape that is an upper unit hemisphere, and
 "lens" for two unit spherical caps of thickness 1/2 glued together on a
 horizontal plane. These two don't need separate files.
 
+The lens is the same above and below its plane, so the orientation of a
+facet does not matter. With the hemisphere, a horizontal facet has its area
+as energy with an upward normal and energy 0 with a downward one.
+
+Crystalline integrands are only for the soapfilm model in three dimensions
+(error 1385) and the linear model. A change to the quadratic or Lagrange
+model is refused (error 2859). Edge tensions still multiply the length of an
+edge, and total_area is the geometric area, not the crystalline energy.
+
 <-------------------- wulff_energy ---------------------------->
 
 Named method. Description: Method version of wulff energy. If Wulff
 filename is not given in top section of datafile, then the user will be
-prompted for it. Element: facet. Parameters: none. Models: linear. Ambient
-dimension: 3. Hessian: no. Example datafile declaration:
+prompted for it. Multiplies by the facet density. A change to the quadratic
+or Lagrange model is refused (error 2859). Element: facet. Parameters: none.
+Models: linear. Ambient dimension: 3. Hessian: no. Example datafile
+declaration:
 
    wulff "crystal.wlf"
    quantity wolf energy method wulff_energy global

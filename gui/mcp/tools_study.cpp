@@ -484,11 +484,11 @@ void registerStudyTools(ToolRegistry &tools,SessionManager &sessions,EnginePool 
         reportHandler(a,ctx,[reply](ToolResult r) {
             if(!r.isError) {
                 QJsonObject result; for(const auto &key:{"moments","body_count","tables_in_file","provenance"}) result[key]=r.structured[key];
-                // FIX-171: a null moment carries its reason. Info-only moment quantities are
-                // evaluated by a top-level v (show_volumes), not by g or recalc (D-278).
+                // FIX-171: a null moment carries its reason. A change after the last pass (a
+                // modulus, for one) leaves the moments stale (D-304); recalc or v renews them.
                 auto warnings=r.structured["warnings"].toArray();
                 bool stale=false; for(const auto &w:warnings) stale|=w.toString().contains("stale",Qt::CaseInsensitive);
-                if(stale) warnings.append("Volume moments are info-only quantities: g and recalc do not evaluate them. Send a top-level v command, then call moments_get again.");
+                if(stale) warnings.append("Volume moments are info-only quantities that an earlier change left stale. Send recalc or a top-level v command, then call moments_get again.");
                 result["warnings"]=warnings; r.structured=result; r.summary="Body volume moments";
             }
             reply(r);

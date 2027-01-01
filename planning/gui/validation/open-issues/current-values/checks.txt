@@ -1,0 +1,26 @@
+Group 9b, published values that are old but shown as current. Task 14: FIX-485, FIX-506. Engine sources at 0a09d437
+(2df9e67c changes comments only), 2026-12-31. The rule is D-304 in planning/gui/DECISIONS.md.
+
+Before, cube.fe with info_only quantities, published state against print and against a full recalculation:
+  no target, g          volume 1, volumes_current true; print gives 0.033 (FIX-485)
+  -q, no target         the same, and still so after solve, recalc and r
+  recalc                info_only values old, marked stale; the command left them so (FIX-506)
+  modulus or volconst   quantity and instance not marked, and print gives the old value too
+  attribute in a formula (set edge wt 3)   the same
+  g with a target       a right energy quantity marked stale, because redrawing raised the clock
+
+After: gui/protocol/test_real_engine.py, block D-304, 164 states. Four models (with and without a target, plain and
+everything_quantities), after load, g, solve, recalc, v, Q, r, and changes of a variable (also inside a function), an
+attribute (also an element of an array), a function, a modulus, a volconst, and a vertex with autorecalc off.
+In every state: a value not marked stale equals the value after recalc to 1e-9; print equals it too; volumes_current
+and values_stale follow from the entries; after recalc, Q or v nothing is stale. An instance of a quantity with
+modulus 0 is not computed: it stays marked stale, and print gives its last value.
+
+Time, parent commit | new CLI, -p1, alternating runs alone on the PC, shortest and median seconds, same output:
+  r r r, m 0.002, g 6000 (16 pairs)   1.302 1.482 | 1.305 1.467
+  r r r r, g 300 (5 pairs)            0.534 0.597 | 0.506 0.603
+  60000 loop assignments (5 pairs)    0.053 0.055 | 0.053 0.054
+
+GUI routes state 37/37, evolution 97/97, quantity-tools 161/161, model-history 91/91.
+content-check 591/591; method-check 15 models, 0 fail; iterate-check 52, settings-check 418, dump-check 66, 0 failed;
+solve-check all passed; smoke pass; test_real_engine pass. expression-check 4664 and threaded-hessian: pass at 0a09d437.

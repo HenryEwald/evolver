@@ -1163,9 +1163,9 @@ QList<Diagnostic> ModelDocument::validate() const
                   "in the "+settings.order+" model (engine error "+notes.linearError+", measured with M 2)",
                   owner,prefix+"method");
         if(notes.maxSpaceDimension>0 && n>notes.maxSpaceDimension)
-            issue(result,"method_model",what+": "+info->name+" works in phase space of 2N coordinates, at most "
-                  "MAXCOORD 6, so R^"+QString::number(n)+" is too high (engine error "+notes.maxDimensionError+
-                  ", measured)",owner,prefix+"method");
+            issue(result,"method_model",what+": "+info->name+" works in at most "+
+                  QString::number(notes.maxSpaceDimension)+" space dimensions, so R^"+QString::number(n)+
+                  " is too high (engine error "+notes.maxDimensionError+", measured)",owner,prefix+"method");
         for(const auto &need: notes.attributes) {
             const ExtraAttribute *found=nullptr;
             for(const auto &attribute: attributes)

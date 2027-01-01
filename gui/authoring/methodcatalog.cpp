@@ -117,6 +117,8 @@ QHash<QString,MethodNotes> buildNotes()
     notes["sqcurve_string_marked"].attributes={{"edge","sqcurve_string_mark",{},"2184",{},false}};
     notes["ackerman"].maxSpaceDimension=3;
     notes["ackerman"].maxDimensionError="1580";
+    notes["sqcurve2_string"].maxSpaceDimension=2;
+    notes["sqcurve2_string"].maxDimensionError="5915";
     return notes;
 }
 

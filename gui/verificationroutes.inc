@@ -14,6 +14,7 @@
 {"section", verifySection, Parallel, Cube, Verify},
 {"dense-mesh", verifyDenseMesh, Parallel, Cube, Verify},
 {"stl-export", verifyStlExport, Parallel, Cube, Verify},
+{"design-preparation", verifyDesignPreparation, Parallel, Cube, Verify},
 {"sequence", verifySequence, Parallel, Cube, Verify},
 {"learn", verifyLearn, Parallel, Cube, Verify},
 {"learn-review", verifyLearnReview, Parallel, Cube, Verify},

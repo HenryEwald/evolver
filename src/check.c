@@ -421,7 +421,10 @@ int facetedge_check(
   { size_t orig;
     e_id = get_vertex_edge(v_id);
     if ( !valid_id(e_id) )
-    { if ( !(get_vattr(v_id) & BARE_NAKED) )
+    { /* a control point inside a facet has no edge */
+      if ( !(get_vattr(v_id) & BARE_NAKED)
+           && !((get_vattr(v_id) & Q_MIDFACET)
+                && valid_element(get_vertex_facet(v_id))) )
       { sprintf(errmsg,"Vertex %s has no edges.\n",
           ELNAME(v_id));
         erroutstring(errmsg);
@@ -613,7 +616,7 @@ facet_check:
          { v_id = get_edge_tailv(e_id);
            if ( id_task(v_id) == this_task )
            { if ( (thiscount != 0) && (get_vattr(v_id) & AXIAL_POINT))
-             { set_facet_fe(f_id,fe_id);       
+             { start_facet_at(f_id,fe_id);
              }
            }
          }
@@ -622,7 +625,7 @@ facet_check:
    #endif
        { v_id = get_edge_tailv(e_id);
          if ( (thiscount != 0) && (get_vattr(v_id) & AXIAL_POINT))
-         { set_facet_fe(f_id,fe_id);       
+         { start_facet_at(f_id,fe_id);
          }
        }
 

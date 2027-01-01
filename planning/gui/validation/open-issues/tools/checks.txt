@@ -1,0 +1,32 @@
+
+Task 46 (group 25): test tools and the method catalog. Code 02d1b6cd.
+
+FIX-474. The only source of "Engine exited or failed" is HeadlessWorkspace::tick(), so a tick ran inside the
+constructor while the process was started. The unit suite mcpPoolLaunchFailure now forces that (events inside the
+launch): without the guard it fails 10 of 10 with the ledger's text, with it it passes 10 of 10.
+FIX-501. The walk waited only for an idle engine, which it also is between the load and the replay of a Redo. It now
+waits until History is at rest for 150 ms and every command it sent has ended. The walks run with a slowed History
+(shell property historyStepDelay, 500 ms). The old wait with the slow History fails undo-check step 3, as reported.
+FIX-511. Also an application defect: History's own state dump was told to the lesson as the learner's command
+(Shell::dispatchInput), so it ended a walk's wait and could complete a learner's next step. It is no longer told.
+The walk now fails when one console line counts twice: before the fix 25 such failures in three routes, after it none.
+The tank-form expectation clear:tankField_opening_radius passed only when it was read before step 2's card was
+placed over the field; it is now checked on step 3, where the learner types there.
+FIX-489. The application was right: a crash left evidence. The two harness scripts took the engine and the MCP
+relay from <checkout>/bin; without bin/evolver-mcp.exe the tester made no call, so nothing crashed (reproduced: the
+two FAIL lines of the entry). They now take the run's engine and the relay beside the GUI, and check that both exist.
+FIX-629. gap-check.py: 81 of 81, among them the Hessian of gap_energy against differences on seven walls. The catalog
+differs in three rows: gap_energy has a Hessian, metric_edge_length needs NEED_SIDE, knot_energy is DIRECT_HESSIAN.
+g_symmetric: since c96a2fe62 the engine adds element terms in runs (src/runs.c), which gives the volume 1 exactly;
+EVOLVER_LEGACY_ORDER=1 gives the old 1 - 1.1e-16. The probe expects 1.
+
+All nine lesson walk routes: the only failures are the three checks of FIX-742 and FIX-743.
+
+Repeats, each time the routes learn-walk-evolve (undo-check), learn-walk-problems (corner, layers, channel,
+spinning), crash-capture, hang-capture, ide-port-quantity-methods and ide-port-element-flags, and the suite
+mcpPoolLaunchFailure:
+  alone     10 of 10, all 6 routes PASS; suite 10 of 10
+  loaded    10 of 10 (two waves of 5 runs with 2 windows each), all 6 routes PASS; suite 10 of 10
+An earlier, heavier load (10 runs at once, 20 windows and 16 unit processes, above the 8 process rule) passed 9 of
+10 route runs and 200 of 200 suite runs. In the tenth the engine failed during an apply: FIX-746, new.
+All 509 unit suites pass.

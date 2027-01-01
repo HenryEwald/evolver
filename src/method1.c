@@ -264,11 +264,7 @@ REAL q_edge_tension_value(struct qinfo *e_info)
       return lagrange_edge_tension_value(e_info);
   energy = sqrt(SDIM_dot(e_info->sides[0][0],e_info->sides[0][0]));
 
-  if ( mi->flags & DEFAULT_INSTANCE )
-  { 
-     add_total_area(energy);
-     set_edge_length(e_info->id,energy);
-  }
+  publish_measure(e_info,energy);
   
   if ( mi->flags & USE_DENSITY )
     energy *= get_edge_density(e_info->id);
@@ -399,11 +395,7 @@ REAL edge_length_q_value(struct qinfo *e_info)
     }
     value += gauss1Dwt[m]*sqrt(SDIM_dot(tang,tang));
   }
-  if ( mi->flags & DEFAULT_INSTANCE )
-  {
-     add_total_area(value);
-     set_edge_length(e_info->id,value); 
-  }
+  publish_measure(e_info,value);
   if ( mi->flags & USE_DENSITY )
       value *= get_edge_density(e_info->id);
   return value;
@@ -553,6 +545,7 @@ REAL edge_scalar_integral_grad(struct qinfo *e_info)
      for ( m = 0 ; m < 2 ; m++ )
         e_info->grad[m][j] = 0.0;
   len = sqrt(SDIM_dot(e_info->sides[0][0],e_info->sides[0][0]));
+  if ( len == 0.0 ) return 0.0; /* no direction; zero, as in quadratic */
   g.block = -1;
   for ( m = 0 ; m < gauss1D_num ; m++ )
   { gauss_formulas(e_info,&g,1,1,m,gauss1D_num);
@@ -804,7 +797,7 @@ REAL edge_scalar_integral_lagr(struct qinfo *e_info)
   struct method_instance *mi = METH_INSTANCE(e_info->method);
 
   for ( m = 0 ; m < gl->gnumpts ; m++ )
-  { e_info->gauss_pt[m][2*SDIM] = m; /* kludge for attr interpolation. */
+  { e_info->gauss_pt[m][POINT_NUMBER] = m; /* kludge for attr interpolation. */
     value += gl->gausswt[m]
          *eval(mi->expr[0],e_info->gauss_pt[m],e_info->id,NULL)
          *sqrt(SDIM_dot(e_info->sides[m][0],e_info->sides[m][0]));
@@ -830,7 +823,7 @@ REAL edge_scalar_integral_lagr_grad(struct qinfo *e_info)
   struct method_instance *mi = METH_INSTANCE(e_info->method);
 
   for ( m = 0 ; m < gl->gnumpts ; m++ )
-  { e_info->gauss_pt[m][2*SDIM] = m; /* kludge for attr interpolation. */
+  { e_info->gauss_pt[m][POINT_NUMBER] = m; /* kludge for attr interpolation. */
     eval_all(mi->expr[0],e_info->gauss_pt[m],SDIM,&val,derivs,e_info->id);
     tang = e_info->sides[m][0];
     len = sqrt(SDIM_dot(tang,tang));
@@ -869,7 +862,7 @@ REAL edge_scalar_integral_lagr_hess(struct qinfo *e_info)
   memset((char*)sumgrad,0,sizeof(sumgrad));
   memset((char*)sumhess,0,sizeof(sumhess));
   for ( m = 0 ; m < gl->gnumpts ; m++ )
-  { e_info->gauss_pt[m][2*SDIM] = m; /* kludge for attr interpolation. */
+  { e_info->gauss_pt[m][POINT_NUMBER] = m; /* kludge for attr interpolation. */
     eval_second(mi->expr[0],e_info->gauss_pt[m],SDIM,&val,
                                                      derivs,second,e_info->id);
     tang = e_info->sides[m][0];
@@ -1990,8 +1983,10 @@ REAL q_edge_torus_area_lagrange_hess(struct qinfo *e_info)
      { g[k][0] -= gl->gausswt[m]*y*gl->gpolypart[m][0][k];
         g[k][1] -= gl->gausswt[m]*dx*gl->gpoly[m][k];
         for ( kk = 0 ; kk < ctrl ; kk++ )
-        { h[k][kk][0][1] -= gl->gausswt[m]*gl->gpoly[m][kk]*gl->gpolypart[m][0][k];
-          h[k][kk][1][0] -= gl->gausswt[m]*gl->gpolypart[m][0][kk]*gl->gpoly[m][k];
+        { h[k][kk][0][1] -= web.torusv*
+                     gl->gausswt[m]*gl->gpoly[m][kk]*gl->gpolypart[m][0][k];
+          h[k][kk][1][0] -= web.torusv*
+                     gl->gausswt[m]*gl->gpolypart[m][0][kk]*gl->gpoly[m][k];
         }
      }
   }
@@ -2813,10 +2808,7 @@ REAL circular_arc_length_value(struct qinfo *e_info)
 
   value = circular_arc_length_all(e_info,METHOD_VALUE);
 
-  if ( mi->flags & DEFAULT_INSTANCE )
-  { add_total_area(value);
-    set_edge_length(e_info->id,value); 
-  }
+  publish_measure(e_info,value);
 
   if ( mi->flags & USE_DENSITY )
     value *= get_edge_density(e_info->id);
@@ -3460,11 +3452,7 @@ int mode;
   d = sqrt(d);
   value = 2*radius*atan2(sqrt(c),d);
 
-  if ( mode == METHOD_VALUE )
-    if ( mi->flags & DEFAULT_INSTANCE )
-    { add_total_area(value);
-      set_edge_length(e_info->id,value); 
-    }
+  if ( mode == METHOD_VALUE ) publish_measure(e_info,value);
 
   value *= density;
   if ( mode == METHOD_VALUE ) return value;

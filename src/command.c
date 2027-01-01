@@ -44,19 +44,7 @@ void recalc()
   if ( overall_size <= 0 ) resize();
   update_display();
 
-  if ( phase_flag )
-  {
-    if ( web.representation == STRING )
-    { edge_id e_id;
-      FOR_ALL_EDGES(e_id)
-        set_e_phase_density(e_id);
-    }
-    else
-    { facet_id f_id;
-      FOR_ALL_FACETS(f_id)
-        set_f_phase_density(f_id);
-    }
-  }
+  set_phase_densities();
 
   #ifdef MPI_EVOLVER
   if ( this_task == 0 )
@@ -580,18 +568,14 @@ void letter_command (int c)
                 }
                 if ( web.representation == STRING )
                 { 
-                  if ( web.counts_reported & vertex_pop_count_bit )
-                    web.vertex_pop_count = 0;
-                  web.vertex_pop_count += n = verpop_str();
+                  n = verpop_str();
                   sprintf(msg,"Vertices popped: %d\n",web.vertex_pop_count);
                   outstring(msg);
                   web.counts_reported |= vertex_pop_count_bit;
                 }
                 else
                 { 
-                  if ( web.counts_reported & edge_pop_count_bit )
-                    web.edge_pop_count = 0;
-                  web.edge_pop_count = n = edgepop_film();
+                  n = edgepop_film();
                   sprintf(msg,"Edges popped: %d\n",web.edge_pop_count);
                   outstring(msg);
                   web.counts_reported |= edge_pop_count_bit;
@@ -606,11 +590,9 @@ void letter_command (int c)
                   break;
                 }
                 if ( web.representation == STRING )
-                  web.vertex_pop_count = n = verpop_str();
+                  n = verpop_str();
                 else
-                  web.vertex_pop_count = n = popfilm();
-                if ( web.counts_reported & vertex_pop_count_bit )
-                  web.edge_pop_count = 0;
+                  n = popfilm();
                 sprintf(msg,"Vertices popped: %d\n",web.vertex_pop_count);
                 outstring(msg);
                 web.counts_reported |= vertex_pop_count_bit;
@@ -986,7 +968,7 @@ void information()
     outstring(msg);
     if ( web.conformal_flag )
       { sprintf(msg,"Euclidean measure: %17.15f\n",
-         (DOUBLE)euclidean_area);
+         (DOUBLE)euclidean_measure());
          outstring(msg);
       }
     if ( web.modeltype == LAGRANGE )
@@ -1437,7 +1419,7 @@ void report_quantities()
      if ( (q->flags & DEFAULT_QUANTITY) && !show_all_quantities ) continue;
      if ( q->flags & Q_DELETED ) continue;
      if ( !(q->flags & (Q_INFO|Q_ENERGY|Q_FIXED)) ) continue;
-     if ( (q->timestamp < graph_timestamp) || (q->timestamp<web_timestamp) )
+     if ( q->timestamp < global_timestamp )
          calc_content(Q_INFO|Q_ENERGY|Q_FIXED);
 
      /* name and value */

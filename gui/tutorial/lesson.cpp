@@ -174,7 +174,7 @@ const QStringList &levelNames() { static const QStringList l = {"basic", "interm
 const QStringList &runsOnNames() { static const QStringList l = {"practice", "own"}; return l; }
 const QStringList &offerSources()
 {
-    static const QStringList l = {"engine-error", "load-error", "editor-problem", "design-check"};
+    static const QStringList l = {"engine-error", "engine-warning", "load-error", "editor-problem", "design-check"};
     return l;
 }
 const QStringList &offerOnFields() { static const QStringList l = {"source", "match"}; return l; }

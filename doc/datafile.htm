@@ -377,10 +377,12 @@ and multiplied by the quantity modulus to get the quantity value.
 The <tt>FUNCTION</tt> <i>methodexpr</i> variant
  defines the quantity as a function of 
 previously defined method instances.  Example:
-<pre>   method_instance qwerty method facet_scalar_integral
+<pre>   method_instance qwerty method facet_scalar_integral global
      scalar_integrand: x^2
-   quantity foobar energy function qwerty^3
+   quantity foobar energy function qwerty.value^3
 </pre>
+An instance used in a function must be declared <tt>GLOBAL</tt> or be
+applied to elements; otherwise its value is 0.
 <p>
 Non-global quantities may
  be applied to elements individually by adding the quantity
@@ -1002,6 +1004,25 @@ The double-quoted filename (with path) refers to a file
                           and  "lens" for two unit spherical caps of
                           thickness 1/2 glued together on a horizontal
                           plane.  These two don't need separate files.
+<p>
+Only these exact names, and "hemi" for "hemisphere", are special; a longer name
+such as "lens-test.wlf" is a file. A file has from 1 to 100 vectors. Text from
+<code>//</code> to the end of a line is a comment, and a line with only a comment
+is not a blank line. Anything after the first blank line is ignored. A line that
+does not have exactly three numbers, a file without vectors and a file
+with too many are errors (5910). The energy uses only the vectors of the file;
+add the vector <code>0 0 0</code> if no facet should have negative energy.
+<p>
+The lens is the same above and below its plane, so a facet and its mirror
+image have the same energy, and the orientation of a facet does not matter.
+The hemisphere is not: a horizontal facet has its area as energy with an upward
+normal and energy 0 with a downward one.
+<p>
+Crystalline integrands are only for the soapfilm model in three dimensions
+(error 1385) and the linear model. A change to the quadratic or Lagrange model
+is refused (error 2859). Edge tensions still multiply the length of an edge, and
+<a href="syntax.htm#total_area">total_area</a> is the geometric area, not the
+crystalline energy.
 <hr>
 <a name="phasefile"></a>
 <a name="phase"></a>
@@ -1019,7 +1040,7 @@ should contain a line of the form
 The information is read from an ASCII file, whose name is given in 
 a double-quoted string.
                      The first line of the file has the number of different
-                     phases.  Each line after consists of two phase numbers
+                     phases, <i>n</i>; phase numbers from 0 to <i>n</i> are valid.  Each line after consists of two phase numbers
                      and the surface tension between them.  Lines not starting
 		     with a pair of numbers are taken to be comments.
 		     If a pair of

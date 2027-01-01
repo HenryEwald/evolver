@@ -138,7 +138,7 @@ int verifyNumericSettings(Shell &shell,Engine &active,const QString &executable,
     // approx_curv: only off is offered; typed on then the control.
     check(both("load "+Actions::quoteString(cube)) && both("autodisplay off"),"approx_curv sample");
     check(button("numeric.approx_curv") && !button("numeric.approx_curv")->isEnabled() &&
-          button("numeric.approx_curv")->toolTip().contains("crashes"),"approx_curv off control disabled while off, with reason");
+          button("numeric.approx_curv")->toolTip().contains("command prompt"),"approx_curv off control disabled while off, with reason");
     check(both("approx_curv on") && numeric(active).value("approx_curv").toBool(),"typed approx_curv on published in both");
     check(formRun("approx-curv-off","numeric.approx_curv",{},"approx_curv off"),"approx_curv off control and typed");
     check(!numeric(active).value("approx_curv").toBool() && numeric(active)==numeric(second),"approx_curv off published in both");
@@ -181,9 +181,8 @@ int verifyNumericSettings(Shell &shell,Engine &active,const QString &executable,
     check(both("load "+Actions::quoteString(root.filePath("fe/simplex3.fe"))) && both("autodisplay off"),"simplex sample");
     check(formRun("utest","analysis.utest",{},"utest"),"utest control and typed");
     compare("utest");
-    // Throwaway CLIs demonstrate the measured crashes.
+    // A throwaway CLI demonstrates the measured crash.
     for(const auto &probe : QList<std::pair<QString,std::pair<QString,QByteArray>>>{
-            {"approx-curv-crash",{"fe/cube.fe","approx_curv on\ng 1\nprint 12345\nq\nq\n"}},
             {"stability-test-crash",{"fe/cube.fe","fix vertex[1]; stability_test\nprint 12345\nq\nq\n"}}}) {
         QProcess crash; crash.setWorkingDirectory(root.absolutePath());
         crash.start(root.filePath("bin/evolver.exe"),{"-p1",root.filePath(probe.second.first)});

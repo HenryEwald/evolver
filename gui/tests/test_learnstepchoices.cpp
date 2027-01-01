@@ -104,12 +104,27 @@ UNIT_SUITE(learnStepChoices)
     QStringList seen = Tutorial::outcomesOf("g 10; ") + Tutorial::outcomesOf("r") + Tutorial::outcomesOf("go 5") + Tutorial::outcomesOf("go 5") + Tutorial::outcomesOf("load \"C:/me/a.fe\"");
     QStringList outcomes;
     for (const auto &o : outcomeChoices(seen)) outcomes << o.label;
-    u.check(outcomes == QStringList({"\"g 10\" finished", "\"r\" finished", "The mesh was refined", "\"go 5\" finished", "A run finished", "A model was loaded"}),
+    u.check(outcomes == QStringList({"\"g 10\" finished", "A run finished", "\"r\" finished", "The mesh was refined", "\"go 5\" finished", "A model was loaded"}),
             "outcomes are offered once, and no file of this computer: " + outcomes.join(", "));
     const QString odd = "print total_energy*(1+2) >> \"a.txt\"";
     const QRegularExpression finds(outcomePattern(odd + ";"));
     u.check(finds.match("  " + odd + " ; ").hasMatch() && !finds.match(odd + "x").hasMatch() && outcomeLabel("engine.commandSucceeded", outcomePattern(odd)) == "\"" + odd + "\" finished"
                 && outcomeLabel("engine.commandSucceeded", "^(g|go) 5$").startsWith("A command like"), "a command is found by its own text and shown as typed");
+
+    // FIX-500: a pattern for more than the recorded command.
+    const QString dumped = "dump \"C:/me/a.dmp\"";
+    const auto same = tryPattern(outcomePattern(dumped), dumped), wide = tryPattern("^\\s*dump\\s+\".+\"\\s*;?\\s*$", dumped), other = tryPattern("^\\s*list", dumped);
+    u.check(commandOf(outcomePattern(dumped)) == dumped && commandOf("^dump.*$").isEmpty(), "a pattern made here gives its command back");
+    u.check(same.usable && same.matches && wide.usable && wide.matches && wide.text == "Matches the recorded command: " + dumped, "a wider pattern still matches: " + wide.text);
+    u.check(QRegularExpression("^\\s*dump\\s+\".+\"\\s*;?\\s*$").match("dump \"D:/mine/b.dmp\"").hasMatch(), "and it matches another file");
+    u.check(other.usable && !other.matches && other.text == "Does not match the recorded command: " + dumped, other.text);
+    const auto broken = tryPattern("dump (", dumped), unknown = tryPattern("^my_report\\b", {});
+    u.check(!broken.usable && broken.text.startsWith("This is not a regular expression: "), broken.text);
+    u.check(unknown.usable && !unknown.matches && unknown.text.startsWith("There is no recorded command"), unknown.text);
+    for (const char *p : {"", ".*", "^.*$", ".", "^", "$", ".+", "\\w", "[a-z]", "(?i)[A-Z]+", "\\s*", "dump|.*", "^(?!quit)", ".{3,}", "^\\s*.*;?\\s*$", "(g|go)?"})
+        u.check(!tryPattern(p, dumped).usable, QString("\"%1\" matches every command and is refused").arg(p));
+    for (const char *p : {"\\bsolve\\b", "(g|go)\\s*\\d+\\s*;\\s*v", "^\\s*'?g(o)?'?\\b", "cp-[0-9]", "facet\\[[0-9]+\\]\\.area", "^\\s*procedure\\s+my_report\\s*\\(\\s*\\)\\s*\\{[\\s\\S]+\\}\\s*;?\\s*$", "r"})
+        u.check(tryPattern(p, {}).usable, QString("\"%1\" is accepted").arg(p));
 
     // The files of a blank or repair step (Task 43).
     const QJsonArray two{QJsonObject{{"id", "b"}, {"solution", "2"}}, QJsonObject{{"id", "a"}, {"check", QJsonObject{{"accept", QJsonArray{"one"}}}}}};

@@ -34,6 +34,8 @@ public:
         if(closing && launched && !engine.hasExited()) engine.terminateOwnedProcess("Sweep shutdown budget");
     }
     qint64 processId() const { return engine.childProcessId(); }
+    // For the unit suite: called in the constructor right after the launch.
+    static std::function<void()> duringLaunch;
 private:
     Engine engine{this}; Policy *policy=nullptr;
     QString sessionId,directory,pendingLoad,failure,operation,buildHash;
@@ -44,7 +46,7 @@ private:
     std::function<void(CommandOutcome)> commandDone;
     std::function<void(QJsonObject,QString)> queryDone;
     std::function<void()> closeDone;
-    bool launched=false,closing=false,cancelPending=false;
+    bool launched=false,closing=false,cancelPending=false,launching=false;
     std::shared_ptr<CommandCapture> capture;
     void tick();
     void finishCommand(const QString &outcome,const QString &error={});

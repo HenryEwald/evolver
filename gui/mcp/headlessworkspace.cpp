@@ -5,6 +5,7 @@
 #include <QUuid>
 #include <QCryptographicHash>
 namespace Mcp {
+std::function<void()> HeadlessWorkspace::duringLaunch;
 HeadlessWorkspace::HeadlessWorkspace(QObject *parent):Workspace(parent)
 {
     sessionId=QUuid::createUuid().toString(QUuid::Id128);
@@ -52,7 +53,13 @@ HeadlessWorkspace::HeadlessWorkspace(const QString &path,const QString &work,Pol
     if(p.sandbox) extra<<"--sandbox";
     if(p.dataOnly) extra<<"--data-only";
     if(!extra.isEmpty()) engine.setExtraArguments(extra);
-    engine.options={engineThreadOption(threads)}; launched=true; engine.launch(path,{},directory);
+    engine.options={engineThreadOption(threads)}; launched=true;
+    // FIX-474: starting a process can dispatch timers (a file that is not a
+    // program). A tick in there made the pool refuse the launch now and then
+    // and report it as a worker failure at other times.
+    launching=true; engine.launch(path,{},directory);
+    if(duringLaunch) duringLaunch();
+    launching=false;
 }
 HeadlessWorkspace::~HeadlessWorkspace()
 {
@@ -138,6 +145,7 @@ void HeadlessWorkspace::shutdown(std::function<void()> done)
 }
 void HeadlessWorkspace::tick()
 {
+    if(launching) return;
     if(closing) {
         if(gone()) { timer.stop(); auto cb=std::move(closeDone); closeDone=nullptr; if(cb) cb(); }
         else if(closingClock.elapsed()>5000) engine.terminateOwnedProcess("MCP shutdown deadline");

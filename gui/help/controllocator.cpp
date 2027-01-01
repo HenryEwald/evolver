@@ -4,6 +4,7 @@
 #include <QAction>
 #include <QDockWidget>
 #include <QMenu>
+#include <QMenuBar>
 #include <QStackedWidget>
 #include <QStringList>
 #include <QTabWidget>
@@ -72,6 +73,10 @@ QWidget *findControl(QWidget *window, const Entry &entry)
             if (c && consider(c)) return c;
         }
     }
+    // FIX-492: a Design command of the ribbon, also on a tab that is not open.
+    if (!fallback)
+        for (auto *b : window->findChildren<QToolButton *>())
+            if (b->property("ribbonAction").toString() == object && consider(b)) return b;
     return fallback;
 }
 
@@ -90,6 +95,57 @@ QList<QAction *> findActions(QWidget *window, const Entry &entry)
     return list;
 }
 
+QString menuPathOf(QAction *action)
+{
+    // Up through the submenus; a menu of the menu bar ends the way.
+    for (auto *o : action ? action->associatedObjects() : QList<QObject *>()) {
+        if (qobject_cast<QMenuBar *>(o)) return QString(action->text()).remove('&') + " menu";
+        auto *menu = qobject_cast<QMenu *>(o);
+        const QString above = menu ? menuPathOf(menu->menuAction()) : QString();
+        if (above.isEmpty()) continue;
+        QString own = QString(action->text()).remove('&');
+        while (own.endsWith('.')) own.chop(1);   // the dots of "Save As..."
+        return above + " > " + own;
+    }
+    return QString();
+}
+
+QList<QAction *> menuChain(QAction *action)
+{
+    for (auto *o : action ? action->associatedObjects() : QList<QObject *>()) {
+        if (qobject_cast<QMenuBar *>(o)) return {action};
+        auto *menu = qobject_cast<QMenu *>(o);
+        auto above = menu ? menuChain(menu->menuAction()) : QList<QAction *>();
+        if (!above.isEmpty()) return above << action;
+    }
+    return {};
+}
+
+QAction *menuBlock(QAction *action)
+{
+    for (auto *a : menuChain(action))
+        if (!a->isVisible() || !a->isEnabled()) return a;
+    return nullptr;
+}
+
+QAction *menuAction(QWidget *window, const Entry &entry)
+{
+    QList<QPointer<QMenu>> menus;
+    for (auto *a : findActions(window, entry))
+        for (auto *above : menuChain(a))
+            if (auto *menu = above->menu(); menu && !menus.contains(menu)) menus << menu;
+    for (const auto &menu : menus)
+        if (menu && !menu->isVisible()) emit menu->aboutToShow();
+    // A menu may have made its items again.
+    QAction *first = nullptr;
+    for (auto *a : findActions(window, entry)) {
+        if (menuChain(a).isEmpty()) continue;
+        if (!menuBlock(a)) return a;
+        if (!first) first = a;
+    }
+    return first;
+}
+
 QString whereOf(QWidget *window, QWidget *widget, const QString &workspace)
 {
     // Outermost first: the workspace, then each dock and tab the control is in.
@@ -101,6 +157,8 @@ QString whereOf(QWidget *window, QWidget *widget, const QString &workspace)
             if (auto *tabs = qobject_cast<QTabWidget *>(stack->parentWidget())) {
                 const int i = tabs->indexOf(w);
                 if (i >= 0 && !tabs->tabText(i).isEmpty()) parts.prepend(QString(tabs->tabText(i)).remove('&'));
+            } else if (w->objectName().startsWith("ribbonPage_")) {
+                parts.prepend(w->objectName().mid(11) + " tab of the ribbon");
             }
         }
         if (w->isWindow() && w != window && !w->windowTitle().isEmpty() && !qobject_cast<QDockWidget *>(w))
@@ -119,7 +177,15 @@ Located locate(QWidget *window, const QString &workspace, const QString &catalog
     r.where = capitalised(global ? QString() : e->workspace);
     if (!workspace.isEmpty() && !global && e->workspace != workspace) return r;
     QWidget *c = findControl(window, *e);
-    if (!c) return r;
+    if (!c) {
+        for (auto *a : findActions(window, *e))
+            if (const QString path = menuPathOf(a); !path.isEmpty()) {
+                r.where = path;
+                r.menuOnly = true;
+                break;
+            }
+        return r;
+    }
     r.widget = c;
     r.where = whereOf(window, c, e->workspace);
     if (exposed(c)) r.rect = exposedRect(c);

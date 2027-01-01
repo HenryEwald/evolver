@@ -19,8 +19,11 @@
 #include <QFileInfo>
 #include <QJsonObject>
 #include <QLabel>
+#include <QLineEdit>
 #include <QListWidget>
+#include <QPlainTextEdit>
 #include <QPushButton>
+#include <QRegularExpression>
 #include <QSpinBox>
 #include <QTableWidget>
 #include <QTabWidget>
@@ -163,6 +166,18 @@ int verifyCriticalPoint(Shell &shell, Engine &initialEngine, const QString &dire
                                  "hessian", "hessian", "hessian", "hessian", "hessian", "hessian"})
             if (!check(run(line), QString("cat: %1").arg(QString(line).left(40)))) break;
         const double e0 = energy(); const long long n0 = vertices();
+        // FIX-483: colours of the model's own, to be found again below.
+        check(run("set facet frontcolor green where id < 100") && run("set facet backcolor yellow where id > 50"), "the facets have their own colours");
+        auto colours = [&] {
+            const qsizetype from = shell.transcript->toPlainText().size();
+            if (!run("printf \"COLOURS %d %d %d\\n\", sum(facet, id*frontcolor), sum(facet, id*backcolor), count(facet, 1)")) return QString();
+            static const QRegularExpression line("COLOURS (\\d+ \\d+ \\d+)");
+            QRegularExpressionMatch found;
+            wait([&] { found = line.match(shell.transcript->toPlainText().mid(from)); return found.hasMatch(); }, 5000);
+            return found.captured(1);
+        };
+        const QString own = colours();
+        note("colours: " + own);
         if (auto tabs = shell.findChild<QTabWidget *>("stabilityTabs")) tabs->setCurrentIndex(0);
         check(label("stabilityVerdict") == "Not classified", "a new model clears the last verdict");
         check(press("stabilityClassify"), "Classify the stretched catenoid");
@@ -194,6 +209,27 @@ int verifyCriticalPoint(Shell &shell, Engine &initialEngine, const QString &dire
         check(energy() < e0 && vertices() == n0, "the - side is the lower-energy relaxed surface");
         check(press("stabilityPerturbRestore"), "Restore the start");
         same(e0, n0, "Load, then Restore");
+
+        // FIX-483: Perturb straight after Show mode, without Restore surface.
+        check(!own.isEmpty() && colours() == own, "the facets have their own colours after Restore");
+        check(press("stabilityShowMode") && colours() != own, "Show mode colours the facets");
+        check(press("stabilityPerturbRun") && colours() == own, "Perturb puts the facet colours back");
+        same(e0, n0, "Show mode, then Perturb");
+        capture("stabilityDock", "perturb-after-mode");
+        check(press("stabilityLoadMinus") && colours() == own, "the loaded side has the facets' own colours");
+        check(press("stabilityShowMode") && colours() != own, "Show mode again");
+        if (auto steps = shell.findChild<QSpinBox *>("stabilityPerturbSteps")) steps->setValue(100000);
+        if (auto stop = shell.findChild<QLineEdit *>("stabilityPerturbTolerance")) stop->setText("1e-300");
+        if (auto b = button("stabilityPerturbRun"); check(b && b->isEnabled(), "Perturb can run")) {
+            b->click();
+            QTest::qWait(1500);
+            check(engine->busy() && engine->cancel(), "Perturb is stopped while a side relaxes");
+            check(back(60000), "the panel is ready after the stop");
+            note("stopped: " + label("stabilityPerturbStatus"));
+            check(colours() == own, "a stopped Perturb leaves the facets' own colours");
+            check(press("stabilityPerturbRestore") && colours() == own, "Restore after the stop");
+            same(e0, n0, "a stopped Perturb, then Restore");
+        }
     }
 
     log << (passed ? "RESULT PASS" : "RESULT FAIL") << '\n';

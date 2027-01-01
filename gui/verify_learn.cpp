@@ -1302,6 +1302,42 @@ int verifyLearn(Shell &shell, Engine &engine, const QString &directory)
             check(banner->open(), "the banner stays");
             check(fails(other) && offer->isHidden(), "an error the guide does not fit hides the button again");
             banner->dismiss();
+
+            // FIX-487: a warning offers its guide in a notice, once for each command.
+            shell.fixGuides = nullptr;
+            QFile never(out.filePath("never.fe"));
+            if (never.open(QIODevice::WriteOnly))
+                never.write("quantity never fixed = -1 method vertex_scalar_integral\nscalar_integrand: x^2\n"
+                            "vertices\n1 -1 0 0 fixed\n2 0.5 0.4 0 never\n3 1 0 0 fixed\nedges\n1 1 2\n2 2 3\n");
+            never.close();
+            auto warned = [&](const QString &command, const QString &code, const QString &start, const QString &id, int atLeast) {
+                idle();
+                const auto told = shell.notices->history().size() ? shell.notices->history().first().time : QDateTime();
+                const int before = int(engine.diagnostics.size());
+                shell.dispatch(command, "test");
+                idle();
+                QTest::qWait(300);
+                int warnings = 0, offers = 0;
+                for (int i = before; i < engine.diagnostics.size(); ++i) warnings += engine.diagnostics[i].severity == "warning" && engine.diagnostics[i].code == code;
+                for (const auto &n : shell.notices->history()) offers += (!told.isValid() || n.time > told) && n.action == "Fix guide" && n.text.startsWith(start);
+                log << command << ": " << warnings << " warnings, " << offers << " offers\n";
+                check(warnings >= atLeast && offers == 1, "warning " + code + " offers its guide once: " + command);
+                NoticeCard *card = nullptr;
+                for (auto *c : shell.notices->cards()) if (c->notice().text.startsWith(start)) card = c;
+                check(card && card->isVisible() && window->isHidden() && !banner->open(), "in a notice; no error banner, and nothing opens by itself");
+                if (!card) return;
+                Verify::captureWindow(&shell, out, "fix-offer-" + code);
+                QTest::mouseClick(card, Qt::LeftButton, Qt::NoModifier, card->actionRect().center());
+                check(openedGuide(id), "its button opens " + id);
+            };
+            idle();
+            check(shell.runFileScope("load", never.fileName()) && idle(), "a model whose constraint cannot be met loads");
+            warned("g 4", "1055", "Volume or quantity", "fix-vol", 4);
+            warned("g 2", "1055", "Volume or quantity", "fix-vol", 2);
+            check(shell.runFileScope("load", QDir(engine.workingDirectory()).filePath("fe/cube.fe")) && idle(), "the cube loads");
+            shell.dispatch("optimize off; scale := 50; check_increase on", "test");
+            warned("g", "1865", "Motion would have increased energy", "fix-up", 1);
+            shell.fixGuides = &guideIndex;
         }
 
         // Editor Problems: the row's menu and its details.

@@ -10,6 +10,9 @@ class QAbstractButton;
 class QDialogButtonBox;
 class QToolButton;
 class QLabel;
+class QComboBox;
+class QListWidgetItem;
+class QTableWidgetItem;
 class QLineEdit;
 class QWidget;
 namespace Theme {
@@ -39,6 +42,13 @@ QColor readableOn(const QColor &background);  // the token text colour with the 
 // VA-05: set the icon and register it so apply() re-rasterizes it on a live switch.
 void themed(QAction *, const QString &name);
 void themed(QAbstractButton *, const QString &name);
+// The same for a label's picture and for the rows of item widgets (FIX-479).
+// An icon that only Theme::icon() gave keeps the ink of the old theme.
+void themed(QLabel *, const QString &name, int size = 16);
+void themed(QListWidgetItem *, const QString &name);
+void themed(QTableWidgetItem *, const QString &name);
+void themed(QComboBox *, int index, const QString &name);
+constexpr int IconRole = Qt::UserRole + 900;   // the icon's name in an item's data
 // The button of a QToolBar or QMenuBar that opens what does not fit: a themed
 // arrow, and `name` as its tooltip and accessible name. Call it once per bar.
 void setOverflow(QWidget *bar, const QString &name);

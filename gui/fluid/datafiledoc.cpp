@@ -297,21 +297,43 @@ QByteArray offsetIds(const QByteArray &text, const IdOffsets &o)
 }
 
 namespace {
-QSet<QString> declaredNames(const QByteArray &text)
+struct DeclaredName {
+    QString name;
+    bool local = false;      // only in "local" lists of procedures
+    bool assigned = false;   // a line starts with its assignment
+};
+// By lower-case name: the engine does not distinguish upper and lower case.
+QMap<QString, DeclaredName> declaredNames(const QByteArray &text)
 {
-    static const QRegularExpression patterns[] = {
+    static const QRegularExpression declared[] = {
         QRegularExpression(R"((?mi)^\s*parameter\s+([A-Za-z_]\w*))"),
         QRegularExpression(R"((?mi)^\s*quantity\s+([A-Za-z_]\w*))"),
         QRegularExpression(R"((?m)^\s*#define\s+([A-Za-z_]\w*))"),
         QRegularExpression(R"((?mi)^\s*define\s+(?:vertex|edge|facet|body)\s+attribute\s+([A-Za-z_]\w*))"),
-        QRegularExpression(R"((?m)^\s*([A-Za-z_]\w*)\s*:=)"),
+        QRegularExpression(R"((?mi)^\s*(?:procedure|function\s+\w+)\s+([A-Za-z_]\w*))"),
     };
-    QSet<QString> names;
+    static const QRegularExpression assigned(R"((?m)^\s*([A-Za-z_]\w*)\s*:=)");
+    static const QRegularExpression locals(R"((?mi)(?:^|[{;])\s*local\s+([^;]*);)");
+    static const QRegularExpression word(R"([A-Za-z_]\w*)");
+    QMap<QString, DeclaredName> names;
     const QString s = QString::fromUtf8(text);
-    for (const QRegularExpression &pattern : patterns) {
-        auto it = pattern.globalMatch(s);
-        while (it.hasNext())
-            names << it.next().captured(1);
+    for (const QRegularExpression &pattern : declared)
+        for (auto it = pattern.globalMatch(s); it.hasNext();) {
+            const QString name = it.next().captured(1);
+            names.insert(name.toLower(), {name, false});
+        }
+    for (auto it = locals.globalMatch(s); it.hasNext();)
+        for (auto w = word.globalMatch(it.next().captured(1)); w.hasNext();) {
+            const QString name = w.next().captured();
+            if (!names.contains(name.toLower()))
+                names.insert(name.toLower(), {name, true});
+        }
+    for (auto it = assigned.globalMatch(s); it.hasNext();) {
+        const QString name = it.next().captured(1);
+        auto &entry = names[name.toLower()];
+        if (entry.name.isEmpty())
+            entry.name = name;
+        entry.assigned = true;
     }
     return names;
 }
@@ -347,22 +369,55 @@ void insertBlock(QByteArray &out, int at, QByteArray block)
 }
 }
 
+QVector<NameCollision> nameCollisions(const QByteArray &generated, const QByteArray &user)
+{
+    const auto mine = declaredNames(generated), theirs = declaredNames(user);
+    QVector<NameCollision> out;
+    for (auto i = mine.cbegin(); i != mine.cend(); ++i) {
+        const auto other = theirs.constFind(i.key());
+        // A name that is only in a "local" list of the user hides the generated one there.
+        if (other == theirs.cend() || (other->local && !other->assigned))
+            continue;
+        QString renamed = i.value().name + "_d";
+        while (theirs.contains(renamed.toLower()) || mine.contains(renamed.toLower()))
+            renamed += "_d";
+        out.append({i.value().name, renamed, i.value().local});
+    }
+    return out;
+}
+
+QStringList renameNotes(const QByteArray &generated, const QByteArray &user)
+{
+    QStringList notes;
+    for (const auto &c : nameCollisions(generated, user))
+        if (c.local)
+            notes << QString("Your own text also uses the name %1, so the generated procedures use %2.").arg(c.name, c.renamed);
+    return notes;
+}
+
 QByteArray renameCollisions(const QByteArray &generated, const QByteArray &user, QStringList *problems)
 {
-    const QSet<QString> mine = declaredNames(generated);
-    const QSet<QString> theirs = declaredNames(user);
-    QStringList sorted(mine.begin(), mine.end());
-    std::sort(sorted.begin(), sorted.end());
+    const auto collisions = nameCollisions(generated, user);
+    if (collisions.isEmpty())
+        return generated;
     QString text = QString::fromUtf8(generated);
-    for (const QString &name : sorted) {
-        if (!theirs.contains(name))
-            continue;
-        QString renamed = name + "_d";
-        while (theirs.contains(renamed) || mine.contains(renamed))
-            renamed += "_d";
-        text.replace(QRegularExpression("\\b" + QRegularExpression::escape(name) + "\\b"), renamed);
-        if (problems)
-            *problems << QString("generated name %1 renamed %2 (the datafile already declares it)").arg(name, renamed);
+    for (const auto &c : collisions) {
+        // Comments and strings stay: the program reads the printed reports.
+        const QRegularExpression word("//[^\n]*|/\\*.*?\\*/|\"(?:[^\"\\\\]|\\\\.)*\"|\\b(" + QRegularExpression::escape(c.name) + ")\\b",
+            QRegularExpression::DotMatchesEverythingOption | QRegularExpression::CaseInsensitiveOption);
+        QString out;
+        int from = 0;
+        for (auto it = word.globalMatch(text); it.hasNext();) {
+            const auto m = it.next();
+            if (m.capturedStart(1) < 0)
+                continue;
+            out += text.mid(from, m.capturedStart() - from) + c.renamed;
+            from = m.capturedEnd();
+        }
+        text = out + text.mid(from);
+        if (problems && !c.local)
+            *problems << QString("your own text and the generated text both declare %1. Use another name in your own text (the generated one is written as %2)")
+                .arg(c.name, c.renamed);
     }
     return text.toUtf8();
 }

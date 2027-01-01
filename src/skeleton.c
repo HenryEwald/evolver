@@ -614,7 +614,11 @@ edge_id dup_edge(edge_id old_e)
 void recalc_facet_area(facet_id f_id)
 {
   if ( everything_quantities_flag )
-    quantity_attribute(f_id,default_area_quant_num);
+  { if ( web.representation == STRING ) return;  /* set with the volumes */
+    if ( publishes_measure(area_method_number) )
+      instance_attribute(f_id,area_method_number);
+    else set_facet_area(f_id,element_measure(f_id,0));
+  }
   else if ( web.representation == SOAPFILM )
     (*calc_facet_energy)(f_id,AREA_ONLY);
 } // end recalc_facet_area()

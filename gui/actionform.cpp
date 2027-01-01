@@ -10,6 +10,7 @@
 #include "actions.h"
 #include "theme.h"
 #include "engine.h"
+#include "help/controlhelp.h"
 #include "help/controllocator.h"
 #include "learn/index.h"
 #include "learn/levelbadge.h"
@@ -73,7 +74,7 @@ ActionForm::ActionForm(const ActionSpec &action,Shell *owner,QWidget *parent)
         setProperty("annotationSession",shell->engine->session);
     }
     setWindowTitle(action.title);
-    if(!action.icon.isEmpty())setWindowIcon(Theme::icon(action.icon));
+    if(!action.icon.isEmpty()){setProperty("themeIcon",action.icon);setWindowIcon(Theme::icon(action.icon));}
     auto layout=new QVBoxLayout(this);
     auto summary=new QLabel(action.summary);
     summary->setObjectName("actionSummary");
@@ -93,7 +94,7 @@ ActionForm::ActionForm(const ActionSpec &action,Shell *owner,QWidget *parent)
         case ParamSpec::SelectedElement: {
             auto row=new QWidget;
             auto rowLayout=new QHBoxLayout(row); rowLayout->setContentsMargins(0,0,0,0);
-            auto edit=new QLineEdit; edit->setReadOnly(true);
+            auto edit=new QLineEdit; edit->setProperty(Help::HelpObjectProperty,"actionFormField"); edit->setReadOnly(true);
             edit->setObjectName("edit_"+parameter.id);
             auto capture=new QPushButton("Capture current selection");
             capture->setObjectName("capture_"+parameter.id);
@@ -111,7 +112,7 @@ ActionForm::ActionForm(const ActionSpec &action,Shell *owner,QWidget *parent)
             break;
         }
         case ParamSpec::Enum: {
-            auto box=new QComboBox;
+            auto box=new QComboBox; box->setProperty(Help::HelpObjectProperty,"actionFormField");
             box->addItems(parameter.choices);
             box->setCurrentText(parameter.defaultValue);
             connect(box,&QComboBox::currentTextChanged,this,[this] { refresh(); });
@@ -122,7 +123,7 @@ ActionForm::ActionForm(const ActionSpec &action,Shell *owner,QWidget *parent)
             auto row=new QWidget;
             auto rowLayout=new QHBoxLayout(row);
             rowLayout->setContentsMargins(0,0,0,0);
-            auto edit=new QLineEdit(parameter.defaultValue);
+            auto edit=new QLineEdit(parameter.defaultValue); edit->setProperty(Help::HelpObjectProperty,"actionFormField");
             edit->setObjectName("edit_"+parameter.id);
             connect(edit,&QLineEdit::textChanged,this,[this] { refresh(); });
             auto browse=new QPushButton("Browse...");
@@ -150,7 +151,7 @@ ActionForm::ActionForm(const ActionSpec &action,Shell *owner,QWidget *parent)
         case ParamSpec::Count: {
             // A spin box cannot produce a value outside the schema's range, so
             // the range is a property of the control as well as of validation.
-            auto spin=new QSpinBox;
+            auto spin=new QSpinBox; spin->setProperty(Help::HelpObjectProperty,"actionFormField");
             spin->setAlignment(Qt::AlignRight);
             spin->setRange(int(qMin<qlonglong>(parameter.minimum,INT_MAX)),
                            int(qMin<qlonglong>(parameter.maximum,INT_MAX)));
@@ -166,7 +167,7 @@ ActionForm::ActionForm(const ActionSpec &action,Shell *owner,QWidget *parent)
             auto row=new QWidget;
             auto rowLayout=new QHBoxLayout(row);
             rowLayout->setContentsMargins(0,0,0,0);
-            auto edit=new QLineEdit(parameter.defaultValue);
+            auto edit=new QLineEdit(parameter.defaultValue); edit->setProperty(Help::HelpObjectProperty,"actionFormField");
             edit->setObjectName("edit_"+parameter.id);
             connect(edit,&QLineEdit::textChanged,this,[this] { refresh(); });
             auto use=new QPushButton("Use selection");
@@ -191,13 +192,13 @@ ActionForm::ActionForm(const ActionSpec &action,Shell *owner,QWidget *parent)
         }
         default: {
             if(parameter.multiline) {
-                auto edit=new QPlainTextEdit(parameter.defaultValue);
+                auto edit=new QPlainTextEdit(parameter.defaultValue); edit->setProperty(Help::HelpObjectProperty,"actionFormField");
                 edit->setMaximumHeight(110);
                 connect(edit,&QPlainTextEdit::textChanged,this,[this] { refresh(); });
                 field=edit;
                 break;
             }
-            auto edit=new QLineEdit(parameter.defaultValue);
+            auto edit=new QLineEdit(parameter.defaultValue); edit->setProperty(Help::HelpObjectProperty,"actionFormField");
             connect(edit,&QLineEdit::textChanged,this,[this] { refresh(); });
             if(parameter.kind==ParamSpec::Number) Responsive::alignNumericInput(edit);
             field=edit;
@@ -520,7 +521,7 @@ ActionSearch::ActionSearch(Shell *owner,QWidget *parent)
             auto item=new QListWidgetItem(QString("%1   [%2]   %3")
                 .arg(action->title,availabilityWord(status.state),
                      action->id.startsWith("viewport.")?action->summary:preview.isEmpty()?action->commandTemplate:preview));
-            if(!action->icon.isEmpty())item->setIcon(Theme::icon(action->icon));
+            if(!action->icon.isEmpty())Theme::themed(item,action->icon);
             item->setData(Qt::UserRole,action->id);
             item->setToolTip(describe(*action));
             results->addItem(item);
@@ -576,7 +577,7 @@ ActionSearch::ActionSearch(Shell *owner,QWidget *parent)
                     auto item=new QListWidgetItem(text);
                     item->setData(Qt::UserRole,"setting:"+spec.key);
                     item->setData(Qt::UserRole+1,choice);
-                    if(!spec.icon.isEmpty()) item->setIcon(Theme::icon(spec.icon));
+                    if(!spec.icon.isEmpty()) Theme::themed(item,spec.icon);
                     item->setToolTip(spec.summary);
                     results->addItem(item);
                     return item;
@@ -588,7 +589,7 @@ ActionSearch::ActionSearch(Shell *owner,QWidget *parent)
                 } else if(spec.type==Settings::Type::Choice) {
                     for(const auto &choice : spec.choices) {
                         auto item=add(QString("%1: %2   [Setting]   %3").arg(spec.title,choice.label,badge),choice.value);
-                        if(!choice.icon.isEmpty()) item->setIcon(Theme::icon(choice.icon));
+                        if(!choice.icon.isEmpty()) Theme::themed(item,choice.icon);
                         if(value.toString()==choice.value) {
                             auto font=item->font();
                             font.setBold(true);

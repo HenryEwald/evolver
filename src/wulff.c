@@ -34,24 +34,67 @@
 
 /*******************************************************
 *
+*  wulff_line()
+*
+*  Purpose: Read one line of a Wulff vector file.  Text from
+*           two slashes on is a comment.
+*
+*  Return:  Number of components put in row, 0 for a blank line,
+*           -1 for a line with a comment only, -2 if something
+*           else than SDIM numbers is on the line.
+*/
+
+static int wulff_line(char *line, REAL *row)
+{
+  char *c,*end;
+  int j;
+
+  for ( c = line ; isspace((unsigned char)*c) ; c++ ) ;
+  if ( *c == 0 ) return 0;
+  if ( (c[0] == '/') && (c[1] == '/') ) return -1;
+
+  for ( j = 0 ; ; j++ )
+  { REAL x;
+#if defined(LONGDOUBLE) && !defined(FLOAT128)
+    x = strtold(c,&end);
+#else
+    x = strtod(c,&end);
+#endif
+    if ( (end == c) || (j >= SDIM) || !is_finite(x) ) return -2;
+    row[j] = x;
+    c = end;
+    if ( *c && !isspace((unsigned char)*c) && ((c[0] != '/') || (c[1] != '/')) )
+      return -2;
+    while ( isspace((unsigned char)*c) ) c++;
+    if ( (*c == 0) || ((c[0] == '/') && (c[1] == '/')) ) break;
+  }
+  return (j+1 == SDIM) ? SDIM : -2;
+} // end wulff_line()
+
+/*******************************************************
+*
 *  wulff_initialize()
 *
 *  Purpose: Read in Wulff vectors from file and initialze
 *           Wulff variables.  If special name, redirects
 *           Wulff functions to  special functions in this 
-*           file.
+*           file.  The file has one vector on a line, and the
+*           first blank line ends it.
 *
 *  Input:    Name of file with Wulff vectors.
 *
-*  Output:  Array of Wulff vectors, wulff_flag set
+*  Output:  Array of Wulff vectors, wulff_flag set.  After an
+*           error in the file wulff_count is 0.
 */
 
 void wulff_initialize(char *wulffname)
 {
   FILE *wfd;
-  REAL *row; /* current Wulff vector */
-  int k;         /* vector number */
-  int j;         /* dimension number */
+  char line[1000];
+  REAL row[MAXCOORD]; /* current Wulff vector */
+  int k = 0;       /* number of vectors */
+  int line_count = 0;
+  char *problem = NULL;
 
   if ( (web.representation != SOAPFILM ) || (SDIM != 3) )
      kb_error(1385,"Can only do Wulff energy for 2D surface in 3D.\n",RECOVERABLE);
@@ -59,17 +102,18 @@ void wulff_initialize(char *wulffname)
   if ( !wulffname || (wulffname[0] == 0) )
      kb_error(2857,"Missing Wulff file name.\n",RECOVERABLE);
   web.wulff_flag = 1;
+  web.wulff_count = 0;
 
   /* save  name */
-  strncpy(web.wulff_name,wulffname,sizeof(web.wulff_name));
+  strncpy(web.wulff_name,wulffname,sizeof(web.wulff_name)-1);
+  web.wulff_name[sizeof(web.wulff_name)-1] = 0;
 
-  /* test special names */
-  if ( (strncmp(wulffname,"hemisphere",10) == 0  )
-      || (strcmp(wulffname,"hemi") == 0)  )
+  /* test special names; longer names that start with one are files */
+  if ( (strcmp(wulffname,"hemisphere") == 0) || (strcmp(wulffname,"hemi") == 0) )
   { get_wulff = hemi_wulff;
     return;
   }
-  else if ( strncmp(wulffname,"lens",4) == 0 )
+  else if ( strcmp(wulffname,"lens") == 0 )
   { get_wulff = lens_wulff;
     return;
   }
@@ -84,21 +128,35 @@ void wulff_initialize(char *wulffname)
        return;
      }
 
-  for ( k = 0 ; k < MAXWULFF ; k++ )
-     { row = wulff_vector[k];
-       for ( j = 0 ; j < SDIM ; j++ )
-#ifdef FLOAT128
-       { DOUBLE x;
-         if ( fscanf(wfd,"%lf",&x) != 1 ) break;
-         row[j] = x;
-       }
-#elif defined(LONGDOUBLE)
-       if ( fscanf(wfd,"%Lf",row+j) != 1 ) break;
-#else
-       if ( fscanf(wfd,"%lf",row+j) != 1 ) break;
-#endif
-     }
+  while ( !problem && fgets(line,sizeof(line),wfd) )
+  { int found;
+
+    line_count++;
+    if ( (strlen(line) == sizeof(line)-1) && (line[sizeof(line)-2] != '\n') )
+    { problem = "line too long";
+      break;
+    }
+    found = wulff_line(line,row);
+    if ( found == 0 ) break;
+    if ( found == -1 ) continue;
+    if ( found < 0 )
+      problem = "needs the three components of one vector, separated by spaces";
+    else if ( k >= MAXWULFF )
+      problem = "too many vectors";
+    else
+      memcpy((char*)wulff_vector[k++],(char*)row,SDIM*sizeof(REAL));
+  }
   fclose(wfd);
+
+  if ( !problem && (k == 0) )
+    problem = "no vector before the first blank line or the end";
+  if ( problem )
+  { sprintf(errmsg,"Wulff vector file %s, line %d: %s.\n",wulffname,line_count,problem);
+    if ( k >= MAXWULFF )
+      sprintf(errmsg+strlen(errmsg),"The limit is %d vectors.\n",MAXWULFF);
+    kb_error(5910,errmsg,DATAFILE_ERROR);
+    return;
+  }
   web.wulff_count = k;
 } // end wulff_initialize()
 
@@ -165,7 +223,12 @@ void hemi_wulff(
 *
 *  Function: lens_wulff
 *
-*  Purpose:  Provide Wulff vector for lens-shaped Wulff shape.
+*  Purpose:  Provide Wulff vector for lens-shaped Wulff shape: two caps
+*            of thickness 1/2 of unit spheres, glued together at z = 0.
+*            The spheres have their centers at z = -1/2 (upper cap) and
+*            z = 1/2 (lower cap), and the rim has the radius sqrt(3)/2.
+*            A zero normal has no direction; it gets the center of the
+*            lens, and so energy and force 0.
 */
 
 void lens_wulff(
@@ -173,24 +236,33 @@ void lens_wulff(
   REAL *wulff
 )
 {
+  REAL n[3];   /* normal with largest component 1, against underflow */
+  REAL scale = 0.0;
   REAL norm;
+  int i;
+
+  for ( i = 0 ; i < 3 ; i++ )
+    if ( fabs(normal[i]) > scale ) scale = fabs(normal[i]);
+  if ( scale == 0.0 )
+  { wulff[0] = wulff[1] = wulff[2] = 0.0;
+    return;
+  }
+  for ( i = 0 ; i < 3 ; i++ ) n[i] = normal[i]/scale;
 
   /* test whether interior or edge Wulff vector */  
-  norm = dot(normal,normal,2);     /* x and y only */
-  if ( norm < 3*normal[2]*normal[2] )
+  norm = dot(n,n,2);     /* x and y only */
+  if ( norm < 3*n[2]*n[2] )
      { /* interior */
-        norm = sqrt(norm + normal[2]*normal[2]);
-        if ( norm > 0.0 )
-          { wulff[0] = normal[0]/norm;
-             wulff[1] = normal[1]/norm;
-             wulff[2] = normal[2]/norm - 0.5;
-          }
+        norm = sqrt(norm + n[2]*n[2]);
+        wulff[0] = n[0]/norm;
+        wulff[1] = n[1]/norm;
+        wulff[2] = n[2]/norm - (n[2] > 0.0 ? 0.5 : -0.5);
      }
   else
      { /* edge */
         norm = sqrt(norm/0.75);
-        wulff[0] = normal[0]/norm;
-        wulff[1] = normal[1]/norm;
+        wulff[0] = n[0]/norm;
+        wulff[1] = n[1]/norm;
         wulff[2] = 0.0;
      }
 } // end lens_wulff()
@@ -202,6 +274,25 @@ void lens_wulff(
 **************************************************************************/
 
 /************************************************************************
+* function:  wulff_model_check()
+* purpose: Refuse a crystalline integrand where the facets would silently
+*          get their ordinary area as energy: in the quadratic and Lagrange
+*          models, and in string and simplex models. Called before a change
+*          of the model and after loading a datafile. The named method also
+*          sets wulff_flag.
+* input:   new type of the model: LINEAR, QUADRATIC or LAGRANGE
+*/
+void wulff_model_check(int modeltype)
+{
+  if ( !web.wulff_flag ) return;
+  if ( (web.representation != SOAPFILM) || (SDIM != 3) )
+     kb_error(1385,"Can only do Wulff energy for 2D surface in 3D.\n",RECOVERABLE);
+  if ( modeltype != LINEAR )
+    kb_error(2859,"Wulff energy can only be done in LINEAR model.\n",
+     RECOVERABLE);
+} // end wulff_model_check()
+
+/************************************************************************
 * function:  wulff_method_init()
 * purpose: initialization for wulff_energy method
 */
@@ -209,15 +300,19 @@ void wulff_method_init(
   int mode,
   struct method_instance *mi
 )
-{ char response[200];
+{ char response[PATHSIZE];
 
   if ( web.modeltype != LINEAR )
     kb_error(2859,"Wulff energy can only be done in LINEAR model.\n",
      RECOVERABLE);
 
   if ( web.wulff_flag == 0 ) 
-  { prompt("Enter Wulff name (hemi,lens, or filename): ",response,sizeof(response));
+  { prompt_user("Enter Wulff name (hemi,lens, or filename): ",response,sizeof(response));
      wulff_initialize(response);
+     if ( (get_wulff == file_wulff) && (web.wulff_count == 0) )
+     { web.wulff_flag = 0;
+       kb_error(2857,"No Wulff vectors for method wulff_energy.\n",RECOVERABLE);
+     }
   }
 } // end wulff_method_init()
 

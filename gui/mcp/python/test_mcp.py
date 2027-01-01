@@ -315,10 +315,13 @@ async def check(args, project):
                 require(abs(float(energy) - float(reference)) / max(1, abs(float(reference))) <= 1e-12, 'Topology fixture fresh CLI relative 1e-12')
                 topology['cli_parity'] = {'engine_energy': energy, 'cli_energy': reference, 'tolerance': 1e-12}
                 (RAW / 'topology.json').write_text(json.dumps(topology, indent=2) + '\n', encoding='utf-8')
-                # Info-only moment quantities are not evaluated by g or recalc,
-                # so the published values predate the last move and D-278
-                # refuses them; v (show_volumes) evaluates them. FIX-171: the
+                # g leaves the info-only moments current (D-304). A modulus
+                # assignment makes one stale without moving the mesh; D-278
+                # refuses it and v (show_volumes) evaluates it. FIX-171: the
                 # refused read names that refresh.
+                current = (await call('moments_get', {'session': topology_session, 'precision': 'full'})).structuredContent
+                require(not current.get('warnings') and None not in current['moments']['rows'][0], f'Moments after g are current: {current}')
+                await call('engine_command', {'session': topology_session, 'command': 'moment_Gas_z_instance.modulus := 1'})
                 stale_result = (await call('moments_get', {'session': topology_session, 'precision': 'full'})).structuredContent
                 require(any('top-level v' in w for w in stale_result.get('warnings', [])), 'Stale moments name the v refresh (FIX-171)')
                 await call('engine_command', {'session': topology_session, 'command': 'v'})

@@ -68,7 +68,7 @@ QDialog *showProfileDiff(SettingsStore *store,const Profile &profile,QWidget *pa
         const auto *spec=find(c.key);
         auto name=new QTableWidgetItem(spec && c.status==ProfileChange::Change?spec->title:c.key);
         name->setData(Qt::UserRole,c.key);
-        if(spec && c.status==ProfileChange::Change && !spec->icon.isEmpty()) name->setIcon(Theme::icon(spec->icon));
+        if(spec && c.status==ProfileChange::Change && !spec->icon.isEmpty()) Theme::themed(name,spec->icon);
         table->setItem(i,0,name);
         if(c.status==ProfileChange::Change && spec) {
             table->setItem(i,1,new QTableWidgetItem(profileValueText(*spec,c.before)));

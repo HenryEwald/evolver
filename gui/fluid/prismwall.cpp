@@ -183,6 +183,15 @@ double prismValue(const PrismProfile &p,const Vec3 &x){const auto q=local(p,x);c
     case PrismProfile::Shape::Sectors:return sectorValue(p,q);
     }return NAN;
 }
+bool prismHolds(const PrismProfile &p,const QVector<Vec3> &points){
+    if(points.isEmpty())return false;
+    double low=INFINITY,high=-INFINITY;
+    for(const auto &x:points){
+        if(!(prismValue(p,x)>=-1e-9*p.inradius))return false;
+        const double w=dot(x-p.c,p.a);low=std::min(low,w);high=std::max(high,w);
+    }
+    return p.infinite||(high>p.w0&&low<p.w1);
+}
 Vec3 prismNormal(const PrismProfile &p,const Vec3 &x){auto q=local(p,x);double P=q.x(),Q=q.y();
     if(p.shape==PrismProfile::Shape::Sectors){const auto n=sectorNormal(p,q);return p.eu*n.x()+p.ev*n.y();}
     if(p.shape==PrismProfile::Shape::Slot)P=clampTo(P,p.halfLength);
@@ -224,6 +233,11 @@ Vec3 prismPoint(const PrismProfile &p,double fraction,double w){
     if(p.shape==PrismProfile::Shape::Ellipse)q=profilePoint(p.segments[0],ellipseAngle(p,fraction)/(2*M_PI));
     else {double distance=fraction*prismPerimeter(p);for(int i=0;i<p.segments.size();++i){const double l=segmentLength(p.segments[i]);if(distance<=l||i==p.segments.size()-1){q=profilePoint(p.segments[i],l>0?distance/l:0);break;}distance-=l;}}
     return p.c+p.eu*q.x()+p.ev*q.y()+p.a*w;
+}
+Vec3 prismCorner(const PrismProfile &p,int segment){const auto q=p.segments[segment].a;return p.c+p.eu*q.x()+p.ev*q.y();}
+bool prismFlatWalls(const PrismProfile &p){return std::all_of(p.segments.cbegin(),p.segments.cend(),[](const ProfileSegment &s){return s.kind==EntityKind::Line;});}
+int prismCornerAt(const PrismProfile &p,const Vec3 &x,double tolerance){
+    for(int i:p.sharpCorners){const auto y=x-prismCorner(p,i);if(std::hypot(dot(y,p.eu),dot(y,p.ev))<=tolerance)return i;}return -1;
 }
 double prismArea(const PrismProfile &p){switch(p.shape){case PrismProfile::Shape::Circle:return M_PI*p.r*p.r;case PrismProfile::Shape::Slot:return M_PI*p.r*p.r+4*p.halfLength*p.r;case PrismProfile::Shape::Ellipse:return M_PI*p.A*p.B;case PrismProfile::Shape::RoundedRect:return 4*p.A*p.B-(4-M_PI)*p.r*p.r;case PrismProfile::Shape::Sectors:return signedArea(p.segments);}return NAN;}
 double prismPerimeter(const PrismProfile &p){double result=0;for(const auto &s:p.segments)result+=segmentLength(s);return result;}

@@ -10,67 +10,109 @@
 
 #include "include.h"
 
-#undef SQR
-#define SQR(a) ((a)*(a))
-
-REAL coshKleinLength (REAL*,REAL*);
+/* Splits a number into two halves whose products are exact. */
+#ifdef FLOAT128
+#define SPLITTER 144115188075855873.0Q
+#elif defined(LONGDOUBLE)
+#define SPLITTER 4294967297.0L
+#else
+#define SPLITTER 134217729.0
+#endif
 
 /*****************************************************************
-* This function takes the inverse hyperbolic cosine of a number
-* who's value is greater than or equal to one and returns the
-* positive answer.  Included here since some libraries don't
-* have it or long double version.
+* Adds a*b to sum[0]+sum[1] with about twice the working precision.
 */
+static void add_product(REAL a, REAL b, REAL *sum)
+{ REAL t,ah,al,bh,bl,p,s,part;
 
-REAL kb_acosh(REAL value /* the value who's acosh is being taken */)
-{
-  if(value>=1)
-     return(log(value + sqrt(SQR(value) - 1)));
-  else
-     return(0);
-} // end kb_acosh()
+  t = SPLITTER*a; ah = t - (t - a); al = a - ah;
+  t = SPLITTER*b; bh = t - (t - b); bl = b - bh;
+  p = a*b;
+  s = sum[0] + p;
+  part = s - sum[0];
+  sum[1] += (sum[0] - (s - part)) + (p - part);
+  sum[1] += ((ah*bh - p) + ah*bl + al*bh) + al*bl;
+  sum[0] = s;
+} // end add_product()
 
-/****************************************************************
-* This function finds the hyperbolic cosine of an edge in the Klein
-* model of the hyperbolic plane. It is used to calculate edge
-* lengths and angles in the model.
+/*****************************************************************
+* 1 - |x|^2, to all digits also near the unit sphere. Every point of
+* the Klein model must be inside the sphere, so others are an error.
 */
-REAL coshKleinLength(
-  REAL *head,     /* coordinates of edge */
-  REAL *tail
-)
-{
-  REAL num;     /* numerator and den0minator of returned value */
-  REAL den;
-  REAL temp;
-  REAL retval;
+static REAL klein_factor(REAL *x)
+{ int i;
+  REAL sum[2];
 
-  num = 1 - SDIM_dot(head,tail);
-  den = 1 - SDIM_dot(head,head);
-  temp = 1 - SDIM_dot(tail,tail);
-  if((den*=temp)>0)
-  { den = sqrt(den);
-     retval = num/den;
-  }
-  else
-     retval = 0.0;
-
-  if ( retval < 1.0 )
+  sum[0] = 1.0; sum[1] = 0.0;
+  for ( i = 0 ; i < SDIM ; i++ )
+    add_product(-x[i],x[i],sum);
+  sum[0] += sum[1];
+  if ( !(sum[0] > 0.0) )  /* also for NaN */
      kb_error(2087,"Points outside unit disk in Klein model.\n",RECOVERABLE);
-  return(retval);
-} // end coshKleinLength()
+  return sum[0];
+} // end klein_factor()
+
+/*****************************************************************
+* x.(y-x), to all digits
+*/
+static REAL klein_slope(REAL *x, REAL *y)
+{ int i;
+  REAL sum[2];
+
+  sum[0] = sum[1] = 0.0;
+  for ( i = 0 ; i < SDIM ; i++ )
+  { add_product(x[i],y[i],sum);
+    add_product(-x[i],x[i],sum);
+  }
+  return sum[0] + sum[1];
+} // end klein_slope()
 
 /***********************************************************************
 * This function finds the length of an edge in the klein model of
-* hyperbolic space.
+* hyperbolic space, and adds its gradient if grads are given.
+* With s = head-tail, a = 1-|head|^2 and b = 1-|tail|^2,
+*    sinh(length)^2 = (b*|s|^2 + (tail.s)^2)/(a*b)
+* has only positive terms, so short edges keep all their digits.
 */
+static REAL klein_length_all(
+  REAL *head,      /* coordinates of edge */
+  REAL *tail,
+  REAL *head_grad, /* gradients to add to, or NULL */
+  REAL *tail_grad,
+  REAL coeff       /* of the gradients */
+)
+{ int i;
+  REAL side[MAXCOORD];
+  REAL a = klein_factor(head);
+  REAL b = klein_factor(tail);
+  REAL ts = klein_slope(tail,head);
+  REAL root;
+
+  for ( i = 0 ; i < SDIM ; i++ )
+    side[i] = head[i] - tail[i];
+  root = sqrt(b*SDIM_dot(side,side) + ts*ts);
+
+  if ( head_grad )
+  { if ( root == 0.0 )
+      kb_error(3107,"Zero length edge in Klein model.\n",WARNING);
+    else
+    { REAL hs = -klein_slope(head,tail);
+      for ( i = 0 ; i < SDIM ; i++ )
+      { head_grad[i] += coeff*(side[i] + hs*head[i]/a)/root;
+        tail_grad[i] -= coeff*(side[i] + ts*tail[i]/b)/root;
+      }
+    }
+  }
+  return real_asinh(root/sqrt(a*b));
+} // end klein_length_all()
+
 REAL klein_length(
   REAL *head,      /* coordinates of edge */
   REAL *tail
 )
 {
-  return(kb_acosh(coshKleinLength(head, tail)));
-}
+  return klein_length_all(head,tail,NULL,NULL,0.0);
+} // end klein_length()
 
 /**********************************************************************
 * This function finds the contribution to the gradient of the edge with
@@ -84,110 +126,145 @@ void klein_length_grad(
   REAL *tail_grad  /* gradients of head and tail */
 )
 {
-  int i;
-  REAL aa,bb,ab,den,disc;
-  aa = 1 - SDIM_dot(head,head);
-  bb = 1 - SDIM_dot(tail,tail);
-  ab = 1 - SDIM_dot(head,tail);
-  disc = ab*ab - aa*bb;
-  if ( disc == 0.0 ) 
-  { kb_error(3107,"Vertices outside Klein disk, or zero length edge.\n",
-         WARNING); return;
-  }
-  if ( disc < 0.0 ) 
-  { kb_error(1664,"Vertices outside Klein disk.\n",WARNING); return; }
-
-  den = sqrt(disc);
-  for ( i = 0 ; i < SDIM ; i++ )
-  { head_grad[i] -= (ab*head[i]/aa- tail[i])/den;
-    tail_grad[i] -= (ab*tail[i]/bb - head[i])/den;
-  }
+  klein_length_all(head,tail,head_grad,tail_grad,-1.0);
 } // end klein_length_grad()
 
 /***********************************************************************
-* This function finds the area of a triangle in the klein model of the
-* hyperbolic plane by using the formula:
-*     AREA = PI - angle1 - angle2 - angle3
-* 
-*  Angles found via hyperbolic law of cosines
-*    
-*      cosh(C) = cosh(A)cosh(B) + sinh(A)sinh(B)cos(c)
+* The Klein lengths and areas are those of geodesic edges and facets
+* between the vertices, so they are only for the linear model.
 */
+void klein_init(int mode, struct method_instance *mi)
+{
+  if ( web.modeltype != LINEAR )
+    kb_error(5907,"klein_length and klein_area methods only for LINEAR model.\n",
+        RECOVERABLE);
+} // end klein_init()
+
+/***********************************************************************
+* To be called before a change to another model, while the surface is
+* still as it was, and after loading (with loaded nonzero).
+*/
+void klein_model_check(int loaded)
+{ int k;
+  int found = klein_metric_flag;
+
+  if ( loaded && web.modeltype == LINEAR ) return;
+  for ( k = LOW_INST ; k < meth_inst_count && !found ; k++ )
+  { struct method_instance *mi = METH_INSTANCE(k);
+    if ( !(mi->flags & Q_DELETED) &&
+          (basic_gen_methods[mi->gen_method].init == klein_init) )
+      found = 1;
+  }
+  if ( found )
+    kb_error(5908,
+"KLEIN_METRIC, klein_length and klein_area are only for the LINEAR model.\n",
+        RECOVERABLE);
+} // end klein_model_check()
+
+/***********************************************************************
+* Area of a geodesic triangle in the Klein model, and coeff times its
+* gradient added to grad if that is not NULL. With a = 1-|x|^2 for each
+* vertex, u = x1-x0 and w = x2-x0,
+*    tan(area/2) = V/D,  D = sqrt(a0*a1*a2) + sum over the sides
+*                            (1 - xj.xk)*sqrt(ai),
+*    V^2 = sum of m_ij^2 - sum of t_ijk^2,
+* where m = u^w and t = x0^u^w. D has only positive terms and V comes
+* from the sides, so small facets keep their digits.
+*/
+static REAL klein_area_all(
+  REAL **triangle,   /* the face */
+  REAL **grad,       /* gradients to add to, or NULL */
+  REAL coeff         /* of the gradients */
+)
+{ int i,j,k,v;
+  REAL a[3],s[3],c[3];
+  REAL u[MAXCOORD],w[MAXCOORD],p[MAXCOORD],gu[MAXCOORD],gw[MAXCOORD],g0[MAXCOORD];
+  REAL m[MAXCOORD][MAXCOORD],q[MAXCOORD][MAXCOORD];  /* upper half */
+  REAL *x0 = triangle[0];
+  REAL vv,vol,d;
+
+  for ( v = 0 ; v < 3 ; v++ )
+  { a[v] = klein_factor(triangle[v]);
+    s[v] = sqrt(a[v]);
+  }
+  for ( i = 0 ; i < SDIM ; i++ )
+  { u[i] = triangle[1][i] - x0[i];
+    w[i] = triangle[2][i] - x0[i];
+    g0[i] = gu[i] = gw[i] = 0.0;
+  }
+
+  /* c[v] = 1 - x.y for the side opposite v */
+  d = s[0]*s[1]*s[2];
+  for ( v = 0 ; v < 3 ; v++ )
+  { int vb = (v+1)%3, vc = (v+2)%3;
+    for ( i = 0 ; i < SDIM ; i++ )
+      p[i] = triangle[vb][i] - triangle[vc][i];
+    c[v] = (a[vb] + a[vc] + SDIM_dot(p,p))/2;
+    d += c[v]*s[v];
+  }
+
+  vv = 0.0;
+  for ( i = 0 ; i < SDIM ; i++ )
+    for ( j = i+1 ; j < SDIM ; j++ )
+    { m[i][j] = u[i]*w[j] - u[j]*w[i];
+      q[i][j] = 2*m[i][j];
+      vv += m[i][j]*m[i][j];
+    }
+  for ( i = 0 ; i < SDIM ; i++ )
+    for ( j = i+1 ; j < SDIM ; j++ )
+      for ( k = j+1 ; k < SDIM ; k++ )
+      { REAL t = x0[i]*m[j][k] - x0[j]*m[i][k] + x0[k]*m[i][j];
+        vv -= t*t;
+        q[j][k] -= 2*t*x0[i];
+        q[i][k] += 2*t*x0[j];
+        q[i][j] -= 2*t*x0[k];
+        g0[i] -= 2*t*m[j][k];
+        g0[j] += 2*t*m[i][k];
+        g0[k] -= 2*t*m[i][j];
+      }
+  if ( !(vv > 0.0) ) return 0.0;  /* collapsed, no gradient */
+  vol = sqrt(vv);
+
+  if ( grad )
+  { REAL dvol = coeff*2*d/(d*d + vv)/(2*vol);   /* of vv */
+    REAL dd = -coeff*2*vol/(d*d + vv);          /* of d */
+
+    for ( i = 0 ; i < SDIM ; i++ )
+      for ( j = i+1 ; j < SDIM ; j++ )
+      { gu[i] += q[i][j]*w[j];
+        gu[j] -= q[i][j]*w[i];
+        gw[j] += q[i][j]*u[i];
+        gw[i] -= q[i][j]*u[j];
+      }
+    for ( i = 0 ; i < SDIM ; i++ )
+    { grad[0][i] += dvol*(g0[i] - gu[i] - gw[i]);
+      grad[1][i] += dvol*gu[i];
+      grad[2][i] += dvol*gw[i];
+    }
+    for ( v = 0 ; v < 3 ; v++ )
+    { int vb = (v+1)%3, vc = (v+2)%3;
+      for ( i = 0 ; i < SDIM ; i++ )
+        grad[v][i] -= dd*(triangle[v][i]/s[v]*(s[vb]*s[vc] + c[v])
+                       + triangle[vb][i]*s[vc] + triangle[vc][i]*s[vb]);
+    }
+  }
+  return 2*atan2(vol,d);
+} // end klein_area_all()
+
 REAL klein_area(REAL **triangle)
 {
-  REAL area;         /* returned area */
-  int i;             /* loop iterator */
-  int     v;          /* loop iterator */
-  int     s;         /* side opposite vertex */
-
-  REAL coshs[MAXCOORD],          /* the coshs of the sides */
-        sinhs[MAXCOORD],          /* the sinhs of the sides */
-        coss[MAXCOORD];        /* cosines of vertices */
-
-  for ( s = 0 ; s < 3 ; s++ )
-  { coshs[s] = coshKleinLength(triangle[(s+1)%3], triangle[(s+2)%3]);
-    sinhs[s] = sqrt(coshs[s]*coshs[s] - 1);
-    if ( sinhs[s] == 0.0  ) return 0.0;
-  }
-  for(v=0;v<3;v++) 
-      coss[v] = (coshs[(v+1)%3]*coshs[(v+2)%3] - coshs[v]) /
-             sinhs[(v+1)%3]/sinhs[(v+2)%3];
-
-  area = M_PI;
-  for(i=0;i<3;i++)
-     area -= acos(coss[i]);
-
-  return(area);
+  return klein_area_all(triangle,NULL,0.0);
 } // end klein_area()
 
 /**************************************************************************
-* This function calculates the area gradient at the vertices of a triangle.
+* This function adds the negative area gradient at the vertices of a triangle.
 */
 void klein_area_grad(
 REAL **triangle,   /* the face */
 REAL **force       /* the gradients */
 )
 {
-  int     v;          /* loop iterator */
-  int     s;         /* side opposite vertex */
-  int      k,j;      /* indices */
-
-  REAL coshs[MAXCOORD],          /* the coshs of the sides */
-       sinhs[MAXCOORD],          /* the sinhs of the sides */
-       coss[MAXCOORD],        /* cosines of vertices */
-       sins[MAXCOORD],        /* sines of vertices */
-       ngrad[3][3][MAXCOORD];      /* neg grad of side wrt vertex */
-
-  for ( s = 0 ; s < 3 ; s++ )
-  { coshs[s] = coshKleinLength(triangle[(s+1)%3], triangle[(s+2)%3]);
-    sinhs[s] = sqrt(coshs[s]*coshs[s] - 1);
-    if ( sinhs[s] == 0.0  ) return ;
-  }
-  for(v=0;v<3;v++) 
-  {
-    coss[v] = (coshs[(v+1)%3]*coshs[(v+2)%3] - coshs[v]);
-    coss[v] /=     sinhs[(v+1)%3]*sinhs[(v+2)%3];
-    sins[v] = sqrt(1 - coss[v]*coss[v]);
-  }
-  memset((char*)ngrad,0,sizeof(ngrad));
-  for ( s = 0 ; s < 3 ; s++ )
-     klein_length_grad(triangle[(s+1)%3],triangle[(s+2)%3],
-      ngrad[s][(s+1)%3],ngrad[s][(s+2)%3]);
-
-  for ( v = 0 ; v < 3 ; v++ ) /* vertex angle */
-  { int vb = (v+1)%3;
-    int vc = (v+2)%3;
-    REAL denom = sinhs[vb]*sinhs[vc]*sins[v];
-    REAL coeffa=sinhs[v]/denom; 
-    REAL coeffb=(coshs[vc]-coshs[v]*coshs[vb])/sinhs[vb]/denom;
-    REAL coeffc=(coshs[vb]-coshs[v]*coshs[vc])/sinhs[vc]/denom;
-    for ( k = 0 ; k < 3 ; k++ ) /* variable vertex */
-    for ( j = 0 ; j < SDIM ; j++ ) /* coordinate */
-    { 
-      force[k][j] -= coeffb*ngrad[vb][k][j] + coeffc*ngrad[vc][k][j]
-         + coeffa*ngrad[v][k][j];
-    }
-  }
+  klein_area_all(triangle,force,-1.0);
 } // end klein_area_grad()
 
 /**************************************************************************
@@ -197,17 +274,25 @@ REAL **force       /* the gradients */
 **************************************************************************/
 
 /***********************************************************************
+* The default quantity includes the density of the edge.
+*/
+static REAL klein_edge_factor(struct qinfo *e_info)
+{
+  if ( everything_quantities_flag  &&
+      (METH_INSTANCE(e_info->method)->quants[0] == default_area_quant_num) )
+     return get_edge_density(e_info->id);
+  return 1.0;
+} // end klein_edge_factor()
+
+/***********************************************************************
 * This function finds the length of an edge in the klein model of
 * hyperbolic space.
 */
 REAL klein_length_method(struct qinfo *e_info)
-{ REAL area;
-  area = kb_acosh(coshKleinLength(e_info->x[1], e_info->x[0]));
-  if ( everything_quantities_flag  && 
-      (METH_INSTANCE(e_info->method)->quants[0] == default_area_quant_num) )
-     area *= get_edge_density(e_info->id);
+{ REAL length = klein_length(e_info->x[1],e_info->x[0]);
 
-  return(area);
+  publish_measure(e_info,length);
+  return klein_edge_factor(e_info)*length;
 } // end klein_length_method()
 
 /**********************************************************************
@@ -215,67 +300,20 @@ REAL klein_length_method(struct qinfo *e_info)
 * endpoints tail and head at those endpoints.
 */
 REAL klein_length_method_grad(struct qinfo *e_info)
-{
-  int i;
-  REAL aa,bb,ab,den,disc;
-  REAL *head = e_info->x[1];
-  REAL *tail = e_info->x[0];
-  REAL fudge;
-  if ( everything_quantities_flag  && 
-      (METH_INSTANCE(e_info->method)->quants[0] == default_area_quant_num) )
-     fudge = get_edge_density(e_info->id);
-  else fudge = 1.0;
+{ REAL fudge = klein_edge_factor(e_info);
 
-
-  aa = 1 - SDIM_dot(head,head);
-  bb = 1 - SDIM_dot(tail,tail);
-  ab = 1 - SDIM_dot(head,tail);
-  disc = ab*ab - aa*bb;
-  if ( disc == 0.0 ) 
-  { kb_error(3359,"Vertices outside Klein disk, or zero length edge.\n",
-         WARNING); return 0.0;
-  }
-  if ( disc < 0.0 ) 
-  { kb_error(1665,"Vertices outside Klein disk.\n",WARNING); return 0.0; }
-
-  den = sqrt(disc);
-  for ( i = 0 ; i < SDIM ; i++ )
-  { e_info->grad[1][i] += fudge*(ab*head[i]/aa - tail[i])/den;
-    e_info->grad[0][i] += fudge*(ab*tail[i]/bb - head[i])/den;
-  }
-  return(fudge*kb_acosh(coshKleinLength(head, tail)));
+  return fudge*klein_length_all(e_info->x[1],e_info->x[0],
+                  e_info->grad[1],e_info->grad[0],fudge);
 } // end klein_length_method_grad()
 
 /***********************************************************************
 * This function finds the area of a triangle in the klein model of the
-* hyperbolic plane by using the formula:
-*     AREA = PI - angle1 - angle2 - angle3
+* hyperbolic plane.
 */
 REAL klein_area_method(struct qinfo *f_info)
-{
-  REAL area;         /* returned area */
-  int i;             /* loop iterator */
-  int     v;          /* loop iterator */
-  int     s;         /* side opposite vertex */
-  REAL **triangle = f_info->x;
+{ REAL area = klein_area(f_info->x);
 
-  REAL coshs[MAXCOORD],          /* the coshs of the sides */
-       sinhs[MAXCOORD],          /* the sinhs of the sides */
-       coss[MAXCOORD];        /* cosines of vertices */
-
-  for ( s = 0 ; s < 3 ; s++ )
-  { coshs[s] = coshKleinLength(triangle[(s+1)%3], triangle[(s+2)%3]);
-    sinhs[s] = sqrt(coshs[s]*coshs[s] - 1);
-    if ( sinhs[s] == 0.0  ) return 0.0;
-  }
-  for(v=0;v<3;v++) 
-      coss[v] = (coshs[(v+1)%3]*coshs[(v+2)%3] - coshs[v]) /
-             sinhs[(v+1)%3]/sinhs[(v+2)%3];
-
-  area = M_PI;
-  for(i=0;i<3;i++)
-     area -= acos(coss[i]);
-
+  publish_measure(f_info,area);
   if ( everything_quantities_flag  && 
       (METH_INSTANCE(f_info->method)->quants[0] == default_area_quant_num) )
      area *= get_facet_density(f_info->id);
@@ -287,59 +325,12 @@ REAL klein_area_method(struct qinfo *f_info)
 * This function calculates the area gradient at the vertices of a triangle.
 */
 REAL klein_area_method_grad(struct qinfo *f_info)
-{ REAL area;
-  int     v;          /* loop iterator */
-  int     s;         /* side opposite vertex */
-  int     i, k,j;      /* indices */
-  REAL **triangle = f_info->x;
+{ REAL fudge = 1.0;
 
-  REAL coshs[MAXCOORD],          /* the coshs of the sides */
-       sinhs[MAXCOORD],          /* the sinhs of the sides */
-       coss[MAXCOORD],        /* cosines of vertices */
-       sins[MAXCOORD],        /* sines of vertices */
-       ngrad[3][3][MAXCOORD];      /* neg grad of side wrt vertex */
-  REAL fudge;
   if ( everything_quantities_flag  && 
       (METH_INSTANCE(f_info->method)->quants[0] == default_area_quant_num) )
      fudge = get_facet_density(f_info->id);
-  else fudge = 1.0;
 
-  for ( s = 0 ; s < 3 ; s++ )
-  { coshs[s] = coshKleinLength(triangle[(s+1)%3], triangle[(s+2)%3]);
-    sinhs[s] = sqrt(coshs[s]*coshs[s] - 1);
-    if ( sinhs[s] == 0.0  ) return 0.0 ;
-  }
-  for(v=0;v<3;v++) 
-  {
-    coss[v] = (coshs[(v+1)%3]*coshs[(v+2)%3] - coshs[v]);
-    coss[v] /=     sinhs[(v+1)%3]*sinhs[(v+2)%3];
-    sins[v] = sqrt(1 - coss[v]*coss[v]);
-  }
-  memset((char*)ngrad,0,sizeof(ngrad));
-  for ( s = 0 ; s < 3 ; s++ )
-     klein_length_grad(triangle[(s+1)%3],triangle[(s+2)%3],
-      ngrad[s][(s+1)%3],ngrad[s][(s+2)%3]);
-
-  for ( v = 0 ; v < 3 ; v++ ) /* vertex angle */
-  { int vb = (v+1)%3;
-    int vc = (v+2)%3;
-    REAL denom = sinhs[vb]*sinhs[vc]*sins[v];
-    REAL coeffa=sinhs[v]/denom; 
-    REAL coeffb=(coshs[vc]-coshs[v]*coshs[vb])/sinhs[vb]/denom;
-    REAL coeffc=(coshs[vb]-coshs[v]*coshs[vc])/sinhs[vc]/denom;
-    for ( k = 0 ; k < 3 ; k++ ) /* variable vertex */
-    for ( j = 0 ; j < SDIM ; j++ ) /* coordinate */
-    { 
-      f_info->grad[k][j] += fudge*(coeffb*ngrad[vb][k][j]
-         + coeffc*ngrad[vc][k][j]
-         + coeffa*ngrad[v][k][j]);
-    }
-  }
-
-  area = M_PI;
-  for(i=0;i<3;i++)
-     area -= acos(coss[i]);
-
-  return(fudge*area);
+  return fudge*klein_area_all(f_info->x,f_info->grad,fudge);
 } // end klein_area_method_grad()
 

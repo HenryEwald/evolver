@@ -27,6 +27,9 @@ enum PatchKind { PatchFlat = 0, PatchCap = 1, PatchEnd = 2, PatchSide = 3 };
 std::optional<PrismProfile> prismProfile(const Profile &, const PlaneFrame &, double unitLength, QStringList *errors);
 PrismProfile scaledPrism(const PrismProfile &, double scale);
 double prismValue(const PrismProfile &, const Vec3 &x);
+// Every point is inside the lateral wall, and a finite wall is beside some of them. The generator gives the
+// wall to a liquid that does not touch it on this condition, and Checks reports the wall otherwise.
+bool prismHolds(const PrismProfile &, const QVector<Vec3> &points);
 Vec3 prismNormal(const PrismProfile &, const Vec3 &x);
 QString prismFormula(const PrismProfile &, double scale);
 std::array<QString,3> prismNormalText(const PrismProfile &, double scale);
@@ -37,4 +40,8 @@ Vec3 prismPoint(const PrismProfile &, double sFraction, double w);
 double prismArea(const PrismProfile &);
 double prismPerimeter(const PrismProfile &);
 double prismCurvature(const PrismProfile &, double sFraction); // inverse SI length
+Vec3 prismCorner(const PrismProfile &, int segment); // start of a segment; on a sharp corner for the members of sharpCorners
+bool prismFlatWalls(const PrismProfile &); // straight segments only
+// The sharp corner (a segment index) whose line passes within the tolerance, or -1.
+int prismCornerAt(const PrismProfile &, const Vec3 &x, double tolerance);
 }

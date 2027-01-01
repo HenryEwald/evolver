@@ -138,5 +138,12 @@ int verifyFluidSweep(Shell &shell,Engine &engine,const QString &directory)
     check(shell.loadedDesignHash.isEmpty()&&shell.loadedDesignGeneration==0&&!shell.canRunSweep()&&!engine.printed,"replacement session cannot inherit applied sweep provenance or old output callback");
     replacement->launch(executable,QDir(working).filePath("fe/cube.fe"),working);
     check(wait([&]{return replacement->failed||replacement->ready;})&&!replacement->failed&&!shell.canRunSweep(),"fresh real engine remains unapplied for Sweep");
+    // FIX-503: a configured sweep, then Apply without Generate.
+    shell.generatedStudy.reset();shell.generatedDesignHash.clear();shell.showDesignPanel("Study");QTest::qWait(50);
+    auto runButton=[&]{return shell.findChild<QPushButton *>("designStudyRunSweep");};
+    check(!shell.designFacts().engineReady||(shell.designFacts().sweepConfigured&&!Fluid::sweepPrerequisite(shell.designFacts()).startsWith("Configure")),"a configured sweep is not asked for again before Apply");
+    check(runButton()&&!runButton()->isEnabled(),"Run sweep is off before Apply");
+    click("designStudy_apply");check(wait([&]{return !shell.studyValidation;}),"Apply without Generate finishes");
+    check(wait([&]{return shell.canRunSweep()&&runButton()&&runButton()->isEnabled();},30000),"Apply alone enables Run sweep: "+Fluid::sweepPrerequisite(shell.designFacts()));
     log<<"RESULT "<<(passed?"PASS":"FAIL")<<'\n';return passed?0:1;
 }

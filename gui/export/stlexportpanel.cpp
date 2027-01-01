@@ -30,9 +30,9 @@
 #include <cmath>
 
 namespace {
-constexpr int pageLimit = 200;
-constexpr int pageDeadlineMs = 10000;
 constexpr int waitStepMs = 50;
+constexpr int shownWait = 5;       // 250 ms: say what the read waits for
+constexpr int progressMs = 100;    // the panel shows progress at most this often
 constexpr int maxWaits = 600;      // 30 s for the engine to reach a ready boundary
 constexpr int retainedLoadWaits = 2400;   // 120 s for the headless engine to load a saved mesh
 
@@ -94,13 +94,6 @@ StlExportController::~StlExportController()
     }
 }
 
-bool StlExportController::engineIdle() const
-{
-    const Engine *e = shell ? shell->engine : nullptr;
-    return e && e->ready && !e->busy() && !e->readPending() && !e->bindingPagePending() &&
-           !shell->elementQueryInFlight && !shell->agentQueryInFlight;
-}
-
 StlExport::Identity StlExportController::identity() const
 {
     if (src.kind == "retained") return retainedIdentity(false);
@@ -135,8 +128,10 @@ bool StlExportController::read()
     reading.kind = "current";
     reading.label = shell->loadedModelPath.isEmpty() ? QString("Current model") : QFileInfo(shell->loadedModelPath).fileName();
     pageType = "vertex";
-    offset = 0;
+    walk = StlExport::ElementWalk(pageType);
     pages = 0;
+    publishedWhileReading = 0;
+    readClock.start();
     waits = 0;
     request = 0;
     state = Phase::Reading;
@@ -171,41 +166,51 @@ void StlExportController::cancel()
     emit changed();
 }
 
+// What the read waits for, in the words the panel shows; empty when the engine can answer.
+QString StlExportController::waitReason() const
+{
+    const Engine *e = shell ? shell->engine : nullptr;
+    if (!e || !e->ready || e->busy()) return "the engine to finish its command";
+    if (shell->agentQueryInFlight) return "an agent's read of the engine";
+    if (shell->elementQueryInFlight || e->readPending() || e->bindingPagePending()) return "another read of the engine";
+    return {};
+}
+
 void StlExportController::pump()
 {
     if (state != Phase::Reading || !shell) return;
     if (shell->engine != readEngine) { finishRead("The engine was replaced while reading; read again"); return; }
-    if (!engineIdle()) {
-        if (++waits > maxWaits) { finishRead("The engine did not reach a ready boundary within 30 s"); return; }
-        QTimer::singleShot(waitStepMs, this, [this, a = attempt] { if (a == attempt) pump(); });
-        return;
-    }
+    // A selection or browser page the user asked for goes between two pages of this read.
+    if (!shell->elementQueue.isEmpty()) shell->pumpElementQueries();
+    const QString why = waitReason();
     Engine *e = shell->engine;
-    if (!e->queryElements(QJsonObject{{"type", pageType}, {"offset", QString::number(offset)}, {"limit", QString::number(pageLimit)}})) {
-        if (++waits > maxWaits) { finishRead("The engine refused the element read"); return; }
+    const bool asked = why.isEmpty() && e->queryElementsFor(
+        walk.query(),
+        [self = QPointer(this), a = attempt](const QJsonObject &page) { if (self && a == self->attempt) self->receivePage(page); });
+    if (!asked) {
+        if (++waits > maxWaits) { finishRead(why.isEmpty() ? QString("The engine refused the element read") : "Waited 30 s for " + why + "; read again"); return; }
+        if (waits == shownWait) { message = "Waiting for " + (why.isEmpty() ? QString("the engine") : why); emit changed(); }
         QTimer::singleShot(waitStepMs, this, [this, a = attempt] { if (a == attempt) pump(); });
         return;
     }
     request = e->requestId();
     shell->exportQueryInFlight = true;
-    QTimer::singleShot(pageDeadlineMs, this, [this, a = attempt, r = request] {
-        if (a != attempt || request != r || state != Phase::Reading) return;
-        finishRead("An element page did not arrive within 10 s");
-    });
 }
 
-void StlExportController::published()
+// One page of this read. Only the panel redraws for it (FIX-480).
+void StlExportController::receivePage(const QJsonObject &page)
 {
-    if (state == Phase::Ready || state == Phase::Empty) { emit changed(); return; }   // stale status
     if (state != Phase::Reading || !request || !shell) return;
     Engine *e = shell->engine;
-    if (e != readEngine) { finishRead("The engine was replaced while reading; read again"); return; }
-    if (e->stateRequest != request) return;              // someone else's boundary
-    if (e->elementPageRequest != request) { finishRead("Element page unavailable"); return; }
-    const QJsonObject page = e->elementPage;
     request = 0;
     shell->exportQueryInFlight = false;
+    if (e != readEngine) { finishRead("The engine was replaced while reading; read again"); return; }
     ++pages;
+    if (pages > 1 && (e->stateGeneration != reading.generation || e->stateRevision != reading.revision)) {
+        finishRead("The surface changed while it was being read; read again");
+        return;
+    }
+    if (page.isEmpty()) { finishRead("An element page did not arrive, or the surface changed; read again"); return; }
     if (pages == 1) {
         const auto &v = e->stateValues;
         reading.generation = e->stateGeneration;
@@ -217,30 +222,39 @@ void StlExportController::published()
         reading.torus = caps.value("torus").toBool();
         reading.symmetry = caps.value("symmetry_group").toBool();
         readTransforms(reading, v);
-    } else if (e->stateGeneration != reading.generation || e->stateRevision != reading.revision) {
-        finishRead("The surface changed while it was being read; read again");
-        return;
     }
     const QString why = pageType == "vertex" ? StlExport::addVertexPage(reading, page)
                                              : StlExport::addFacetPage(reading, page);
     if (!why.isEmpty()) { finishRead(why); return; }
-    const bool more = page.value("more").toBool();
-    bool ok = false;
-    const qint64 next = page.value("next_offset").toString().toLongLong(&ok);
-    if (more && (!ok || next <= offset)) { finishRead("An element page failed to advance"); return; }
-    if (more) offset = next;
-    else if (pageType == "vertex") { pageType = "facet"; offset = 0; }
-    else { finishRead({}); return; }
+    if (!walk.take(page)) { finishRead("An element page failed to advance"); return; }
+    if (walk.done()) {
+        if (pageType == "facet") { finishRead({}); return; }
+        pageType = "facet";
+        walk = StlExport::ElementWalk(pageType);
+    }
     waits = 0;
-    message = QString("Reading the current revision (%1 pages)").arg(pages);
-    emit changed();
+    if (!shownProgress.isValid() || shownProgress.elapsed() >= progressMs) {
+        const auto counts = e->stateValues.value("counts").toObject();
+        message = QString("Reading the current revision: %1 of %2 vertices and facets").arg(reading.vertices.size() + reading.facets.size())
+                      .arg(count(counts.value("vertices")) + count(counts.value("facets")));
+        shownProgress.start();
+        emit changed();
+    }
     QTimer::singleShot(0, this, [this, a = attempt] { if (a == attempt) pump(); });
+}
+
+// A boundary the engine published: a shown surface may be out of date now.
+void StlExportController::published()
+{
+    if (state == Phase::Reading) ++publishedWhileReading;
+    if (state == Phase::Ready || state == Phase::Empty) emit changed();
 }
 
 void StlExportController::finishRead(const QString &problem)
 {
     const bool retained = reading.kind == "retained";
     QString why = problem;
+    if (!retained) readTook = readClock.elapsed();
     ++attempt;
     if (retained) {
         closeRetained();
@@ -371,7 +385,6 @@ bool StlExportController::readRetained(const QString &path)
     reading.sha256 = sha;
     expectedFacets = -1;
     pageType = "load";
-    offset = 0;
     pages = 0;
     waits = 0;
     state = Phase::Reading;
@@ -401,7 +414,7 @@ void StlExportController::pumpRetained()
         });
         return;
     }
-    headless->queryElements(QJsonObject{{"type", pageType}, {"offset", QString::number(offset)}, {"limit", QString::number(pageLimit)}},
+    headless->queryElements(walk.query(),
                             [this, a](QJsonObject page, QString error) {
         if (a == attempt) QTimer::singleShot(0, this, [this, a, page, error] { if (a == attempt) retainedPage(page, error); });
     });
@@ -422,7 +435,7 @@ void StlExportController::retainedState(const QJsonObject &v, const QString &err
     readTransforms(reading, v);
     expectedFacets = count(v.value("counts").toObject().value("facets"));
     pageType = "vertex";
-    offset = 0;
+    walk = StlExport::ElementWalk(pageType);
     waits = 0;
     pumpRetained();
 }
@@ -438,13 +451,12 @@ void StlExportController::retainedPage(const QJsonObject &page, const QString &e
     const QString why = pageType == "vertex" ? StlExport::addVertexPage(reading, page)
                                              : StlExport::addFacetPage(reading, page);
     if (!why.isEmpty()) { finishRead(why); return; }
-    const bool more = page.value("more").toBool();
-    bool ok = false;
-    const qint64 next = page.value("next_offset").toString().toLongLong(&ok);
-    if (more && (!ok || next <= offset)) { finishRead("An element page failed to advance"); return; }
-    if (more) offset = next;
-    else if (pageType == "vertex") { pageType = "facet"; offset = 0; }
-    else { finishRead({}); return; }
+    if (!walk.take(page)) { finishRead("An element page failed to advance"); return; }
+    if (walk.done()) {
+        if (pageType == "facet") { finishRead({}); return; }
+        pageType = "facet";
+        walk = StlExport::ElementWalk(pageType);
+    }
     waits = 0;
     message = QString("Reading the saved mesh %1 (%2 pages)").arg(reading.label).arg(pages);
     emit changed();

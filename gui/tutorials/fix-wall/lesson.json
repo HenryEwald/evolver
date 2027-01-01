@@ -71,7 +71,7 @@
       "workspace": "Design",
       "target": "control:design.designChecksChip",
       "title": "First cause: no constraint",
-      "text": "No mesh can hold a liquid that has no wall constraint, so begin here. If Checks says that the surface can pass through a wall, choose Make it a Tube wall in that row. The wall then holds liquid that starts in contact with it, inside its profile.\n\nIn the practice design, also suppress Free drop, which touches nothing, and tick Drop on the wall in the Browser.",
+      "text": "No mesh can hold a liquid that has no wall constraint, so begin here. If Checks says that the surface can pass through a wall, choose Make it a Tube wall in that row. The wall then holds liquid that starts inside its profile.\n\nIn the practice design, also suppress Free drop, which touches nothing, and tick Drop on the wall in the Browser.",
       "hints": [
         "To suppress Free drop, right-click it in the Browser and choose Suppress.",
         "Drop on the wall is in the Browser, in Starting shapes under Tube.",

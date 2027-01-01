@@ -36,6 +36,44 @@ struct dstack *stacktop;
   SECOND = 0.0;
 }
 
+/* Derivatives from a function in C.  It counts all the arguments, in the
+   layout of struct dstack; place is as in eval_second_nodes(). */
+static void function_seconds(
+  struct treenode *node,
+  REAL *params,
+  int pcount,
+  int *place,
+  struct dstack *stacktop   /* for the result */
+)
+{ struct dstack s;
+  int from[2*MAXCOORD];  /* argument for each derivative on the stack */
+  int i,j;
+
+  memset((char*)&s,0,sizeof(s));  /* the function may not set all of them */
+  if ( node->type == DYNAMIC_LOAD_FUNC_NODE )
+    (*node->op1.funcptr)(FUNC_SECOND,params,&s);
+  else
+  { MAT2D(tmp,2*MAXCOORD,2*MAXCOORD);
+    memset((char*)tmp[0],0,sizeof(REAL)*4*MAXCOORD*MAXCOORD);
+    s.value = (*userfunc_seconds[node->op1.userfunc])(params,s.deriv,tmp);
+    for ( i = 0 ; i < 2*MAXCOORD ; i++ )
+      for ( j = 0 ; j < 2*MAXCOORD ; j++ ) s.second[i][j] = tmp[i][j];
+  }
+
+  for ( i = 0 ; i < pcount ; i++ ) from[i] = place ? -1 : i;
+  if ( place )
+    for ( i = 0 ; i < 2*MAXCOORD ; i++ )
+      if ( place[i] >= 0 ) from[place[i]] = i;
+  stacktop->value = s.value;
+  zero_seconds(pcount,stacktop);
+  for ( i = 0 ; i < pcount ; i++ )
+  { if ( from[i] < 0 ) continue;
+    stacktop->deriv[i] = s.deriv[from[i]];
+    for ( j = 0 ; j < pcount ; j++ )
+      if ( from[j] >= 0 ) stacktop->second[i][j] = s.second[from[i]][from[j]];
+  }
+} /* end function_seconds() */
+
 #ifdef MAC_CW
 #define ESTACKSIZE 20
 #else
@@ -44,7 +82,7 @@ struct dstack *stacktop;
 
 /*****************************************************************
 *
-*  Function eval_second()
+*  Function eval_second_nodes()
 *
 *  Purpose: runtime tree_evaluation of expression and all of its
 *              partial derivatives and second derivatives.
@@ -58,7 +96,9 @@ static void eval_second_nodes(
   REAL *fval,         /* function value */
   REAL *partials,     /* values of partials */
   REAL **seconds,     /* second derivatives */
-  element_id q_id    /* reference element, if any */
+  element_id q_id,    /* reference element, if any */
+  int *place          /* for each argument, the number of its derivative, or
+                         -1; NULL if they are the same */
 )
 {
   int n,m;   /* i, j missing since want them local for optimization */
@@ -281,9 +321,10 @@ static void eval_second_nodes(
 
        case PUSHPARAM_NODE:
         { int i,j;
+          int slot = place ? place[node->op1.coordnum] : node->op1.coordnum;
           (++stacktop)->value = params[node->op1.coordnum];
           for ( i = 0 ; i < pcount ; i++ )
-             if ( i == node->op1.coordnum )
+             if ( i == slot )
                 stacktop->deriv[i] = 1.0;
              else stacktop->deriv[i] = 0.0;
           SECOND = 0.0;
@@ -404,18 +445,9 @@ static void eval_second_nodes(
              break;
 
        case DYNAMIC_LOAD_FUNC_NODE:
-             (*node->op1.funcptr)(FUNC_SECOND,params,(struct dstack*)(++stacktop));
-             break;
-
        case USERFUNC_NODE:
-          { MAT2D(tmp,MAXCOORD,MAXCOORD);
-            int i,j;
-            stacktop++;
-            stacktop->value =
-              (*userfunc_seconds[node->op1.userfunc])(params,stacktop->deriv,tmp);
-            SECOND = tmp[i][j];
-          }
-          break;
+             function_seconds(node,params,pcount,place,++stacktop);
+             break;
 
       case INDEXED_ELEMENT_NODE:
          { element_id partid = *(element_id*)&((stacktop--)->value);
@@ -723,12 +755,25 @@ static void eval_second_nodes(
 
        /* This case causes a 2-min slowdown in VisualStudio.NET opt compile time*/
        case ATAN2_NODE:
-        { REAL denom;
+        { REAL denom,scale;
           int i,j;
           stacktop--;
           y = stacktop[0].value;
           x = stacktop[1].value;
           stacktop->value = atan2(y,x);
+          scale = atan2_scale(y,x);
+          if ( scale != 1.0 )
+          { x /= scale;
+            y /= scale;
+            for ( i = 0 ; i < pcount ; i++ )
+            { stacktop[0].deriv[i] /= scale;
+              stacktop[1].deriv[i] /= scale;
+              for ( j = 0 ; j < pcount ; j++ )
+              { stacktop[0].second[i][j] /= scale;
+                stacktop[1].second[i][j] /= scale;
+              }
+            }
+          }
           denom = x*x + y*y;
           SECOND = (x*stacktop[0].second[i][j]
               +stacktop[1].deriv[j]*stacktop[0].deriv[i]
@@ -895,9 +940,8 @@ static void eval_second_nodes(
 
        case SINH_NODE:
            { int i,j;
-             y = exp(stacktop->value);
-             x = (y+1/y)/2;
-             y = (y-1/y)/2;
+             x = cosh(stacktop->value);
+             y = sinh(stacktop->value);
              SECOND = y*stacktop->deriv[i]*stacktop->deriv[j]
                          + x*stacktop->second[i][j];
              FIRST *= x;
@@ -907,9 +951,8 @@ static void eval_second_nodes(
        
        case COSH_NODE:
            { int i,j;
-             y = exp(stacktop->value);
-             x = (y-1/y)/2;
-             y = (y+1/y)/2;
+             x = sinh(stacktop->value);
+             y = cosh(stacktop->value);
              SECOND = y*stacktop->deriv[i]*stacktop->deriv[j]
                          + x*stacktop->second[i][j];
              FIRST *= x;
@@ -932,8 +975,9 @@ static void eval_second_nodes(
        case ASINH_NODE:
            { int i,j;
              y = 1/hypot(1.0,stacktop->value);
-             x = -stacktop->value*y*y*y;
-             SECOND = x*stacktop->deriv[i]*stacktop->deriv[j]
+             x = -stacktop->value*y;
+             /* y with each derivative, as for acosh */
+             SECOND = x*(y*stacktop->deriv[i])*(y*stacktop->deriv[j])
                          + y*stacktop->second[i][j];
              FIRST *= y;
              stacktop->value = real_asinh(stacktop->value);
@@ -948,13 +992,14 @@ static void eval_second_nodes(
                  file_names[node->file_no],node->line_no);
                kb_error(2572,errmsg,RECOVERABLE);
              }
-             y = 1/sqrt(stacktop->value*stacktop->value - 1);
-             x = -stacktop->value*y*y*y;
-             SECOND = x*stacktop->deriv[i]*stacktop->deriv[j]
+             y = acosh_slope(stacktop->value);
+             x = -stacktop->value*y;
+             /* y with each derivative: for a large argument its square
+                alone would underflow */
+             SECOND = x*(y*stacktop->deriv[i])*(y*stacktop->deriv[j])
                          + y*stacktop->second[i][j];
              FIRST *= y;
-             stacktop->value = 2*log(sqrt(stacktop->value + 1) +
-                   sqrt(stacktop->value - 1)) - log(2.0);
+             stacktop->value = real_acosh(stacktop->value);
              break;
            }
 
@@ -1398,14 +1443,14 @@ static void eval_second_nodes(
              if ( id_type(id) != node->op2.eltype )
              { if ( (id_type(id)==EDGE) && (node->op2.eltype==VERTEX) && params )
                { ext = EXTRAS(VERTEX) + n;
-                 (++stacktop)->value = interp_edge_attribute(id,ext,spot,(int)params[2*SDIM]);
+                 (++stacktop)->value = interp_edge_attribute(id,ext,spot,(int)params[POINT_NUMBER]);
                  FIRST = 0.0; zero_seconds(pcount,stacktop);
                  break;
                }
                else 
                if ( (id_type(id)==FACET) && (node->op2.eltype==VERTEX) && params )
                { ext = EXTRAS(VERTEX) + n;
-                 (++stacktop)->value = interp_facet_attribute(id,ext,spot,(int)params[2*SDIM]);
+                 (++stacktop)->value = interp_facet_attribute(id,ext,spot,(int)params[POINT_NUMBER]);
                  FIRST = 0.0; zero_seconds(pcount,stacktop);
                  break;
                }
@@ -1770,6 +1815,40 @@ static void eval_second_nodes(
   return;
 } /* end eval_second_nodes() */
 
+/* The tree for more arguments than struct dstack has room for: a pass for each
+   pair of blocks of MAXCOORD arguments. */
+static void eval_second_blocks(
+  struct expnode *ex,
+  REAL *params,
+  int  pcount,
+  REAL *fval,
+  REAL *partials,
+  REAL **seconds,
+  element_id q_id
+)
+{ int place[MAXPARTIALS];
+  int from[2*MAXCOORD];
+  REAL first[2*MAXCOORD];
+  MAT2D(second,2*MAXCOORD,2*MAXCOORD);
+  int a,b,i,j,count;
+
+  for ( a = 0 ; a < pcount ; a += MAXCOORD )
+    for ( b = a+MAXCOORD ; b < pcount ; b += MAXCOORD )
+    { for ( i = count = 0 ; i < pcount ; i++ )
+        if ( (i >= a && i < a+MAXCOORD) || (i >= b && i < b+MAXCOORD) )
+        { from[count] = i;
+          place[i] = count++;
+        }
+        else place[i] = -1;
+      eval_second_nodes(ex,params,count,fval,first,second,q_id,place);
+      for ( i = 0 ; i < count ; i++ )
+      { partials[from[i]] = first[i];
+        for ( j = 0 ; j < count ; j++ )
+          seconds[from[i]][from[j]] = second[i][j];
+      }
+    }
+} /* end eval_second_blocks() */
+
 /* eval_second() itself: the tape of the expression if there is one, else the tree */
 void eval_second(
   struct expnode *ex, /* expression tree */
@@ -1783,8 +1862,11 @@ void eval_second(
 {
   int entry = EF_HAS_ENTRY(ex,params);
 
+  if ( valid_id(q_id) ) SET_FILE_ELEMENT(q_id);
   if ( entry && ef_eval(ex,params,pcount,2,fval,partials,seconds) ) return;
-  eval_second_nodes(ex,params,pcount,fval,partials,seconds,q_id);
+  if ( params && pcount > 2*MAXCOORD && pcount <= MAXPARTIALS )
+    eval_second_blocks(ex,params,pcount,fval,partials,seconds,q_id);
+  else eval_second_nodes(ex,params,pcount,fval,partials,seconds,q_id,NULL);
   if ( entry ) ef_check(ex,params,pcount,2,fval,partials,seconds);
 } /* end eval_second() */
 

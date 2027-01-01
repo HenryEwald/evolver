@@ -787,7 +787,7 @@ void other_stuff(
     case PUSHMVALUE_NODE:
       { struct method_instance *q 
               = METH_INSTANCE(node->op1.meth_id);
-        if ((q->timestamp<graph_timestamp) || (q->timestamp<web_timestamp))
+        if ( q->timestamp<global_timestamp )
                    calc_quants((Q_INFO|Q_ENERGY|Q_FIXED));
         *++stacktop = q->value;
       }
@@ -955,6 +955,7 @@ void other_stuff(
               }
               stacktop -= ext->array_spec.dim;
    
+              value_attr_changed(id_type(id),n);
               switch ( ext->type )
               { case REAL_TYPE:  ((REAL*)get_extra(id,n))[spot] = *(stacktop--); 
                    break;
@@ -1018,6 +1019,8 @@ void other_stuff(
               if ( density != 1.0 ) set_attr(id,DENSITY);
               switch ( id_type(id) )
                  { case EDGE: set_edge_density(id,density); 
+                       if ( everything_quantities_flag )
+                         apply_edge_tension_quantity(id);
                        pressure_set_flag = 0; break;
                    case FACET: set_facet_density(id,density);
                        pressure_set_flag = 0; break;
@@ -1033,11 +1036,7 @@ void other_stuff(
            break;
    
       case SET_PHASE_NODE:
-          { int phase = (int)*(stacktop--);
-              switch ( id_type(id) )
-                 { case BODY: set_b_phase(id,phase); break;
-                   case FACET: set_f_phase(id,phase); break;
-                 }
+          { assign_phase(id,*(stacktop--));
               *recalc_flag = 1;
            }
            break;
@@ -1403,6 +1402,7 @@ void other_stuff(
                 spot += (int)(stacktop[-ext->array_spec.dim+k+1]) - 1;
               }
               stacktop -= ext->array_spec.dim;
+             value_attr_changed(id_type(id),n);
    
    #define ATTRCASE(type) \
             switch ( assign_type ) \
@@ -1546,6 +1546,8 @@ void other_stuff(
                  }
               switch ( id_type(id) )
                  { case EDGE: set_edge_density(id,density); 
+                       if ( everything_quantities_flag )
+                         apply_edge_tension_quantity(id);
                        pressure_set_flag = 0; break;
                    case FACET: set_facet_density(id,density);
                        pressure_set_flag = 0; break;
@@ -1561,11 +1563,7 @@ void other_stuff(
            break;
    
            case SET_PHASE_NODE:
-           { int phase = (int)*(stacktop--);
-              switch ( id_type(id) )
-                 { case BODY: set_b_phase(id,phase); break;
-                   case FACET: set_f_phase(id,phase); break;
-                 }
+           { assign_phase(id,*(stacktop--));
               *recalc_flag = 1;
            }
            break;
@@ -2270,7 +2268,11 @@ void other_stuff(
           outstring(old?" (was on)\n":" (was off)\n");
           break;
 
-    case RECALC_NODE: recalc(); break;
+    case RECALC_NODE:
+       recalc();
+       /* recalc() leaves the info_only values; the command does everything */
+       calc_content(Q_INFO);
+       break;
 
     case CLOSE_SHOW_NODE: close_graphics(); break;
 
@@ -2378,6 +2380,15 @@ void other_stuff(
           id = *(element_id*)get_localp((node+node->left)->op2.localnum);
          
           ext = EXTRAS(node->op2.eltype) + n;
+
+          if ( ext->code.start )
+          { /* an attribute function fills in the value before it is read */
+            int oldflag = autorecalc_flag;
+            autorecalc_flag = 0;
+            eval(&ext->code,NULL,id,NULL);
+            autorecalc_flag = oldflag;
+            ext = EXTRAS(node->op2.eltype) + n;
+          }
 
           part = (struct array *)temp_calloc(1,sizeof(struct array)+
                   ext->array_spec.dim*sizeof(int));
@@ -2765,6 +2776,7 @@ void other_stuff(
     case DEFINE_CONSTRAINT_NODE:
     case DEFINE_BOUNDARY_NODE:
        /* was parse-time action */
+       forget_value_inputs();
        break;
 
     case GRAVITY_NODE:
@@ -3040,14 +3052,7 @@ void more_other_stuff(
          outstring(autopop_flag ? "Autopopping ON.\n" : "Autopopping OFF.\n");
          outstring(old?" (was on)\n":" (was off)\n");
          if ( autopop_flag )
-            { n = 0; 
-              if ( web.representation == STRING )
-                 sprintf(msg,"Number of vertices popped: %d\n",
-                    web.vertex_pop_count = n=verpop_str());
-              else
-                 sprintf(msg,"Number of vertices popped: %d\n",
-                            web.vertex_pop_count = n = edgepop_film());
-              outstring(msg);
+            { n = immediate_pop();
               if ( n > 0 ) recalc();
             }
          break;
@@ -3978,7 +3983,9 @@ void more_other_stuff(
                  f[0] = f[-1]; f[-1] = 'L'; f[1] = 0;
 #endif
                  ++formatcount;
-                 if ( !is_finite(*(stacktop-n + formatcount)) )
+                 /* is_finite() stops at 1e300; x-x is 0 for every finite x */
+                 if ( !(*(stacktop-n + formatcount)
+                                     - *(stacktop-n + formatcount) == 0) )
                     strcat(msgspot,"(NaN)");  
                  else
                     sprintf(msgspot,format,(*(stacktop-n + formatcount)));
@@ -4781,16 +4788,11 @@ skip: ;
               break;
          } 
         GEN_QUANT(node->op1.quant_id)->modulus = v;
+        global_timestamp++;  /* stored values are old */
      }
      break;
 
     case SET_QTOLERANCE_NODE:
-      if ( *stacktop <= 0.0 )
-      { sprintf(errmsg,"Tolerance must be positive.\n");
-        sprintf(errmsg+strlen(errmsg),"(source file %s, line %d)\n",
-                                file_names[node->file_no],node->line_no);
-         kb_error(2050,errmsg,RECOVERABLE);
-      }
       { REAL v = GEN_QUANT(node->op1.quant_id)->tolerance;
          switch ( node->op2.assigntype )
          { case ASSIGN_OP: v = *(stacktop--); break;
@@ -4807,6 +4809,12 @@ skip: ;
              v /= *(stacktop--); 
              break;
          } 
+        if ( !(v > 0.0) )
+        { sprintf(errmsg,"Tolerance must be positive.\n");
+          sprintf(errmsg+strlen(errmsg),"(source file %s, line %d)\n",
+                                  file_names[node->file_no],node->line_no);
+           kb_error(2050,errmsg,RECOVERABLE);
+        }
         GEN_QUANT(node->op1.quant_id)->tolerance = v;
      }
      break;
@@ -4829,6 +4837,7 @@ skip: ;
              break;
          } 
         METH_INSTANCE(node->op1.meth_id)->modulus = v;
+        global_timestamp++;  /* stored values are old */
      }
      break;
 
@@ -4852,6 +4861,7 @@ skip: ;
          } 
          if ( valid_id(q->b_id) )
               set_body_volconst(q->b_id,q->volconst);
+         global_timestamp++;  /* stored values are old */
       }
     break;
 

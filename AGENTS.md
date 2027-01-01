@@ -124,6 +124,23 @@ cmake -P scripts/smoke.cmake
   `evolver.dir` is that build's CMake object folder; it enables the failed
   write, flush, close and rename checks. Then compare the text with an older
   build: `py -3 scripts/dump-compare.py <old evolver> <new evolver>`.
+
+  write, flush, close and rename checks.
+- For changes to `parameter_file` reading, attribute functions or the `printf` formats, run
+  `py -3 scripts/input-check.py <evolver>` (seconds).
+- For changes to energy methods, named quantities, method instances or their Hessians, run
+  `py -3 scripts/metric-check.py <evolver>` (metrics: lengths, areas, totals, gravity, threads; seconds),
+  `py -3 scripts/wulff-check.py <evolver>` (crystalline integrands against exact caps and facets, seconds) and
+  `py -3 scripts/method-check.py <evolver>` (force against energy, Hessian against force, moduli, conversion,
+  symmetry, reload and threads on small models, seconds). Add a model for each new method or fixed entry.
+  `--only GROUP|FIX` selects models; `--expect-fail FIX` checks that the model of an open entry still fails.
+- For changes to `fixvol.c`, `kusner.c` (`approx_curv`), the metric of `hessian3.c`, `write_hessian()` or attribute
+  functions, run `py -3 scripts/crash-check.py <evolver>` (small models of former crashes with their right results, seconds).
+- For changes to symmetry groups (`quotient.c`, `dodecGroup.c`, `khyp.c`, `torus.c`, `registry.c`) or `wrap_vertex`, run
+  `py -3 scripts/symmetry-check.py <evolver>` (composing, inverting and applying wraps in every group, seconds). A new
+  group needs a line in its `groups()`.
+- For changes to film popping (`popfilm.c`), run `py -3 scripts/pop-check.py <evolver>` (small films popped at one edge,
+  then links, fixed vertices, constraints and area, seconds) and `scripts/meshcache-check.py`.
 - For changes to settings, toggles or `reset_web()`, run
   `py -3 scripts/settings-check.py <evolver>` (dump, reload and next model, seconds).
 - For changes to `exprint.c` or operator precedence in `command.yac`, run
@@ -139,8 +156,8 @@ cmake -P scripts/smoke.cmake
   `py -3 scripts/iterate-check.py <evolver>` (step choice, rollback and volume passes left out, seconds).
 - For changes to `reverse_orientation`, string body assignment or facetedge links, run
   `py -3 scripts/orientation-check.py <evolver>` (links, control points, areas and volumes, two seconds).
-- For changes to the simplex model or the facet reader in `lexinit.c`, run
-  `py -3 scripts/simplex-check.py <evolver>` (vertex counts and reversal, two seconds).
+- For changes to the simplex model, the Lagrange order or the facet reader in `lexinit.c`, run
+  `py -3 scripts/simplex-check.py <evolver>` (vertex counts, reversal, control points of a new order, three seconds).
 - For changes to body assignment, constraint or boundary content integrals, or `content_rank`, run
   `py -3 scripts/content-check.py <evolver>` (volumes against exact values and a fresh load, seconds).
 - For changes to powers in `yexparse.c`, `evaltree.c`, `eval_all.c` or `eval_sec.c`, run
@@ -158,6 +175,9 @@ cmake -P scripts/smoke.cmake
   same arguments (compiled formulas against the tree, on random formulas and the benchmark models, seconds).
 - For changes to `gap_edge()` in `method4.c`, or to edges and body volumes in `hessian3.c`, run `scripts/gap-check.py`
   with the same arguments (gap energy derivatives on seven walls, and `hessian` with and without conversion, two seconds).
+- For changes to `edge_constr_hessian()` or the Hessian of constraint energy, run
+  `py -3 scripts/integrand-check.py <evolver>` (the matrix against differences of the force on straight and curved walls,
+  linear and quadratic edges, with and without conversion, three seconds).
 - For changes to `sqcurve.c`, `sqcurve2.c` or the curvature toggles, run
   `py -3 scripts/curvature-check.py <evolver>` (forces against differences of the energy, a second).
 - For changes to the hooke methods in `method1.c`, run `py -3 scripts/spring-check.py <evolver>`

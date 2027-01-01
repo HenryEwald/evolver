@@ -28,7 +28,7 @@
 #include <functional>
 #include <memory>
 namespace Authoring { class EditorDocument; class DisposableValidation; struct FileResolution; }
-namespace Fluid { class SeedSweepRunner; }
+namespace Fluid { class SeedSweepRunner; struct DesignPreparation; struct PreparedDesign; }
 namespace Ide { class EditorWorkspace; }
 namespace Tutorial { class Player; }
 namespace Learn { struct AdviceApp; class Index; class LearnWindow; class MakerDock; class RecordStage; }
@@ -80,6 +80,7 @@ class QMenuBar;
 class Shell : public QMainWindow
 {
     friend class ShellWorkspace;
+    friend class StlExportController;   // lets a queued selection read go between two pages
 public:
     Shell();
     ~Shell() override;
@@ -200,13 +201,21 @@ public:
     QTimer *detailTimer = nullptr;
     QMatrix4x4 detailView;         // the view last asked for, with its picture's
     quint64 detailGeneration=0,detailSource=0; // model and size, so one view asks once
-    QThread *datafileWorker = nullptr;
-    qint64 datafileGenerationMs = 0;
+    // FIX-508: the generator and the datafile drawing run in the background.
+    mutable std::shared_ptr<Fluid::DesignPreparation> designPreparation;
+    int designWaitMs = 15;                                      // a small design shows at once; verification routes wait longer
+    Fluid::DesignPreparation &preparation() const;
+    std::shared_ptr<const Fluid::PreparedDesign> preparedDesign() const;
+    std::shared_ptr<const Fluid::PreparedDesign> waitForDesign() const;
+    void designPrepared();
+    void showPreparing();                                       // the busy text in the status line, on or off
+    void adoptStudy(const Fluid::PreparedDesign &);
+    void refreshMeshPreview();
     QByteArray datafileShownHash;
     void buildDatafileDock();
     bool showDatafileDock();
     void scheduleDatafileRegeneration();
-    void regenerateDatafile(bool now = false);                  // now: synchronous, even with a worker running
+    void regenerateDatafile(bool now = false);                  // now: shows the text before it returns
     void showGeneratedDatafile(const QByteArray &fileText, const QByteArray &hash, const QStringList &problems);
     void editDatafileUserText(const QByteArray &userText);
     void compareDatafile();
@@ -351,6 +360,7 @@ public:
     // an idle engine: a GUI thread that stops reading for 2 s while the engine
     // streams a load ends the engine (protocol write deadline, exit 3).
     bool ghostGeneratePending=false;
+    bool ghostStudyPending=false;                               // designPrepared() draws the ghost
     QString ghostCandidatePath;
     QPointer<Authoring::DisposableValidation> studyValidation;
     bool generateDesignStudy();
@@ -571,6 +581,8 @@ public:
     // D-297 Task 24: opens in Learn the details of the guide for this notice;
     // empty when no guide fits. `source` is an `offer_on` source.
     std::function<void()> fixGuide(const QString &source,const QString &text);
+    // A notice with the guide for an engine warning, once for each command.
+    void offerWarningGuide(const QString &code,const QString &text);
     const Learn::Index *fixGuides=nullptr;   // a check's own guides; the bundled ones when null
     // D-275 Task 29: restartPendingChip counts Engine startup changes that wait for a restart.
     void refreshRestartPending();
@@ -629,6 +641,7 @@ public:
     class ConsoleJump *consoleJump=nullptr;
     class SkeletonRows *inspectorSkeleton=nullptr;
     QString lastErrorDiagnostic;
+    QSet<QString> offeredWarnings;   // codes whose guide this command has offered (FIX-487)
     // Loads a model, honouring the two places the engine accepts one: the
     // startup file-name prompt and an ordinary `load` at READY_MAIN.
     bool openModel(const QString &path,const QString &origin=QStringLiteral("Open"),bool share=false);
@@ -1347,3 +1360,4 @@ int verifySequence(Shell &,Engine &,const QString &);   // SE-FIT-EXPORT E3
 int verifyViewer(Shell &,Engine &,const QString &);   // SE-FIT E4
 int verifyEarlyFixes(Shell &,Engine &,const QString &);
 int verifyDesignDatafile(Shell &, Engine &, const QString &);
+int verifyDesignPreparation(Shell &, Engine &, const QString &);

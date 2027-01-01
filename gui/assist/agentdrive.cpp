@@ -7,6 +7,7 @@
 #include "assist/uiinventory.h"
 #include "engine.h"
 #include "help/controlhelp.h"
+#include "help/controllocator.h"
 #include "shell.h"
 #include "settings/settingrow.h"
 #include "settings/settingsstore.h"
@@ -187,6 +188,61 @@ QString disabledWhy(QWidget *w)
 {
     const QString tip = QTextDocumentFragment::fromHtml(w->toolTip()).toPlainText().trimmed();
     return tip.isEmpty() ? QString("it is disabled") : "it is disabled: " + tip;
+}
+
+// What the engine or the application state lacks for the command; else empty.
+QString commandWhy(Shell &shell, const QString &id)
+{
+    const auto *spec = Actions::find(id);
+    return spec ? Actions::availability(*spec, shell.publishedValues(), shell.haveEngineState()).explanation : QString();
+}
+
+QString disabledWhy(Shell &shell, const Help::Entry *e, QWidget *w)
+{
+    const QString why = e ? commandWhy(shell, e->object) : QString();
+    return why.isEmpty() ? disabledWhy(w) : "it is disabled: " + why;
+}
+
+// FIX-499: why a menu item cannot be chosen; empty when it can.
+QString menuWhy(Shell &shell, const Help::Entry &e, QAction *item)
+{
+    auto *block = Help::menuBlock(item);
+    if (!block) return {};
+    const QString path = Help::menuPathOf(block);
+    if (!block->isVisible()) return path + " is hidden";
+    if (block == item) {
+        for (const QString &id : {e.object, item->property("navigationId").toString(), item->property("contextId").toString()})
+            if (const QString why = commandWhy(shell, id); !why.isEmpty()) return "it is disabled: " + why;
+        // Without a tooltip of its own an action returns its text.
+        const QString tip = QTextDocumentFragment::fromHtml(item->toolTip()).toPlainText().trimmed();
+        if (!tip.isEmpty() && QString(tip).remove('.') != QString(item->text()).remove('&').remove('.')) return "it is disabled: " + tip;
+    }
+    return path + " is disabled";
+}
+
+QString plainLabel(const QAbstractButton &button)
+{
+    return QString(button.text()).remove('&').trimmed();
+}
+
+// FIX-502: selecting a radio button needs no value. A given one must name this
+// button: another choice of the group has its own id, which the lesson and
+// consent checks must see.
+QString radioProblem(const QRadioButton &radio, const QJsonValue &value)
+{
+    const QString text = valueText(value);
+    if (text.isEmpty() || text == "true" || text.compare(plainLabel(radio), Qt::CaseInsensitive) == 0) return {};
+    return QString("this control selects \"%1\", not \"%2\"; use the id of the other choice").arg(plainLabel(radio), text);
+}
+
+// A choice can rebuild its panel: the button to read back is then the new one.
+QRadioButton *currentRadio(Shell &shell, const QPointer<QRadioButton> &radio, const QString &name)
+{
+    if (radio && radio->isVisible()) return radio;
+    if (!name.isEmpty())
+        for (auto *other : shell.findChildren<QRadioButton *>(name))
+            if (other->isVisible()) return other;
+    return nullptr;
 }
 
 QString widgetName(const QWidget *widget)
@@ -566,6 +622,15 @@ QJsonObject realOperate(Shell &shell, QWidget *widget, const QString &action, co
         if (!within(viewport,itemHit)) return covered(itemHit,point,viewport->window());
         sendClick(itemHit,point);
         if (guard) result["value"]=combo->currentText();
+    } else if (auto *radio=qobject_cast<QRadioButton *>(widget); action=="select" && radio) {
+        if (const auto problem=radioProblem(*radio,value); !problem.isEmpty()) return {{"error",problem}};
+        const QString name=radio->objectName();
+        const QPointer<QRadioButton> pressed(radio);
+        if (!radio->isChecked()) press();
+        if (auto *now=currentRadio(shell,pressed,name)) {
+            if (!now->isChecked()) return {{"error",plainLabel(*now)+" reads back not selected"}};
+            result["value"]=plainLabel(*now);
+        }
     } else if (action=="select" && view) {
         // A list or tree row: open its folded parents, scroll it into view and
         // click it, as a user would.
@@ -616,9 +681,23 @@ QJsonObject realOperate(Shell &shell, QWidget *widget, const QString &action, co
 
 // Operates the widget; returns {value?} read back or {error}.
 QJsonObject operate(Shell &shell, const Help::Entry &e, QWidget *w, const QString &action, const QJsonValue &value,
-                    const QString &origin)
+                    const QString &origin, QAction *item)
 {
     const auto *spec = Actions::find(e.object);
+    if (item && !spec && action == "trigger") {
+        item->trigger();
+        return {};
+    }
+    if (item && action == "toggle") {
+        if (!item->isCheckable()) return {{"error", e.id + " is not a checkable command"}};
+        const bool want = value.isBool() ? value.toBool() : !item->isChecked();
+        const QPointer<QAction> guard(item);
+        if (item->isChecked() != want) item->trigger();
+        if (!guard) return {};
+        if (guard->isChecked() != want)
+            return {{"error", QString("%1 reads back %2 after the toggle, not %3").arg(e.id, guard->isChecked() ? "on" : "off", want ? "on" : "off")}};
+        return {{"value", want}};
+    }
     if (action == "trigger") {
         if (spec) {
             QMap<QString, QString> values;
@@ -701,6 +780,16 @@ QJsonObject operate(Shell &shell, const Help::Entry &e, QWidget *w, const QStrin
                     return {{"value", QString(tabs->tabText(i)).remove('&')}};
                 }
             return {{"error", QString("%1 has no tab \"%2\"").arg(e.id, text)}};
+        }
+        if (auto *radio = qobject_cast<QRadioButton *>(w)) {
+            if (const QString problem = radioProblem(*radio, value); !problem.isEmpty()) return {{"error", problem}};
+            const QString name = radio->objectName();
+            const QPointer<QRadioButton> clicked(radio);
+            if (!radio->isChecked()) radio->click();
+            auto *now = currentRadio(shell, clicked, name);
+            if (!now) return {};
+            if (!now->isChecked()) return {{"error", e.id + " reads back not selected"}};
+            return {{"value", plainLabel(*now)}};
         }
         auto *combo = qobject_cast<QComboBox *>(w);
         if (!combo) return {{"error", QString("%1 is a %2, which ui_act cannot select in").arg(e.id, w->metaObject()->className())}};
@@ -785,27 +874,52 @@ void uiAct(Shell &shell, const QJsonObject &args, std::function<void(QJsonObject
         return;
     }
     const bool viaRegistry = !real && entry && action == "trigger" && Actions::find(entry->object);
-    if (real || (action != "go_to_workspace" && !viaRegistry)) {
+    // FIX-499: a command without a button on screen is operated in the menu
+    // bar, and refused where the user could not choose it there.
+    QAction *item = nullptr;
+    if (!real && entry && (action == "trigger" || action == "toggle") &&
+        !(resolved.visible && qobject_cast<QAbstractButton *>(w)))
+        item = Help::menuAction(&shell, *entry);
+    if (item) {
+        const auto *block = Help::menuBlock(item);
+        // A registry command also runs from another workspace, where its menu is hidden.
+        if (block && (!viaRegistry || (block == item && item->isVisible()))) {
+            done({{"error", QString("%1 cannot be used now: %2").arg(target, menuWhy(shell, *entry, item))}});
+            return;
+        }
+    }
+    const bool viaMenu = item && !viaRegistry;
+    if (viaRegistry && w && !w->isEnabled()) {
+        done({{"error", QString("%1 cannot be used now: %2").arg(target, disabledWhy(shell, entry, w))}});
+        return;
+    }
+    if (viaMenu) w = nullptr;
+    if (real || (action != "go_to_workspace" && !viaRegistry && !viaMenu)) {
         if (!w || !resolved.visible) {
             done({{"error", QString("%1 is not on screen; it is in %2. Switch there with go_to_workspace or open its panel first")
                                 .arg(target, resolved.where.isEmpty() ? QString("another view") : resolved.where)}});
             return;
         }
-        if (!w->isEnabled()) { done({{"error", QString("%1 cannot be used now: %2").arg(target, disabledWhy(w))}}); return; }
+        if (!w->isEnabled()) { done({{"error", QString("%1 cannot be used now: %2").arg(target, disabledWhy(shell, entry, w))}}); return; }
         if (real) {
             const auto error=realInputBlock(w->window(),unattended);
             if (!error.isEmpty()) { done(blockedError(error)); return; }
         }
     }
 
-    const QString where = resolved.where;
+    const QString where = viaMenu ? Help::menuPathOf(item) : resolved.where;
     const bool design = action != "go_to_workspace" && entry && entry->workspace == "design";
-    auto run = [&shell, &d, current, entry, action, value, planId, target, where, ws, design, real, unattended,
+    auto run = [&shell, &d, current, entry, action, value, planId, target, where, ws, design, real, unattended, viaMenu,
+                item = QPointer<QAction>(viaMenu ? item : nullptr),
                 menu = QPointer<QAction>(raw.action), menuTarget=bool(raw.action), w = QPointer<QWidget>(w), done] {
         d.waiting = nullptr;
         if (!current() || (!real && QApplication::activeModalWidget()) ||
             (!real && w && !w->isEnabled())) {
             done({{"error","Step cancelled or target unavailable"}}); return;
+        }
+        if (viaMenu) {   // the state can change while the pointer travels
+            const QString why = item ? menuWhy(shell, *entry, item) : QString("its menu item went away");
+            if (!why.isEmpty()) { done({{"error", QString("%1 cannot be used now: %2").arg(target, why)}}); return; }
         }
         QJsonObject r;
         if (real) {
@@ -891,12 +1005,12 @@ void uiAct(Shell &shell, const QJsonObject &args, std::function<void(QJsonObject
             if (shell.workspace() != ws) r = {{"error", "the workspace did not change"}};
             else r = {{"value", target.startsWith("workspace.") ? target.mid(10) : target}};
         } else {
-            if (w.isNull() && !Actions::find(entry->object)) { done({{"error", target + " went away before the step ran"}}); return; }
+            if (w.isNull() && !viaMenu && !Actions::find(entry->object)) { done({{"error", target + " went away before the step ran"}}); return; }
             if (design) d.beginMacro(planId);
             d.runningPlan = planId;
             const bool setting = shell.settingsStore && w && SettingRow::owning(w.data());
             if (setting) shell.settingsStore->setActor("agent");
-            r = operate(shell, *entry, w, action, value, "agent");
+            r = operate(shell, *entry, w, action, value, "agent", item);
             if (setting) shell.settingsStore->setActor(QString());
         }
         if (!r.contains("error")) {
@@ -927,6 +1041,11 @@ void uiAct(Shell &shell, const QJsonObject &args, std::function<void(QJsonObject
                     tip = tabs->tabBar()->mapTo(w->window(), tabs->tabBar()->tabRect(i).center());
         d.waiting = done;
         d.ghost(w->window())->travel(w->window(), tip, run);
+    } else if (auto *bar = viaMenu ? shell.menuBar() : nullptr; bar && bar->isVisible()) {
+        // The pointer shows the menu that holds the command.
+        d.waiting = done;
+        const auto title = bar->actionGeometry(Help::menuChain(item).first());
+        d.ghost(bar->window())->travel(bar->window(), bar->mapTo(bar->window(), title.center()), run);
     } else {
         run();
     }
@@ -1093,6 +1212,20 @@ int verifyRealInput(Shell &shell, const QString &directory)
     check(wide.isChecked() && wideResult["value"]==true &&
           wideResult["effect"].toObject()["signals"].toArray().contains("clicked"),
           "a check box wider than its label toggles through its indicator");
+    // FIX-502: radio buttons, one of them rebuilt by its own choice.
+    QRadioButton first("First choice",&dialog), second("Second choice",&dialog);
+    first.setGeometry(300,90,130,25);
+    second.setGeometry(300,120,130,25);
+    first.setChecked(true);
+    for (auto *radio : {&first,&second}) { radio->setFocusPolicy(Qt::NoFocus); radio->show(); }
+    QApplication::processEvents();
+    const auto wrongChoice=realOperate(shell,&second,"select",QString("First choice"),true);
+    check(wrongChoice["error"].toString().contains("selects \"Second choice\"") && first.isChecked(),
+          "a radio button refuses the name of another choice");
+    const auto radioResult=realOperate(shell,&second,"select",{},true);
+    check(second.isChecked() && !first.isChecked() && radioResult["value"]=="Second choice" &&
+          radioResult["effect"].toObject()["signals"].toArray().contains("clicked"),
+          "select presses a radio button and reads its name back");
     // A control below the fold of a scrolled panel.
     QScrollArea area(&dialog);
     area.setGeometry(150,150,140,45);

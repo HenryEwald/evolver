@@ -10,12 +10,16 @@
       "expect": {
         "field:tankField_radius": "20",
         "field:tankField_opening_radius": "12",
-        "shown:tankApply": "enabled",
-        "clear:tankField_opening_radius": "yes"
+        "shown:tankApply": "enabled"
       }
     },
     "refuse": {
       "do": [
+        {
+          "expect": {
+            "clear:tankField_opening_radius": "yes"
+          }
+        },
         {
           "type": "control:design.tankField_opening_radius",
           "text": "30"

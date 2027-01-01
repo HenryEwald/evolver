@@ -573,6 +573,7 @@ struct dt_facet {
    int e[FACET_EDGES];  /* edges in dt_vllist */
    int *fv; // interior vertices for Lagrange
    int flags;  // for COLORS_SWAPPED indicating orientation
+#define FACET_INVERTED 0x100000  // vertices 1 and 2 of the source facet exchanged
 } *dt_flist;
 int dt_falloc;
 int dt_fcount;
@@ -1421,6 +1422,8 @@ void detorus_handle_facet(struct dt_facet *fs)
       }
       else 
       { newf = dup_facet(fs->f_id);
+        if ( fs->flags & FACET_INVERTED )
+          reorder_facet_reference(newf,0,2,1);
 	    set_facet_fe(newf,NULLID);
         set_attr(newf,NEWELEMENT);
         fs->f_id = newf;
@@ -1554,6 +1557,7 @@ void detorus_string_cleanup()
     symmetry_name = NULL;
     sym_wrap = identity_wrap;
     sym_form_pullback = identity_form_pullback;
+    sym_form_hessian = NULL;
     sym_inverse = identity_inverse;
     sym_compose = identity_compose;
     transform_gen_count -= 3;
@@ -1654,6 +1658,7 @@ void detorus_soapfilm_cleanup()
     symmetry_name = NULL;
     sym_wrap = identity_wrap;
     sym_form_pullback = identity_form_pullback;
+    sym_form_hessian = NULL;
     sym_inverse = identity_inverse;
     sym_compose = identity_compose;
     transform_gen_count -= 3;
@@ -1821,6 +1826,7 @@ void detorus_soapfilm_generate()
         dtf.e[0] = -dtf.e[2];
         dtf.e[1] = -dtf.e[1];
         dtf.e[2] = -tmp;
+        dtf.flags |= FACET_INVERTED;
       }
       dtf.f_id = f_id;
       if ( web.modeltype == LAGRANGE )

@@ -33,7 +33,7 @@ struct qinfo {
     int vcount;  /* number of vertices involved */
     vertex_id v[MAXVCOUNT];  /* vertex list */
     REAL *x[MAXVCOUNT];        /* vertex coordinates */
-    WRAPTYPE wraps[MAXVCOUNT];  /* wraps of individual vertices */
+    WRAPTYPE wraps[MAXVCOUNT];  /* x[i] is the stored point of v[i] under wraps[i] */
     REAL **xx; /* room if facet coords need unwrapping */
     REAL **u;  /* room for affine coords of vertices in torus model */
     REAL **uu[3]; /* ptrs to edge vertex coords for torus volume */
@@ -50,7 +50,13 @@ struct qinfo {
     REAL ****hess; /* vertex hessians */
     int axial_order; /* number of times vertex repeats around axial point */
     struct linsys *S;  /* linear system associated with hessian */
+    REAL hess_coeff; /* factor of what a DIRECT_HESSIAN method adds to S */
     int marked[MAXVCOUNT]; /* for marked string curvature */
+    int wings;   /* vertices: how many of the ordinary pair of neighbors exist */
+    int opposed; /* vertices: whether the edges of this pair both start or both end here */
+    int star;     /* edges: NEED_STRING_STAR has the places 2+star and 3+star of v, 1+star and 2+star of sides */
+    int beside[3]; /* edges: marked neighbors at the tail have the places beside[0] to beside[1]-1, at the head beside[1] to beside[2]-1 */
+    int reading; /* whether only this element is wanted, and not a sum */
     };
 
 /* Formulas of a method instance at the Gauss points of an element, which
@@ -75,7 +81,7 @@ struct gauss_block {
 struct edge_block {
     struct gauss_block g;
     REAL *pt[GAUSS_BLOCK];
-    REAL x[GAUSS_BLOCK][MAXCOORD];
+    REAL x[GAUSS_BLOCK][MAXPARTIALS+1];
     };
 
 /* Many elements for the block functions of methods; see quantblk.c.  Arrays
@@ -213,6 +219,11 @@ struct gen_quant_method {
 #define ALL_NEEDS 0xFFF0
 /* flags bit for orientability */
 #define ORIENTABLE_METHOD 0x10000
+/* A method whose hessian function adds its second derivatives to the matrix
+   itself.  It must multiply them by hess_coeff of struct qinfo, which has all
+   moduli, the orientation and the pressure of a fixed quantity, and return
+   its value and gradient without them.  Not done in worker threads. */
+#define DIRECT_HESSIAN 0x20000
 /*#define TORUS_MODULO_MUNGE 0x40000 also used in flags */
 
 /* bits for spec_flags */
@@ -255,9 +266,11 @@ struct method_instance {
   REAL stamp;      /* for coordination with eval_all() and eval_sec() */
   REAL **grad;  /* at current vertex, for compound quants */
   REAL ****hess;  /* at current vertex, for compound quants */
+  REAL direct_coeff;  /* for a DIRECT_HESSIAN method in compound quants */
   REAL parameter_1;  /* parameter particular to this instance */
   REAL parameter_2;  /* parameter particular to this instance */
   vertex_id *vlist; /* for use in compound Hessian */
+  REAL *vertex_sums; /* of this instance only, see new_vertex_sums() */
   long timestamp;  /* when value last calculated */
 #ifdef PROF_START
   /* for profiling execution time */
@@ -433,6 +446,7 @@ extern void wulff_method_init (QINT,struct method_instance*);
 extern REAL facet_wulff_value(QINFO);
 extern REAL facet_wulff_grad(QINFO);
 
+extern void klein_init(int,struct method_instance*);
 extern REAL klein_length_method(QINFO);
 extern REAL klein_length_method_grad(QINFO);
 
@@ -473,6 +487,10 @@ extern void q_facet_volume_init (QINT,struct method_instance*);
 extern REAL q_facet_volume(QINFO);
 extern REAL q_facet_volume_grad(QINFO);
 extern REAL q_facet_volume_hess(QINFO);
+extern REAL facet_torus_volume_value(QINFO);
+extern REAL facet_torus_volume_grad(QINFO);
+extern REAL facet_torus_volume_hess(QINFO);
+extern REAL facet_method_sign(QINFO);
 
 extern REAL q_facet_volume_q(QINFO);
 extern REAL q_facet_volume_q_grad(QINFO);
@@ -529,6 +547,7 @@ extern void sqcurve_string_init (QINT,struct method_instance*);
 extern REAL sqcurve_string_value(QINFO);
 extern REAL sqcurve_string_grad(QINFO);
 extern REAL sqcurve_string_hess(QINFO);
+extern int sqcurve_hessian_power(struct method_instance*);
 extern void sqcurve_string_marked_init (QINT,struct method_instance*);
 
 extern void sqcurve_string_marked_init (QINT,struct method_instance*);

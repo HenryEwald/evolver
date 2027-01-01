@@ -94,9 +94,9 @@ struct gen_quant_method basic_gen_methods[] =
       NOSPEC,string_gravity_init,
       string_gravity_energy,string_gravity_grads,string_gravity_hessian,NULL},
   {"gap_energy",EDGE,NEED_SIDE,NOSPEC,gap_init,gap_energy,gap_grads,gap_hess,NULL},
-  {"klein_length",EDGE,0,NOSPEC,NULL,klein_length_method,
+  {"klein_length",EDGE,0,NOSPEC,klein_init,klein_length_method,
             klein_length_method_grad,null_q_hess,NULL},
-  {"klein_area",FACET,0,NOSPEC,NULL,klein_area_method,
+  {"klein_area",FACET,0,NOSPEC,klein_init,klein_area_method,
             klein_area_method_grad,null_q_hess,NULL},
   {"facet_scalar_integral",FACET,NEED_SIDE|NEED_GAUSS,SPEC_SCALAR, 
       facet_scalar_integral_init, facet_scalar_integral,
@@ -120,7 +120,7 @@ struct gen_quant_method basic_gen_methods[] =
       facet_general_hi_d_grad, facet_general_hi_d_hess,NULL},
   {"metric_facet_area",FACET,NEED_GAUSS|NEED_SIDE,NOSPEC, metric_area_init, 
       metric_area_value, metric_area_grad, metric_area_hess,NULL},
-  {"metric_edge_length",EDGE,NEED_GAUSS,NOSPEC, metric_area_init, metric_area_value, 
+  {"metric_edge_length",EDGE,NEED_GAUSS|NEED_SIDE,NOSPEC, metric_area_init, metric_area_value,
       metric_area_grad, metric_area_hess,NULL},
   {"spherical_area",FACET,NEED_SIDE,NOSPEC, 
       NULL, spherical_area_value,spherical_area_grad,NULL,NULL},
@@ -136,7 +136,7 @@ struct gen_quant_method basic_gen_methods[] =
       q_facet_volume_init, q_facet_volume,q_facet_volume_grad,q_facet_volume_hess,NULL},
   {"facet_torus_volume",FACET,NEED_SIDE|TORUS_MODULO_MUNGE|ORIENTABLE_METHOD,
       NOSPEC, NULL, 
-      q_facet_torus_volume,q_facet_torus_volume_grad,q_facet_torus_volume_hess,NULL},
+      facet_torus_volume_value,facet_torus_volume_grad,facet_torus_volume_hess,NULL},
   {"simplex_vector_integral",FACET,NEED_SIDE|NEED_GAUSS|ORIENTABLE_METHOD,
       SPEC_VECTOR, simplex_vector_integral_init, simplex_vector_integral, 
       simplex_vector_integral_grad, simplex_vector_integral_hess,NULL},
@@ -247,7 +247,7 @@ struct gen_quant_method basic_gen_methods[] =
       SVK_energy, SVK_gradient,SVK_hessian,NULL},
   {"neo_hookean",FACET,NEED_SIDE,NOSPEC,Neo_Hookean_init,
       Neo_Hookean_energy, Neo_Hookean_gradient,Neo_Hookean_hessian,NULL},
-  {"knot_energy",VERTEX,0,NOSPEC,knot_power_init,knot_energy,
+  {"knot_energy",VERTEX,DIRECT_HESSIAN,NOSPEC,knot_power_init,knot_energy,
       knot_energy_gradient,knot_energy_hessian,NULL},
   {"charge_gradient",VERTEX,0,NOSPEC,charge_gradient_init,charge_gradient,
       charge_gradient_gradient,null_q_hess,NULL},
@@ -553,6 +553,10 @@ int new_method_instance_alloc()
 void free_method_instance(struct method_instance *mi)
 { if ( mi->flags & Q_DELETED )
     return;
+  if ( mi->vertex_sums )
+  { myfree((char*)mi->vertex_sums);
+    mi->vertex_sums = NULL;
+  }
   mi->next = (int)meth_inst_free_head;
   mi->flags = Q_DELETED;
   if ( mi->name[0] )
@@ -674,6 +678,7 @@ int dup_method_instance(
   inst_num = new_method_instance_alloc();
   m = METH_INSTANCE(inst_num);
   *m = *METH_INSTANCE(old_inst_num);
+  m->vertex_sums = NULL; /* belongs to the old instance */
   m->self_id = METHBASE + inst_num;
   for ( j = 0 ; j < MMAXQUANTS ; j++ )
     m->quants[j] = -1; /* not attached to quantity yet */
@@ -1092,7 +1097,7 @@ void q_info_init(
   q_info->ss = dmatrix(0,2*SDIM,0,2*SDIM);
   if ( (mode == METHOD_GRADIENT) || (mode == METHOD_HESSIAN) )
      q_info->grad = dmatrix(0,MAXVCOUNT,0,SDIM);
-  q_info->gauss_pt = dmatrix(0,maxgauss,0,2*SDIM); /* extra for point number */
+  q_info->gauss_pt = dmatrix(0,maxgauss,0,POINT_NUMBER); /* extra for point number */
   if ( web.torus_flag && (web.representation == SOAPFILM) )
   { /* allocate some working space for facet_volume method */
     int ectrl = web.lagrange_order + 1;
@@ -1160,6 +1165,9 @@ void setup_q_info()
   // Main thread
   q_info = &(default_thread_data.q_info);
   q_info_init(q_info,METHOD_HESSIAN);
+  if ( default_thread_data.attr_q_info.xx )
+    q_info_free(&default_thread_data.attr_q_info);
+  memset(&default_thread_data.attr_q_info,0,sizeof(struct qinfo));
   
   // Worker threads
   if ( worker_threads )
@@ -1169,12 +1177,18 @@ void setup_q_info()
       if ( q_info->xx )
         q_info_free(q_info);
       q_info_init(q_info,METHOD_HESSIAN);
+      if ( thread_data_ptrs[i]->attr_q_info.xx )
+        q_info_free(&thread_data_ptrs[i]->attr_q_info);
+      memset(&thread_data_ptrs[i]->attr_q_info,0,sizeof(struct qinfo));
     }
   }
    
   // Graphics thread thread, for "show" evaluation
   q_info = &(glutgraph_thread_data.q_info);
   q_info_init(q_info,METHOD_VALUE);
+  if ( glutgraph_thread_data.attr_q_info.xx )
+    q_info_free(&glutgraph_thread_data.attr_q_info);
+  memset(&glutgraph_thread_data.attr_q_info,0,sizeof(struct qinfo));
 
 } // end setup_q_info()
 
@@ -1191,6 +1205,7 @@ void free_all_q_info()
   // Main thread
   q_info = &(default_thread_data.q_info);
   memset(q_info,0,sizeof(struct qinfo));
+  memset(&default_thread_data.attr_q_info,0,sizeof(struct qinfo));
   
   // Worker threads
   if ( worker_threads )
@@ -1198,12 +1213,14 @@ void free_all_q_info()
     for ( i = 0 ; i < nprocs ; i++ )
     { q_info = &(thread_data_ptrs[i]->q_info);
       memset(q_info,0,sizeof(struct qinfo));
+      memset(&thread_data_ptrs[i]->attr_q_info,0,sizeof(struct qinfo));
     }
   }
   
   // Graphics thread
   q_info = &(glutgraph_thread_data.q_info);
   memset(q_info,0,sizeof(struct qinfo));
+  memset(&glutgraph_thread_data.attr_q_info,0,sizeof(struct qinfo));
 
 } // end setup_q_info()
 
@@ -1378,6 +1395,7 @@ static void calc_quant_runs(int type /* element type */)
   int global_needs;
   struct quant_block *block;
 
+  q_info->reading = 0;  /* also after an error */
   global_needs = global_meth_needs(type);
   block = quant_block_start(type,0);
 
@@ -1461,6 +1479,141 @@ void multi_calc_quants(int type /* element type */)
 
 /***********************************************************************
 *
+*  function: clear_zero_instance()
+*
+*  purpose:  An instance with modulus zero is left out of a pass, so take
+*            its value from an earlier pass out of the totals.
+*/
+
+static void clear_zero_instance(struct method_instance *mi)
+{ if ( mi->modulus == 0.0 )
+    mi->value = mi->newvalue = mi->abstotal = 0.0;
+} // end clear_zero_instance()
+
+/***********************************************************************
+*
+*  function: torus_adjust()
+*
+*  purpose:  Take a fixed volume to the period of the torus nearest its
+*            target.  A period of the quantity, before its own modulus, is the
+*            cell volume times the modulus of the method instance.  With
+*            several instances the smallest modulus is used.
+*
+*  return:   value with the periods added; quantity modulus not included
+*/
+
+static REAL torus_adjust(struct gen_quant *q)
+{ REAL period = 0.0;
+  int k;
+
+  for ( k = 0 ; k < q->method_count ; k++ )
+  { struct method_instance *mi = METH_INSTANCE(q->meth_inst[k]);
+    REAL size = fabs(mi->modulus*web.torusv);
+    if ( (basic_gen_methods[mi->gen_method].flags & TORUS_MODULO_MUNGE)
+         && (size > 0.0) && ((period == 0.0) || (size < period)) )
+      period = size;
+  }
+  if ( period == 0.0 ) return q->value;
+  return q->value + period*floor((q->target/q->modulus - q->value)/period + 0.5);
+} // end torus_adjust()
+
+/***********************************************************************
+*
+*  function: combine_instances()
+*
+*  purpose:  Set instance and quantity values at the end of every pass, for
+*            values, gradients or Hessian.  With raw the sum over elements:
+*              instance = modulus * raw
+*              quantity = modulus * (volconst + sum of instances)
+*            For a function of instances, the function takes the place of the
+*            sum.  The absolute total is the size that a constraint error is
+*            compared with: the same sums with absolute values and without
+*            volconst, and 1 for a function.
+*/
+
+static void combine_instances(
+  int mode,  /* types of quantities in this pass */
+  int values_only  /* 1 for calc_quants(), which also sets body volumes */
+)
+{ int j,k;
+  struct gen_quant *q;
+  struct method_instance *mi;
+
+  for ( k = LOW_INST  ; k < meth_inst_count  ; k++ )
+  { mi = METH_INSTANCE(k);
+    if ( mi->flags & Q_DELETED ) continue;
+    if ( mi->flags & Q_DOTHIS )
+    { mi->value = mi->modulus*mi->newvalue;
+      mi->abstotal *= fabs(mi->modulus);
+    }
+  }
+
+  for ( k = 0 ; k < gen_quant_count ; k++ )
+  { q = GEN_QUANT(k);
+    if ( q->flags & Q_DELETED ) continue;
+    if ( q->flags & mode )
+    { q->value = q->volconst;
+      #ifdef MPI_EVOLVER
+      if ( values_only ) q->value = 0.0;
+      #endif
+      q->abstotal = 0.0;
+      q->timestamp = global_timestamp;
+    }
+  }
+  for ( k = LOW_INST  ; k < meth_inst_count  ; k++ )
+  { mi = METH_INSTANCE(k);
+    if ( mi->flags & Q_DELETED ) continue;
+    for ( j = 0 ; j < MMAXQUANTS ; j++ )
+    { if ( mi->quants[j] < 0 ) continue;
+      q = GEN_QUANT(mi->quants[j]);
+      if ( (q->flags & mode) && !(q->flags & Q_COMPOUND) )
+      { q->value += mi->value;
+        q->abstotal += mi->abstotal;
+      }
+    }
+  }
+
+  if ( (mode & Q_FIXED) && web.torus_flag )
+  { /* munge fixed volumes modulo torus volume */
+    for ( k = 0 ; k < gen_quant_count ; k++ )
+    { q = GEN_QUANT(k);
+      if ( (q->flags & Q_DELETED) || (q->modulus == 0.0) ) continue;
+      if ( (q->flags & Q_FIXED) && (q->flags & TORUS_MODULO_MUNGE) )
+        q->value = torus_adjust(q);
+    }
+  }
+  if ( values_only && everything_quantities_flag )
+  { body_id b_id;
+    FOR_ALL_BODIES(b_id)
+    { q = GEN_QUANT(get_body_volquant(b_id));
+      if ( q->flags & mode )
+         set_body_volume(b_id,q->value,SETSTAMP);
+    }
+  }
+
+  for ( k = 0 ; k < gen_quant_count ; k++ )
+  { q = GEN_QUANT(k);
+    if ( q->flags & Q_DELETED ) continue;
+    if ( (q->flags & mode) && !(q->flags & Q_COMPOUND) )
+    { q->value *= q->modulus;
+      q->abstotal *= fabs(q->modulus);
+    }
+  }
+
+  /* last, since a function may use the values of other quantities */
+  for ( k = compound_quant_list_head ; k >= 0 ; k = q->next_compound )
+  { q = GEN_QUANT(k);
+    if ( (q->flags & Q_DELETED) || !(q->flags & mode) ) continue;
+    if ( q->modulus == 0.0 ) q->value = 0.0;
+    else
+    { q->value = q->modulus*(q->volconst + eval(&q->expr,NULL,NULLID,NULL));
+      q->abstotal = fabs(q->modulus);
+    }
+  }
+} // end combine_instances()
+
+/***********************************************************************
+*
 *  function: calc_quants()
 *
 *  purpose:  calculate all values of quantities.
@@ -1499,6 +1652,7 @@ REAL calc_quants(int mode  /* energy, constraint, and/or info flag bits */)
   for ( k = LOW_INST  ; k < meth_inst_count  ; k++ )
   { mi = METH_INSTANCE(k); /* since some init may move things */
     if ( mi->flags & Q_DELETED ) continue;
+    clear_zero_instance(mi);
     gm = basic_gen_methods + mi->gen_method;
     mi->flags |= Q_DOTHIS;
     for ( j = 0 ; j < MMAXQUANTS ; j++ )
@@ -1509,7 +1663,8 @@ REAL calc_quants(int mode  /* energy, constraint, and/or info flag bits */)
                    ((q->modulus == 0.0) || !(q->flags & mode)))
           || (mi->modulus == 0.0) /* || (mi->timestamp == global_timestamp) */ )
       { mi->flags &= ~Q_DOTHIS;
-        if ( q->flags & mode ) 
+        /* not if the quantity has modulus 0: then the value is an old one */
+        if ( (q->flags & mode) && (mi->modulus == 0.0) )
            mi->timestamp = global_timestamp;
       }
       else
@@ -1628,81 +1783,7 @@ REAL calc_quants(int mode  /* energy, constraint, and/or info flag bits */)
   }
 
   add_to_quantities:
-  for ( k = LOW_INST  ; k < meth_inst_count  ; k++ )
-  { mi = METH_INSTANCE(k);
-    if ( mi->flags & Q_DELETED ) continue;
-    if ( mi->flags & Q_DOTHIS )
-      mi->value = mi->modulus*mi->newvalue;
-  }
-
-  /* combine methods to quantities */
-  for ( k = 0 ; k < gen_quant_count ; k++ )
-  { q = GEN_QUANT(k);
-    if ( q->flags & Q_DELETED ) continue;
-    if ( q->flags & mode ) 
-    { 
-      #ifdef MPI_EVOLVER
-      q->value = 0.0;
-      #else
-      q->value = q->volconst;
-      #endif
-      q->abstotal = 0.0;
-      q->timestamp = global_timestamp;
-    }
-  }
-  for ( k = LOW_INST  ; k < meth_inst_count  ; k++ )
-  { mi = METH_INSTANCE(k);
-    if ( mi->flags & Q_DELETED ) continue;
-    for ( j = 0 ; j < MMAXQUANTS ; j++ )
-    {
-      if ( mi->quants[j] < 0 ) continue;
-      q = GEN_QUANT(mi->quants[j]);
-      if ( q->flags & mode )
-      { q->value += mi->value;
-        q->abstotal += mi->abstotal;
-      }
-    }
-  }
-  
-  for ( k = compound_quant_list_head ; k >= 0 ; k = q->next_compound )
-  { q = GEN_QUANT(k);
-    if ( (q->flags & mode) && ( q->flags & Q_COMPOUND ) && ( q->modulus != 0.0 ) )
-    {  q->value = eval(&q->expr,NULL,NULLID,NULL);
-       q->abstotal = 1.0;  /* best I can think of for the moment */
-    }
-  }
-  
-  /* set up body volumes */
-  if ( (mode & Q_FIXED) && web.torus_flag )
-  { /* munge fixed volumes modulo torus volume */
-    for ( k = 0 ; k < gen_quant_count ; k++ )
-    { q = GEN_QUANT(k);
-      if ( q->flags & Q_DELETED ) continue;
-      if ( (q->flags & Q_FIXED) && (q->flags & TORUS_MODULO_MUNGE) ) 
-          q->value -= web.torusv*
-                  (int)(0.5+(q->value - q->target)/(q->modulus*web.torusv));
-    }
-  }
-  if ( everything_quantities_flag )
-  { body_id b_id;
-    FOR_ALL_BODIES(b_id)
-    { q = GEN_QUANT(get_body_volquant(b_id));
-      if ( q->flags & mode )
-         set_body_volume(b_id,q->value,SETSTAMP);
-    }
-  }
-  
-  /* multiply by quantity modulus */
-  for ( k = 0 ; k < gen_quant_count ; k++ )
-  { q = GEN_QUANT(k);
-    if ( q->flags & Q_DELETED ) continue;
-    if ( q->flags & mode ) 
-    {     
-      q->value *= q->modulus;    
-      q->abstotal *= fabs(q->modulus);
-      q->timestamp = global_timestamp;
-    }
-  }
+  combine_instances(mode,1);
 
   /* add to total energy, if needed */
   if ( mode & Q_ENERGY )
@@ -1763,7 +1844,8 @@ void quant_stamp(int mode)
   { struct method_instance *mi = METH_INSTANCE(k);
     if ( mi->flags & Q_DELETED ) continue;
     for ( j = 0 ; j < MMAXQUANTS ; j++ )
-      if ( (mi->quants[j] != -1) && (GEN_QUANT(mi->quants[j])->flags & mode) )
+      if ( (mi->quants[j] != -1) && (GEN_QUANT(mi->quants[j])->flags & mode) &&
+           ((GEN_QUANT(mi->quants[j])->modulus != 0.0) || (mi->modulus == 0.0)) )
         mi->timestamp = global_timestamp;
   }
   for ( k = 0 ; k < gen_quant_count ; k++ )
@@ -1772,6 +1854,79 @@ void quant_stamp(int mode)
       q->timestamp = global_timestamp;
   }
 } /* end quant_stamp() */ 
+
+/********************************************************************
+*
+* functions: publish_measure(), publishes_measure(), pass_publishes_measure()
+*
+* purpose: The one rule for the stored length of edges, the stored area of
+*          facets and the total length or area, once a model uses quantities:
+*          only the default instance (length_method_number for edges,
+*          area_method_number for facets) sets them, in its value function,
+*          with the measure before density and modulus.  It adds to the total
+*          only for elements of the dimension of the model, and not while a
+*          formula or command reads a single element.
+*          If the default instance is of a kind that has no measure, or is not
+*          evaluated, then element_measure() takes its place: in calc_edge()
+*          and recalc_facet_area() for one element, and in
+*          local_calc_energy() for the total.
+*/
+
+void publish_measure(
+  struct qinfo *q_info,
+  REAL measure
+)
+{ int type = id_type(q_info->id);
+
+  if ( !everything_quantities_flag ) return;
+  if ( type == EDGE )
+  { if ( q_info->method != length_method_number ) return;
+    set_edge_length(q_info->id,measure);
+  }
+  else
+  { if ( q_info->method != area_method_number ) return;
+    set_facet_area(q_info->id,measure);
+  }
+  if ( quantities_only_flag && !q_info->reading &&
+       (type == ((web.representation == STRING) ? EDGE : FACET)) )
+    add_total_area(measure);
+} // end publish_measure()
+
+/* Whether the value function of an instance calls publish_measure() */
+int publishes_measure(int inst)
+{ REAL (*value)(struct qinfo *);
+
+  if ( inst < LOW_INST || inst >= meth_inst_count ) return 0;
+  if ( METH_INSTANCE(inst)->flags & Q_DELETED ) return 0;
+  value = basic_gen_methods[METH_INSTANCE(inst)->gen_method].value;
+  return (value == q_edge_tension_value) ||
+         (value == circular_arc_length_value) ||
+         (value == spherical_arc_length_value) ||
+         (value == q_facet_tension_value) ||
+         (value == q_facet_tension_u_value) ||
+         (value == klein_length_method) ||
+         (value == klein_area_method) ||
+         (value == metric_area_value);
+} // end publishes_measure()
+
+/* Whether calc_quants(Q_ENERGY) gives the total length or area */
+int pass_publishes_measure(void)
+{ int inst = (web.representation == STRING) ? length_method_number
+                                            : area_method_number;
+  struct method_instance *mi;
+  int j;
+
+  if ( !everything_quantities_flag || !publishes_measure(inst) ) return 0;
+  mi = METH_INSTANCE(inst);
+  if ( mi->modulus == 0.0 ) return 0;
+  for ( j = 0 ; j < MMAXQUANTS ; j++ )
+    if ( mi->quants[j] >= 0 )
+    { struct gen_quant *q = GEN_QUANT(mi->quants[j]);
+      if ( !(q->flags & Q_DELETED) && (q->flags & Q_ENERGY) &&
+           (q->modulus != 0.0) ) return 1;
+    }
+  return 0;
+} // end pass_publishes_measure()
 
 /********************************************************************
 *
@@ -1798,10 +1953,13 @@ REAL quantity_attribute(
   int meth_offset = EXTRAS(type)[web.meth_attr[type]].offset;
   int *methlist = (int*)((char*)elptr(id) + meth_offset);
   int needs = 0;
+  int reading;
     
   if ( q_info->xx == NULL )
     q_info_init(q_info,METHOD_VALUE);
 
+  reading = q_info->reading;
+  q_info->reading = 1;
   q_info->id = id;
   e_ptr = elptr(q_info->id);
   (*q_setup[type])(NULL,q_info,needs);
@@ -1846,6 +2004,7 @@ REAL quantity_attribute(
     else  retval += value;
   }
 
+  q_info->reading = reading;
   return retval;
 } // end quantity_attribute()
 
@@ -1870,14 +2029,18 @@ REAL instance_attribute(
   struct method_instance *mi=NULL;
   struct gen_quant_method *gm;
   REAL retval = 0.0;
-  struct qinfo *q_info = &(GET_THREAD_DATA->q_info);  /* data passing structure */
+  /* not q_info: a method that is being calculated may ask for a length */
+  struct qinfo *q_info = &(GET_THREAD_DATA->attr_q_info);
   int meth_offset = EXTRAS(type)[web.meth_attr[type]].offset;
   int *methlist = (int*)((char*)elptr(id) + meth_offset);
   int needs = 0;
+  int reading;
 
   if ( q_info->xx == NULL )
     q_info_init(q_info,METHOD_VALUE);
 
+  reading = q_info->reading;
+  q_info->reading = 1;
   q_info->id = id;
   e_ptr = elptr(q_info->id);
   (*q_setup[type])(NULL,q_info,needs);
@@ -1909,6 +2072,7 @@ REAL instance_attribute(
   if ( mi && (mi->flags & ELEMENT_MODULUS_FLAG) )
        retval *= *(REAL*)get_extra(id,METH_INSTANCE(qnum)->elmodulus);
 
+  q_info->reading = reading;
   return retval;
 } // end instance_attribute()
 
@@ -2009,7 +2173,7 @@ static void calc_quant_grad_runs(int type /* element type */,
          REAL *ff = q_info->grad[i];
          vertex_id v = q_info->v[i];
          if ( q_info->wraps[i] )
-         { (*sym_form_pullback)(q_info->x[i],wforce,q_info->grad[i],
+         { (*sym_form_pullback)(get_coord(q_info->v[i]),wforce,q_info->grad[i],
                               q_info->wraps[i]);
            ff = wforce;
          }
@@ -2122,6 +2286,7 @@ void calc_quant_grads(
     mi = METH_INSTANCE(k); /* since some init may have moved things */
     if ( mi->flags & Q_DELETED ) continue;
     mi->stamp = 0;  /* so only current methods used in eval_all() */
+    clear_zero_instance(mi);
     gm = basic_gen_methods + mi->gen_method;
     mi->flags |= Q_DOTHIS;
     for ( j = 0 ; j < MMAXQUANTS ; j++ )
@@ -2259,13 +2424,7 @@ void calc_quant_grads(
             mi->newvalue += sign*value;
             mi->abstotal += fabs(value);
             if ( mi->flags & Q_COMPOUND ) 
-            {
-              for ( i = 0 ; i < q_info->vcount ; i++ )
-              { for ( j = 0 ; j < SDIM ; j++ )
-                  mi->grad[i][j] = sign*mi->modulus*q_info->grad[i][j];
-              }
               mi->stamp = comp_quant_stamp;
-            }
 
 
             for ( i = 0 ; i < q_info->vcount ; i++ )
@@ -2274,16 +2433,19 @@ void calc_quant_grads(
               REAL *ff;
               v = q_info->v[i];
               if ( q_info->wraps[i] )
-              { (*sym_form_pullback)(q_info->x[i],wforce,q_info->grad[i],
+              { (*sym_form_pullback)(get_coord(q_info->v[i]),wforce,q_info->grad[i],
                                  q_info->wraps[i]);
                 ff = wforce;
               }
               else ff = q_info->grad[i];
+              if ( mi->flags & Q_COMPOUND ) /* for eval_all() */
+                for ( j = 0 ; j < SDIM ; j++ )
+                  mi->grad[i][j] = sign*mi->modulus*ff[j];
               for ( j = 0 ; j < MMAXQUANTS ; j++ )
               { if ( mi->quants[j] < 0 )
                   continue;
                 q = GEN_QUANT(mi->quants[j]);
-                if ( !(mi->flags & Q_COMPOUND) )
+                if ( !(q->flags & Q_COMPOUND) ) /* functions come below */
                 { c = sign*mi->modulus*q->modulus;
                   if ( q->flags & Q_ENERGY & mode )
                   { REAL *f = get_force(v);
@@ -2336,61 +2498,7 @@ void calc_quant_grads(
     }
   }
 
-  for ( k = LOW_INST  ; k < meth_inst_count  ; k++ )
-  { mi = METH_INSTANCE(k);
-    if ( mi->flags & Q_DELETED ) continue;
-    if ( mi->flags & Q_DOTHIS )
-    {  mi->value = mi->modulus*mi->newvalue;
-       mi->abstotal *= fabs(mi->modulus);
-    }
-  }
-
-  /* combine methods to quantities */
-  for ( k = 0 ; k < gen_quant_count ; k++ )
-  { q = GEN_QUANT(k);
-    if ( q->flags & Q_DELETED ) continue;
-    if ( q->flags & mode ) 
-    { q->value = q->volconst;
-      q->abstotal = 0.0;
-      q->timestamp = global_timestamp;
-    }
-  }
-  for ( k = LOW_INST  ; k < meth_inst_count  ; k++ )
-  { int j;
-    mi = METH_INSTANCE(k);
-    if ( mi->flags & Q_DELETED ) continue;
-    
-    for ( j = 0 ; j < MMAXQUANTS ; j++ )
-    { if ( mi->quants[j] < 0 )
-         continue;
-      q = GEN_QUANT(mi->quants[j]);
-      if ( q->flags & mode ) 
-      { q->value += q->modulus*mi->value;
-        q->abstotal += fabs(q->modulus)*mi->abstotal;
-      }
-    }
-  }
-
-  for ( k = 0 ; k < gen_quant_count ; k++ )
-  { q = GEN_QUANT(k);
-    if ( q->flags & Q_DELETED ) continue;
-    if ( q->flags & mode ) 
-      if ( (q->flags & Q_COMPOUND) && (q->modulus != 0.0) )
-      {  q->value = q->modulus*eval(&q->expr,NULL,NULLID,NULL);
-         q->abstotal = 1.0;
-      }
-  }
-
-  if ( (mode & Q_FIXED) && web.torus_flag )
-  { /* munge fixed volumes modulo torus volume */
-    for (  k = 0 ; k < gen_quant_count ; k++ )
-    { q = GEN_QUANT(k);
-      if ( q->flags & Q_DELETED ) continue;
-      if ( (q->flags & Q_FIXED) && (q->flags & TORUS_MODULO_MUNGE) ) 
-          q->value -= q->modulus*web.torusv*
-                  (int)(0.5+(q->value - q->target)/(q->modulus*web.torusv));
-    }
-  }
+  combine_instances(mode,0);
 
   /* take care of any cleanup */
   for ( k = LOW_INST  ; k < meth_inst_count  ; k++ )
@@ -2469,6 +2577,42 @@ static void add_quant_value(int method, int unused, REAL value)
 
 /***********************************************************************
 *
+*  function: set_direct_coeff()
+*
+*  purpose:  Finds the factor of the second derivatives of a method in the
+*            Hessian, for an instance that is used by functions.  Each
+*            function counts with its derivative by the value of the instance.
+*            Needs the present values, and mi->grad.
+*/
+static void set_direct_coeff(struct method_instance *mi)
+{ int j;
+
+  mi->direct_coeff = 0.0;
+  for ( j = 0 ; j < MMAXQUANTS ; j++ )
+  { struct gen_quant *q;
+    REAL coeff,dummy,slope = 1.0;
+
+    if ( mi->quants[j] < 0 ) continue;
+    q = GEN_QUANT(mi->quants[j]);
+    if ( q->flags & (Q_FIXED|Q_CONSERVED) )
+      coeff = -q->pressure*q->modulus*mi->modulus;
+    else if ( q->flags & Q_ENERGY ) coeff = q->modulus*mi->modulus;
+    else continue;
+    if ( q->flags & Q_COMPOUND )
+    { /* only this instance has the present stamp, so eval_all() takes its
+         gradient, here the number 1, and zero for the others */
+      mi->stamp = ++comp_quant_stamp;
+      comp_quant_vertex = 0;
+      mi->grad[0][0] = 1.0;
+      eval_all(&q->expr,NULL,1,&dummy,&slope,NULLID);
+      mi->stamp = 0;
+    }
+    mi->direct_coeff += coeff*slope;
+  }
+} /* end set_direct_coeff() */
+
+/***********************************************************************
+*
 *  function: quant_hess_element()
 *
 *  purpose:  Does all method instances of calc_quant_hess() on one element.
@@ -2499,6 +2643,7 @@ static void quant_hess_element(
   int needs;
   int meth_offset = get_meth_offset(type);
   REAL coeff; /* net modulus, including pressure if fixed quant */
+  int plain;   /* whether a quantity that is no function uses the method */
 #ifdef PROFILING_ENABLED
   __int32 hess_elapsed_time[2];
 #endif
@@ -2534,20 +2679,29 @@ static void quant_hess_element(
         PROF_FINISH(element_setup);
         
         coeff = 0.0;
+        plain = 0;
         for ( j = 0 ; j < MMAXQUANTS ; j++ )
         { 
           if ( mi->quants[j] < 0 ) 
             continue;
           q = GEN_QUANT(mi->quants[j]);
+          if ( q->flags & Q_COMPOUND ) continue; /* done by the caller */
+          plain = 1;
           if ( q->flags & (Q_FIXED|Q_CONSERVED) )
             coeff += -q->pressure*sign*q->modulus*mi->modulus;
-          else 
+          else if ( q->flags & Q_ENERGY ) /* info_only quantities just report */
             coeff += sign*q->modulus*mi->modulus;      
         }
          
         METHOD_PROFILING_START(mi,hess);
         gm = basic_gen_methods + mi->gen_method;
         zerohess(q_info);
+        if ( gm->flags & DIRECT_HESSIAN )
+        { q_info->hess_coeff = (mi->flags & Q_COMPOUND) ?
+                                      sign*mi->direct_coeff : coeff;
+          if ( mi->flags & ELEMENT_MODULUS_FLAG )
+            q_info->hess_coeff *= *(REAL*)get_extra(q_info->id,mi->elmodulus);
+        }
         if ( hess_mode ) value = (*gm->hessian)(q_info);
         else value = (*gm->gradient)(q_info);
         if ( mi->flags & ELEMENT_MODULUS_FLAG )
@@ -2575,9 +2729,15 @@ static void quant_hess_element(
         if ( sym_flags & NEED_FORM_UNWRAPPING )
         { /* gradient */
           REAL grad[MAXCOORD];
+          REAL curve[MAXVCOUNT][MAXCOORD][MAXCOORD]; /* of nonlinear wraps */
+          int curved = hess_mode && sym_form_hessian;
           for ( i = 0 ; i < q_info->vcount ; i++ )
           { if ( q_info->wraps[i] )
-            { (*sym_form_pullback)(q_info->x[i],grad,q_info->grad[i],
+            { REAL *x = get_coord(q_info->v[i]); /* before the wrap */
+              if ( curved )
+                (*sym_form_hessian)(x,curve[i],q_info->grad[i],
+                              q_info->wraps[i]);
+              (*sym_form_pullback)(x,grad,q_info->grad[i],
                               q_info->wraps[i]);
               for ( j = 0 ; j < SDIM ; j++ ) q_info->grad[i][j] = grad[j];
             }
@@ -2590,18 +2750,25 @@ static void quant_hess_element(
                 { REAL tmp[MAXCOORD];
                   for ( j = 0 ; j < SDIM ; j++ ) 
                         tmp[j]=q_info->hess[i][ii][j][jj];
-                  (*sym_form_pullback)(q_info->x[i],grad,tmp,q_info->wraps[i]);
+                  (*sym_form_pullback)(get_coord(q_info->v[i]),grad,tmp,
+                       q_info->wraps[i]);
                   for ( j = 0 ; j < SDIM ; j++ )
                     q_info->hess[i][ii][j][jj] = grad[j];
                 }
               if ( q_info->wraps[ii] )
                 for ( j = 0 ; j < SDIM ; j++ )
-                { (*sym_form_pullback)(q_info->x[ii],grad,
+                { (*sym_form_pullback)(get_coord(q_info->v[ii]),grad,
                        q_info->hess[i][ii][j],q_info->wraps[ii]);
                   for ( jj = 0 ; jj < SDIM ; jj++ )
                      q_info->hess[i][ii][j][jj] = grad[jj];
                 }
              }
+            if ( curved )
+              for ( i = 0 ; i < q_info->vcount ; i++ )
+                if ( q_info->wraps[i] )
+                  for ( j = 0 ; j < SDIM ; j++ )
+                    for ( jj = 0 ; jj < SDIM ; jj++ )
+                      q_info->hess[i][i][j][jj] += curve[i][j][jj];
            }
          }
 
@@ -2618,7 +2785,7 @@ static void quant_hess_element(
                 mi->hess[i][j][m][n] = sign*mi->modulus*q_info->hess[i][j][m][n];
           mi->stamp = comp_quant_stamp;
         }
-       else
+       if ( !(mi->flags & Q_COMPOUND) || plain )
        {
          for ( i = 0 ; i < q_info->vcount ; i++ )
          { REAL grad[MAXCOORD];
@@ -2640,7 +2807,8 @@ static void quant_hess_element(
                { if ( mi->quants[j] < 0 )
                    continue;
                  q = GEN_QUANT(mi->quants[j]);
-                 if ( q->flags & (Q_FIXED|Q_CONSERVED) )
+                 if ( (q->flags & (Q_FIXED|Q_CONSERVED)) &&
+                                          !(q->flags & Q_COMPOUND) )
                    fill_constraint_grad(S,va,q_info->grad[i],
                      sign*q->modulus*mi->modulus,
                      S->quanrowstart + mi->quants[j]);
@@ -2783,6 +2951,7 @@ void calc_quant_hess(
     { mi = METH_INSTANCE(k);
       if ( mi->flags & Q_DELETED ) continue;
       mi->stamp = 0;  /* so only current methods used in eval_all() */
+      clear_zero_instance(mi);
       gm = basic_gen_methods + mi->gen_method;
       mi->flags |= Q_DOTHIS;
       for ( j = 0 ; j < MMAXQUANTS ; j++ )
@@ -2802,7 +2971,7 @@ void calc_quant_hess(
           }
 #ifdef THREADS
           /* writes directly to the shared matrix */
-          if ( gm->hessian == knot_energy_hessian ) serial_hess = 1;
+          if ( gm->flags & DIRECT_HESSIAN ) serial_hess = 1;
 #endif
           mi->newvalue = 0.0;
           mi->abstotal = 0.0;
@@ -2835,6 +3004,12 @@ void calc_quant_hess(
           mi->hess = dmatrix4(MAXVCOUNT,MAXVCOUNT,SDIM,SDIM);
         }
       }
+      for (  k=LOW_INST ; k < meth_inst_count ; k++ )
+      { mi = METH_INSTANCE(k);
+        if ( (mi->flags & Q_COMPOUND) && (mi->flags & Q_DOTHIS) &&
+             (basic_gen_methods[mi->gen_method].flags & DIRECT_HESSIAN) )
+          set_direct_coeff(mi);
+      }
     }
 
   for ( type = VERTEX ; type <= BODY ; type++ )
@@ -2865,7 +3040,10 @@ void calc_quant_hess(
         for ( k = compound_quant_list_head ; k >= 0 ; k = q->next_compound )
         { q = GEN_QUANT(k);
           if ( (q->flags & mode) && (q->flags & Q_COMPOUND) && (q->modulus != 0.0) ) 
-          {
+          { /* as for a method: the modulus, times the pressure if fixed */
+            REAL net = q->modulus;
+            if ( q->flags & (Q_FIXED|Q_CONSERVED) ) net *= -q->pressure;
+
             for ( i = 0 ; i < q_info->vcount ; i++ )
             { REAL dummy,partials[MAXCOORD];
               REAL grad[MAXCOORD];
@@ -2874,12 +3052,13 @@ void calc_quant_hess(
               eval_all(&q->expr,NULL,SDIM,&dummy,partials,NULLID);
               va = get_vertex_vhead(q_info->v[i]);
               for ( j = 0 ; j < SDIM ; j++ )
-                   grad[j] = q->modulus*partials[j];
+                   grad[j] = net*partials[j];
               fill_grad(S,va,grad,rhs);
 
               /* fixed quantity gradients for left side */
               if ( (q->flags & (Q_FIXED|Q_CONSERVED)) && hess_mode )
-                fill_constraint_grad(S,va,grad,q->modulus,S->quanrowstart + k);
+                fill_constraint_grad(S,va,partials,q->modulus,
+                                     S->quanrowstart + k);
             }
 
             /* second derivatives */
@@ -2902,7 +3081,7 @@ void calc_quant_hess(
               } /* end second derivatives */
               if ( hess_mode )
                 fill_element_hess(S,q_info->vcount,q_info->v,q_info->hess,
-                    q->modulus);
+                    net);
               compound_hess_flag = 0;
            }
          } /* end compound quantities */
@@ -2920,59 +3099,7 @@ void calc_quant_hess(
     }
   }
 
-  for ( k = LOW_INST ; k < meth_inst_count ; k++ )
-  { mi = METH_INSTANCE(k);
-    if ( mi->flags & Q_DELETED ) continue;
-    if ( mi->flags & Q_DOTHIS )
-    {  mi->value = mi->modulus*mi->newvalue;
-       mi->abstotal *= fabs(mi->modulus);
-    }
-  }
-
-  /* combine methods to quantities */
-  for (  k = 0 ; k < gen_quant_count ; k++ )
-  { q = GEN_QUANT(k);
-    if ( q->flags & Q_DELETED ) continue;
-    if ( q->flags & mode ) 
-    { q->value = q->volconst;
-      q->abstotal = 0.0;
-      q->timestamp = global_timestamp;
-    }
-  }
-  for ( k = LOW_INST  ; k < meth_inst_count  ; k++ )
-    { mi = METH_INSTANCE(k);
-      if ( mi->flags & Q_DELETED ) continue;
-      if ( mi->flags & Q_COMPOUND ) continue;
-      gm = basic_gen_methods + mi->gen_method;
-      for ( j = 0 ; j < MMAXQUANTS ; j++ )
-      { if ( mi->quants[j] < 0 ) 
-          continue;
-        q = GEN_QUANT(mi->quants[j]);
-        if ( q->flags & mode ) 
-        { q->value += q->modulus*mi->value;
-          q->abstotal += fabs(q->modulus)*mi->abstotal;
-        }
-      }
-    }
-  for ( k = compound_quant_list_head ; k >= 0 ; k = q->next_compound )
-  { q = GEN_QUANT(k);
-    if ( (q->flags & mode) && ( q->flags & Q_COMPOUND ) && ( q->modulus != 0) )
-    {  q->value = q->modulus*eval(&q->expr,NULL,NULLID,NULL);
-       q->abstotal = 1.0;
-    }
-  }
-
-  if ( (mode & Q_FIXED) && web.torus_flag )
-  { /* munge fixed volumes modulo torus volume */
-    for ( k = 0 ; k < gen_quant_count ; k++ )
-    { q = GEN_QUANT(k);
-      if ( q->flags & Q_DELETED ) continue;
-      if ( (q->flags & Q_FIXED) 
-             && (q->flags & TORUS_MODULO_MUNGE) ) 
-          q->value -= q->modulus*web.torusv*
-                    (int)(0.5+(q->value - q->target)/(q->modulus*web.torusv));
-    }
-  }
+  combine_instances(mode,0);
 
   /* take care of any cleanup */
   for ( k = LOW_INST  ; k < meth_inst_count  ; k++ )
@@ -3004,6 +3131,9 @@ void q_vertex_setup(
 { /* struct vertex *v_ptr = (struct vertex *)elptr(v_info->id); */
   int i,j;
   vertex_id q_id;
+  vertex_id pair[3];  /* the ordinary pair of edges, by far vertex */
+  WRAPTYPE pair_wrap[3];
+  int paired = 0;
 
   /* W A R N I N G */
   /* Be sure to place all data consistently for all methods !!! */
@@ -3012,73 +3142,74 @@ void q_vertex_setup(
   v_info->vcount = 1;
   v_info->v[0] = v_info->id;
   v_info->x[0] = get_coord(v_info->v[0]);
-  if ( needs & NEED_WINGS ) /* pair of adjacent vertices */
-  { facetedge_id right_fe;
-    edge_id e_id[3];
-    right_fe = get_vertex_fe(v_info->id);
-    if ( !valid_id(right_fe) ) goto vset_exit;
-    v_info->vcount++; 
-    v_info->v[1] = get_fe_headv(right_fe);
-    e_id[1] = get_fe_edge(right_fe);
-    e_id[2] = get_next_tail_edge(e_id[1]);
-    /* get incoming first, outgoing second, if possible */
-    if ( positive_id(e_id[1]) && !positive_id(e_id[2]) )
-    { edge_id etmp = e_id[1];
-      e_id[1] = e_id[2];
-      e_id[2] = etmp;
+  v_info->wraps[0] = 0;  /* facets and edges use the same array */
+  v_info->wings = 0;
+  v_info->opposed = 0;
+
+  /* Methods for pairs of edges: the ordinary pair has the places 1 and 2.
+     Marked edges outside this pair follow, so that every method on this
+     vertex has the same list.  The ordinary methods use v_info->wings and
+     not v_info->vcount, which also counts the others. */
+  if ( needs & (NEED_WINGS|NEED_MARKED_WINGS) )
+  { edge_id e_id[MAXVCOUNT];
+    if ( needs & NEED_WINGS )
+    { facetedge_id right_fe = get_vertex_fe(v_info->id);
+      if ( valid_id(right_fe) )
+      { e_id[1] = get_fe_edge(right_fe);
+        e_id[2] = get_next_tail_edge(e_id[1]);
+        v_info->wings = equal_id(e_id[1],e_id[2]) ? 1 : 2;
+        v_info->opposed = (v_info->wings == 2) && (inverted(e_id[1]) == inverted(e_id[2]));
+        /* incoming first, outgoing second, if possible */
+        if ( !inverted(e_id[1]) && inverted(e_id[2]) )
+        { edge_id etmp = e_id[1];
+          e_id[1] = e_id[2];
+          e_id[2] = etmp;
+        }
+      }
+      v_info->vcount = 1 + v_info->wings;
     }
-    if ( !equal_id(e_id[1],e_id[2]) ) 
-    { v_info->vcount++; 
-      v_info->v[2] = get_edge_headv(e_id[2]);
+    if ( needs & NEED_MARKED_WINGS )  /* for sqcurve_string_marked */
+    { edge_id starte = get_vertex_edge(v_info->id);
+      edge_id thise = starte;
+      memset(v_info->marked,0,sizeof(v_info->marked));
+      if ( valid_id(starte) && (marked_edge_attr > 0) )
+       do
+       { int mark = *EINT(thise,marked_edge_attr);
+         if ( mark )
+         { for ( i = 1 ; i <= v_info->wings ; i++ )
+             if ( equal_id(e_id[i],thise) ) break;
+           if ( i > v_info->wings )
+           { i = v_info->vcount;
+             if ( i >= MAXVCOUNT ) break;
+             e_id[i] = thise;
+             v_info->vcount++;
+           }
+           v_info->marked[i-1] = mark;
+         }
+         thise = get_next_tail_edge(thise);
+       } while ( valid_id(thise) && !equal_id(thise,starte) );
     }
 
     for ( i = 1 ; i < v_info->vcount ; i++ )
-    {
+    { v_info->v[i] = get_edge_headv(e_id[i]);
       v_info->x[i] = get_coord(v_info->v[i]);
       if ( web.symmetry_flag )
-      { (*sym_wrap)(v_info->x[i],v_info->xx[i],get_edge_wrap(e_id[i]));
-         v_info->x[i] = v_info->xx[i];
+      { v_info->wraps[i] = get_edge_wrap(e_id[i]);
+        (*sym_wrap)(v_info->x[i],v_info->xx[i],v_info->wraps[i]);
+        v_info->x[i] = v_info->xx[i];
       }
       for ( j = 0 ; j < SDIM ; j++ )
-         v_info->sides[0][i-1][j] = v_info->x[i][j] - v_info->x[0][j];
+        v_info->sides[0][i-1][j] = v_info->x[i][j] - v_info->x[0][j];
+    }
+    if ( (needs & NEED_WINGS) && (v_info->wings == 2) )
+    { paired = 1;
+      for ( i = 1 ; i <= 2 ; i++ )
+      { pair[i] = v_info->v[i];
+        pair_wrap[i] = web.symmetry_flag ? v_info->wraps[i] : 0;
+      }
     }
   }
 
-   if ( needs & NEED_MARKED_WINGS ) 
-     { /* pair of marked edge vertices 
-          for sqcurve_string_marked */
-        edge_id thise,starte;
-        edge_id e_id[MAXVCOUNT];
-        memset(v_info->marked,0,sizeof(v_info->marked));
-        starte = get_vertex_edge(v_info->id);
-        i = 1;
-        thise = starte;
-        do
-        {
-          if ( !valid_id(thise) ) goto vset_exit;
-          if ( (marked_edge_attr>0) && *EINT(thise,marked_edge_attr) )
-          {
-            e_id[i] = thise;
-            v_info->vcount++; 
-            v_info->v[i] = get_edge_headv(e_id[i]);
-            v_info->marked[i-1] = *EINT(thise,marked_edge_attr);
-            i++;
-            if ( i >= MAXVCOUNT ) break;
-          }
-          thise = get_next_tail_edge(thise);
-        } while ( !equal_id(thise,starte) );
-
-        for ( i = 1 ; i < v_info->vcount ; i++ )
-        {
-          v_info->x[i] = get_coord(v_info->v[i]);
-          if ( web.symmetry_flag )
-          { (*sym_wrap)(v_info->x[i],v_info->xx[i],get_edge_wrap(e_id[i]));
-             v_info->x[i] = v_info->xx[i];
-          }
-          for ( j = 0 ; j < SDIM ; j++ )
-             v_info->sides[0][i-1][j] = v_info->x[i][j] - v_info->x[0][j];
-        }
-     }
   if ( needs & (NEED_FULL_STAR|NEED_PART_STAR) )  /* ring of facets */
   { facetedge_id fe,startfe,next_fe;
      edge_id e_id;
@@ -3153,7 +3284,7 @@ void q_vertex_setup(
           if(web.symmetry_flag) v_info->wraps[k+1] = get_edge_wrap(e_id);
           get_edge_side(e_id,v_info->sides[0][k]);
 		  if ( (marked_edge_attr>0) && *EINT(e_id,marked_edge_attr) )
-	        v_info->marked[k] = 1;
+	        v_info->marked[k] = *EINT(e_id,marked_edge_attr);
  
           v_info->vcount++;
           k++;
@@ -3170,9 +3301,27 @@ void q_vertex_setup(
           fe = inverse_id(next_fe);
        } while ( !equal_id(fe,startfe) );
      }
+     v_info->wings = (k < 2) ? k : 2;
+
+     /* The star has replaced the list of neighbors, so the methods for a
+        pair of edges need the same pair at the start of it. */
+     if ( paired )
+     { int found = 0;
+       for ( i = 1 ; i <= v_info->wings ; i++ )
+       { WRAPTYPE w = web.symmetry_flag ? v_info->wraps[i] : 0;
+         for ( j = 1 ; j <= 2 ; j++ )
+           if ( equal_id(v_info->v[i],pair[j]) && (w == pair_wrap[j]) )
+           { found |= j; break; }
+       }
+       if ( found != 3 )
+       { sprintf(errmsg,
+"Vertex %s: a method for a pair of edges cannot be used with a star method here, as the star takes other edges. Use sqcurve_string_marked.\n",
+              ELNAME(v_info->id));
+         kb_error(5921,errmsg,RECOVERABLE);
+       }
+     }
 nostar: ;
   }
-vset_exit: ; 
 } // end q_vertex_setup()
 
 /*******************************************************************
@@ -3207,6 +3356,7 @@ void q_edge_setup(
   { WRAPTYPE wrap = get_edge_wrap(e_info->id);
     (*sym_wrap)(e_info->x[1],e_info->xx[1],wrap);
     e_info->x[1] = e_info->xx[1];
+    e_info->wraps[0] = 0;  /* facets use the same array */
     e_info->wraps[1] = wrap;
   }
   if ( needs & NEED_SIDE )
@@ -3235,82 +3385,75 @@ void q_edge_setup(
          e_info->sides[0][i-1][j] = e_info->x[i][j] - e_info->x[0][j];
     }
   }
-  if ( needs & NEED_MARKED_WINGS )
-  { int found;
-    edge_id ee_id;
+  /* Neighbors along a string.  All points are in the image of the tail, so the
+     wrap of a neighbor at the head comes after the wrap of this edge. */
+  if ( needs & NEED_STRING_STAR )
+  { edge_id e_id1,e_id3;
+    int k;
 
-    ee_id = get_next_tail_edge(e_info->id);
-    found = 0;
-    while ( !equal_id(ee_id,e_info->id) )
-    { 
-      if ( (sqtor_marked_edge_attr>0) && *EINT(ee_id,sqtor_marked_edge_attr) )
-      { int i = e_info->vcount;            
-        e_info->v[i] = get_edge_headv(ee_id);
-        e_info->marked[i] = *EINT(ee_id,sqtor_marked_edge_attr);
-        e_info->x[i] = get_coord(e_info->v[i]);
-        if ( web.symmetry_flag )
-        { (*sym_wrap)(e_info->x[i],e_info->xx[i],get_edge_wrap(ee_id));
-          e_info->x[i] = e_info->xx[i];
-        }
-        for ( j = 0 ; j < SDIM ; j++ )
-           e_info->sides[0][i][j] = e_info->x[i][j] - e_info->x[0][j];
-        e_info->vcount++;
-        found++;
-        if ( e_info->vcount >= MAXVCOUNT ) break;
+    e_info->star = (needs & NEED_WINGS) ? 2 : 0;  /* after the wing vertices */
+    k = 2 + e_info->star;
+    e_id1 = get_next_tail_edge(e_info->id);
+    e_id3 = inverse_id(get_next_head_edge(e_info->id));
+    e_info->v[k] = get_edge_headv(e_id1);
+    e_info->v[k+1] = get_edge_headv(e_id3);
+    e_info->x[k] = get_coord(e_info->v[k]);
+    e_info->x[k+1] = get_coord(e_info->v[k+1]);
+    if ( web.symmetry_flag )
+    { e_info->wraps[k] = get_edge_wrap(e_id1);
+      e_info->wraps[k+1] = (*sym_compose)(e_info->wraps[1],get_edge_wrap(e_id3));
+      for ( i = k ; i <= k+1 ; i++ )
+      { (*sym_wrap)(e_info->x[i],e_info->xx[i],e_info->wraps[i]);
+        e_info->x[i] = e_info->xx[i];
       }
-      ee_id = get_next_tail_edge(ee_id);
-    };
-    if ( found != 1 )
-    { sprintf(errmsg,"sq_torsion method: Must be exactly two marked edges at vertex %s\n",
-        ELNAME(get_edge_tailv(e_info->id)));
-      kb_error(6589,errmsg,RECOVERABLE);
     }
+    for ( j = 0 ; j < SDIM ; j++ )
+    { e_info->sides[0][0][j] = e_info->x[1][j] - e_info->x[0][j];
+      e_info->sides[0][k-1][j] = e_info->x[0][j] - e_info->x[k][j];
+      e_info->sides[0][k][j] = e_info->x[k+1][j] - e_info->x[1][j];
+    }
+    e_info->vcount = k+2;
+  }
 
-    ee_id = get_next_head_edge(e_info->id);
-    found = 0;
-    while ( !equal_id(ee_id,e_info->id) )
-    { 
-      if ( (sqtor_marked_edge_attr>0) && *EINT(ee_id,sqtor_marked_edge_attr) )
-      { int i = e_info->vcount;           
-        e_info->v[i] = get_edge_tailv(ee_id);
-        e_info->marked[i] = *EINT(ee_id,sqtor_marked_edge_attr);      
-        e_info->x[i] = get_coord(e_info->v[i]);
-        if ( web.symmetry_flag )
-        { (*sym_wrap)(e_info->x[i],e_info->xx[i],get_edge_wrap(inverse_id(ee_id)));
-          e_info->x[i] = e_info->xx[i];
+  /* All marked edges at both ends, for sq_torsion, after the vertices for
+     other methods.  Each instance chooses among them with its own mask. */
+  if ( needs & NEED_MARKED_WINGS )
+  { int end;
+
+    e_info->marked[0] = (sqtor_marked_edge_attr >= 0) ? *EINT(e_info->id,sqtor_marked_edge_attr) : 0;
+    e_info->beside[0] = e_info->vcount;
+    for ( end = 0 ; end <= 1 ; end++ )
+    { edge_id start = end ? inverse_id(e_info->id) : e_info->id;
+      edge_id ee_id = start;
+
+      if ( sqtor_marked_edge_attr >= 0 )
+        while ( ee_id = get_next_tail_edge(ee_id), !equal_id(ee_id,start) )
+        { int mark = *EINT(ee_id,sqtor_marked_edge_attr);
+          if ( mark == 0 ) continue;
+          i = e_info->vcount;
+          if ( i >= MAXVCOUNT )
+          { sprintf(errmsg,"sq_torsion method: More than %d vertices around edge %s.\n",
+              MAXVCOUNT,ELNAME(e_info->id));
+            kb_error(5917,errmsg,RECOVERABLE);
+          }
+          e_info->v[i] = get_edge_headv(ee_id);
+          e_info->marked[i] = mark;
+          e_info->x[i] = get_coord(e_info->v[i]);
+          if ( web.symmetry_flag )
+          { e_info->wraps[i] = get_edge_wrap(ee_id);
+            if ( end )
+              e_info->wraps[i] = (*sym_compose)(e_info->wraps[1],e_info->wraps[i]);
+            (*sym_wrap)(e_info->x[i],e_info->xx[i],e_info->wraps[i]);
+            e_info->x[i] = e_info->xx[i];
+          }
+          for ( j = 0 ; j < SDIM ; j++ )  /* away from this edge */
+            e_info->sides[0][i][j] = e_info->x[i][j] - e_info->x[end][j];
+          e_info->vcount++;
         }
-        for ( j = 0 ; j < SDIM ; j++ )
-           e_info->sides[0][i][j] = e_info->x[i][j] - e_info->x[1][j];
-        e_info->vcount++;
-        found++;
-        if ( e_info->vcount >= MAXVCOUNT ) break;
-      }
-      ee_id = get_next_head_edge(ee_id);
-    };
-    if ( found != 1 )
-    { sprintf(errmsg,"sq_torsion method: Must be exactly two marked edges at vertex %s\n",
-        ELNAME(get_edge_tailv(e_info->id)));
-      kb_error(6590,errmsg,RECOVERABLE);
+      e_info->beside[end+1] = e_info->vcount;
     }
   } // end NEED_MARKED_WINGS
 
-  if ( needs & NEED_STRING_STAR )
-  { edge_id e_id1,e_id2 = e_info->id,e_id3;
-     /* careful of weird packaging */
-     e_info->vcount = 4;  /* need vertices of adjacent edges also */
-     e_id1 = inverse_id(get_next_tail_edge(e_id2));
-     e_id3 = inverse_id(get_next_head_edge(e_id2));
-     /* have to leave first two vertices in place for other methods */
-     e_info->v[2] = get_edge_tailv(e_id1);                                     
-     e_info->v[3] = get_edge_headv(e_id3);
-     for ( j = 0 ; j < 4  ; j++ ) e_info->x[j] = get_coord(e_info->v[j]);
-     for ( j = 0 ; j < SDIM ; j++ ) 
-     { 
-        e_info->sides[0][0][j] = e_info->x[1][j] - e_info->x[0][j];
-        e_info->sides[0][1][j] = e_info->x[0][j] - e_info->x[2][j];
-        e_info->sides[0][2][j] = e_info->x[3][j] - e_info->x[1][j];
-     }
-  }
   if ( needs & NEED_GAUSS )
   { int m;
     for ( m = 0 ; m < gauss1D_num ; m++ )
@@ -3346,6 +3489,7 @@ void q_edge_setup_q(
   e_info->x[2] = get_coord(e_info->v[2]);
   if ( web.symmetry_flag )
   { WRAPTYPE wrap = get_edge_wrap(e_info->id);
+    e_info->wraps[0] = e_info->wraps[1] = e_info->wraps[2] = 0;
     if ( inverted(e_info->id) )
     { wrap = (*sym_inverse)(wrap);
       (*sym_wrap)(e_info->x[0],e_info->xx[2],wrap);
@@ -3422,6 +3566,7 @@ void q_edge_setup_lagrange(
   }
   if ( web.symmetry_flag )
   { WRAPTYPE wrap = get_edge_wrap(e_info->id);
+    for ( i = 0 ; i < ctrl ; i++ ) e_info->wraps[i] = 0;
     (*sym_wrap)(e_info->x[ctrl-1],e_info->xx[ctrl-1],wrap);
     e_info->x[ctrl-1] = e_info->xx[ctrl-1];
     e_info->wraps[ctrl-1] = wrap;
@@ -3726,7 +3871,7 @@ void gauss_formulas(
   int count
 )
 {
-  q_info->gauss_pt[m][2*SDIM] = m; /* kludge for attr interpolation. */
+  q_info->gauss_pt[m][POINT_NUMBER] = m; /* kludge for attr interpolation. */
   point_formulas(METH_INSTANCE(q_info->method)->expr,q_info->gauss_pt,
     q_info->id,g,nform,order,m,count);
 } // end gauss_formulas()
@@ -3763,8 +3908,11 @@ char *quant_hessian_refusal()
   for ( k = LOW_INST ; k < meth_inst_count ; k++ )
   { struct method_instance *mi = METH_INSTANCE(k);
     struct gen_quant_method *gm = basic_gen_methods + mi->gen_method;
+    int power; /* whether only the curvature power rules out the Hessian */
     if ( (mi->flags & Q_DELETED) || (mi->modulus == 0.0) ) continue;
-    if ( gm->hessian && (gm->hessian != null_q_hess) ) continue;
+    power = ((gm->hessian == sqcurve_string_hess) || (gm->hessian == sqcurve_string_marked_hess))
+                && !sqcurve_hessian_power(mi);
+    if ( gm->hessian && (gm->hessian != null_q_hess) && !power ) continue;
     for ( j = 0 ; j < MMAXQUANTS ; j++ )
     { struct gen_quant *q;
       if ( mi->quants[j] < 0 ) continue;
@@ -3772,7 +3920,8 @@ char *quant_hessian_refusal()
       if ( q->flags & (Q_REDUNDANT|Q_DELETED) ) continue;
       if ( !(mi->flags & Q_COMPOUND) && ((q->modulus == 0.0) ||
              !(q->flags & (Q_ENERGY|Q_FIXED|Q_CONSERVED))) ) continue;
-      sprintf(reason,"Method %.100s has no Hessian available.\n",gm->name);
+      sprintf(reason,power ? "Method %.100s has a Hessian only for curvature power 2.\n"
+                           : "Method %.100s has no Hessian available.\n",gm->name);
       return reason;
     }
   }
@@ -3898,7 +4047,8 @@ void add_vgrads_to_update(
                         += tempvec[j];
        }
        else
-       { for ( j = 0 ; j < SDIM ; j++ )
+       { /* a fixed vertex has no rows and must add nothing */
+         for ( j = 0 ; j < v1->freedom ; j++ )
            S->low_rank_vectors[mi->global_low_rank][v1->rownum+j]
               += vgptr->grad[j];
        }

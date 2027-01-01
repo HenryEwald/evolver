@@ -90,6 +90,7 @@ private:
     void resumeWaiting();
     void notRestored();
     void advance();
+    int stepDelay() const;
     void fail(const QString &);
     QString ensureFolder(QString *why);
     void startDump();

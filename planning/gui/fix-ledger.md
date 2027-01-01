@@ -6294,7 +6294,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: none needed so far; deleting 655 facets of cube.fe gives the same dump with and without link-time optimization
 - Session: Claude Code, 2026-12-26 (engine overhaul relay, task 5)
 - Triage: read from the code and the warning; no wrong result seen.
-- Status: open
+- Resolution: The last pass no longer stores a fourth edge. `scripts/crash-check.py` (`delete`) deletes facets of a small body and checks the surface; AddressSanitizer reports no write outside the array.
+- Status: Verified | (87c5781c, [checks](validation/open-issues/crashes/checks.txt))
 
 ### FIX-467: A fixed quantity defined by a function of a method instance stops g with error 3005
 
@@ -6310,8 +6311,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: not traced; a gradient of zero for the compound quantity would explain the error.
 - Workaround: name the methods in the quantity instead of a function, where the function is linear.
 - Session: Claude Code, 2026-12-27 (engine overhaul relay, task 16)
-- Triage: reproduced in both builds; the cause is not known.
-- Status: open
+- Triage: not a defect: the instance is neither global nor applied to an element, so it has value 0 and no gradient; with global the quantity reaches its target on both builds. The manual examples left out global and are corrected
+- Status: Invalid | [checks](validation/open-issues/residuals/checks.txt)
 
 ### FIX-468: hessian leaves out second derivatives of constraint energy integrands
 
@@ -6327,7 +6328,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: convert_to_quantities before hessian. Models with gap energy convert by themselves.
 - Session: Claude Code, 2026-12-27 (engine overhaul relay, task 18)
 - Triage: cause known. edge_content_hessian() in the same file has the missing term.
-- Status: open
+- Status: Verified | (0119896f, [checks](validation/open-issues/functions/checks.txt))
 
 ### FIX-469: solve stops at the step limit or at a collapsed edge on some fluid models
 
@@ -6362,7 +6363,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-27 (engine overhaul relay, task 25)
 - Triage: reproduced
 - Recorded: Class "engine"; Origin "upstream"
-- Status: open
+- Resolution: Option 8 writes the constraint gradients from the sparse, dense or augmented storage in use. All modes give the same matrix, and the constraint rows equal differences of the volume and of a named quantity to 1e-6 (`crash-check.py option8`).
+- Status: Verified | (de42ba93, [checks](validation/open-issues/crashes/checks.txt))
 
 ### FIX-471: g crashes after approx_curv on when a volume or quantity is fixed
 
@@ -6379,7 +6381,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-27 (engine overhaul relay, task 29.1)
 - Triage: reproduced; the cause was read from the code, not traced
 - Recorded: Class "engine"; Origin "upstream"
-- Status: open
+- Resolution: Cause: `mobility_cleanup()` freed `vgev` and `vgef` before `calc_leftside()` read them. The converted gradients are now kept in the volgrad structures of every vertex. The energy falls as estimated for a small step on ten models, and equilibria stay put (`crash-check.py approx`). The GUI still offers only switching it off; its text no longer says that g crashes.
+- Status: Verified | (5d0cbe3b, [checks](validation/open-issues/crashes/checks.txt))
 
 ### FIX-472: with -p above 1, a constraint formula that reads a quantity value hangs
 
@@ -6413,7 +6416,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-27 (engine overhaul relay, task 34)
 - Triage: reproduced
 - Recorded: Class "engine"; Origin "upstream"; no Status
-- Status: open
+- Resolution: The body is parsed as a command, as `function` and `procedure` definitions in the top are. Values, a dump with reload, and a mistake in the body are checked (`crash-check.py attribute`).
+- Status: Verified | (4a4fccb3, [checks](validation/open-issues/crashes/checks.txt))
 
 ### FIX-475: tutorial-p5: the solved energy no longer matches the CLI reference
 
@@ -6425,7 +6429,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Expected: E* within 1e-9 of `validation/tutorial-coach/p5-reference.txt`, or a reference regenerated for the current solver (cause not examined)
 - Workaround: none
 - Seen again: 2026-12-30, Learn Task 70, same check.
-- Status: open
+- Status: Verified | (c4f1a4e1, [checks](validation/open-issues/design/checks.txt))
 
 ### FIX-476: tutorial-se-fit: the limit study family brackets all four rows
 
@@ -6452,7 +6456,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: the card puts the dialog's place first when the dialog is built ("Editor > Rename preview").
 - Session: Claude Code, 2026-12-27 (Learn relay, T5)
 - Recorded: Class "product"; Origin "Control help"
-- Status: open
+- Status: Verified | (a96eea94, [checks](validation/open-issues/help/checks.txt))
 
 ### FIX-478: cancelling the Rename preview can complete a target.changed step
 
@@ -6469,7 +6473,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-27 (Learn Task 6)
 - Triage: RenamePreview::showPlan sets the name inside a QSignalBlocker, so TargetWatch (gui/tutorial/targetwatch.cpp) keeps the empty name as its base. If the field loses the focus while the dialog closes, "angle" is judged a change. Taking the base again when the field gets the focus unmodified should fix it.
 - Recorded: Class "product"; Origin "Learn Task 4 (target.changed)"
-- Status: open
+- Status: Verified | (ef4213be, [checks](validation/open-issues/tutorials/checks.txt))
 
 ### FIX-479: Settings window category and search icons may keep the old theme's colour
 
@@ -6485,7 +6489,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-28 (Learn Task 12)
 - Triage: do as LearnWindow::recolour does (gui/learn/learnwindow.cpp), and use Theme::themed for the search action.
 - Recorded: Class "product"; Origin "D-275 Task 14"
-- Status: open
+- Resolution: Theme::apply() renews every registered icon; other lists with the same fault are in the checks.
+- Status: Verified | (590875ed, [checks](validation/open-issues/panels/checks.txt))
 
 ### FIX-506: recalc leaves an info_only quantity at its old value in the published state
 
@@ -6502,7 +6507,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-29 (Learn Task 61)
 - Triage: calc_energy() evaluates Q_ENERGY quantities only (src/calcforc.c); Q runs calc_content(Q_INFO|Q_ENERGY|Q_FIXED) (src/command.c). Not checked: what the Inspector says about the value after Recalculate.
 - Recorded: Class "engine"; Origin "D-297 Task 61"
-- Status: Reproduced
+- Fixed: the quantity was already marked stale, but its value stayed old; the recalc command now also computes info_only quantities, and changes of a modulus, volconst, variable, attribute or function mark values as old (D-304)
+- Status: Verified | (0a09d437, [checks](validation/open-issues/current-values/checks.txt))
 
 ### FIX-507: a design does not generate when its own text uses a name of the generated text
 
@@ -6519,7 +6525,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-29 (Learn Task 62)
 - Triage: renameCollisions() (gui/fluid/datafiledoc.cpp) puts a note in the list that Apply treats as errors. Not checked: whether the refusal is meant.
 - Recorded: Class "product"; Origin "D-297 Task 62"
-- Status: Reproduced
+- Status: Verified | (fb177043, [checks](validation/open-issues/design/checks.txt))
 
 ### FIX-508: opening a two-liquid design with a fine mesh holds up Design for about 35 seconds
 
@@ -6536,7 +6542,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-29 (Learn Task 62)
 - Triage: not profiled. Probably the preview or the checks of the generated mesh, whose time grows faster than the number of facets.
 - Recorded: Class "product"; Origin "D-297 Task 62"; Status "Observed"
-- Status: Reported
+- Status: Verified | (d939aa10, [checks](validation/open-issues/speed/checks.txt))
 
 ### FIX-512: `solve` crashes the engine when `linear_metric` is on
 
@@ -6553,7 +6559,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-29 (Learn Task 65)
 - Triage: only the CLI was tried, on this one model and variants of it; look in src/solve.c for storage that the metric changes.
 - Recorded: Class "product"; Origin "D-297 Task 65"
-- Status: Reproduced
+- Resolution: Cause: the metric had a row for every body and quantity, and `sp_hessian_mult()` wrote that many numbers into a vector of the size of the Hessian. `solve` now gives the same energy with and without `linear_metric` to 1e-7, and as `g` with `hessian` (`crash-check.py metric`).
+- Status: Verified | (5cf96cf2, [checks](validation/open-issues/crashes/checks.txt))
 
 ### FIX-511: a tutorial walk can check a console step before the engine has done its work
 
@@ -6571,7 +6578,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Triage: probable cause, not proven: Walk::operate() (gui/verify_learnwalk.cpp) waits 60 ms after Enter and then for an idle engine, and any engine.commandSucceeded after the mark ends the wait, also that of the History dump of the command before. It could wait for the text of its own command.
 - Recorded: Origin "D-297 Task 64"
 - Seen again: 2026-12-30, Learn Task 70: with eight windows open in `tank`, `layers`, `channel`, `corner` and `spinning`, and with three in `spinning`; each passed alone or with fewer windows.
-- Status: Reproduced
+- Status: Verified | (02d1b6cd, [checks](validation/open-issues/tools/checks.txt))
 
 ### FIX-510: Design draws the running model inside a practice design that is a datafile
 
@@ -6588,7 +6595,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-29 (Learn Task 64)
 - Triage: not investigated.
 - Recorded: Class "product"; Origin "D-297 Task 64"
-- Status: Reproduced
+- Status: Verified | (fb177043, [checks](validation/open-issues/design/checks.txt))
 
 ### FIX-509: a plug in a tube with sharp corners settles at a wrong shape, and liquid does not run along the corners
 
@@ -6605,7 +6612,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-29 (Learn Task 63)
 - Triage: the profile is one constraint, so vertices slide off the corner and an edge can then cut across it, where its wall integrals belong to neither wall. The generator could put the corner vertices on both walls.
 - Recorded: Class "product"; Origin "D-297 Task 63"
-- Status: Reproduced
+- Status: Verified | (b808ed45, [checks](validation/open-issues/design/checks.txt))
 
 ### FIX-505: Suite learnPackage fails on the sample paths in the lessons export and console
 
@@ -6637,7 +6644,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: The lessons target the Study panel and name the field in the text; the walks use object names.
 - Session: Claude Code, 2026-12-29 (Learn Task 60)
 - Triage: open
-- Status: Reported
+- Status: Verified | (a96eea94, [checks](validation/open-issues/help/checks.txt))
 
 ### FIX-503: Run sweep stays off after Study apply and asks to configure a sweep that is configured
 
@@ -6654,7 +6661,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-29 (Learn Task 60)
 - Evidence: [Task 60](validation/learn/task-60.txt)
 - Triage: Shell::previewDesignStudy applies the generated file but does not set generatedStudy, which canRunSweep and designFacts().sweepConfigured read (gui/fluid/designpanel.cpp, gui/fluid/sweeppanel.cpp).
-- Status: Reproduced
+- Status: Verified | (fb177043, [checks](validation/open-issues/design/checks.txt))
 
 ### FIX-502: ui_act cannot select the orbital gravity gradient radio button
 
@@ -6670,7 +6677,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Codex, 2026-12-29 (Learn Task 59)
 - Evidence: [Task 59](validation/learn/task-59.txt), run 20261229-155417-e0924509 check 73.
 - Triage: open
-- Status: Reported
+- Status: Verified | (78b0629b, [checks](validation/open-issues/help/checks.txt))
 
 ### FIX-501: learn-walk-evolve sometimes misses the refinement after Redo
 
@@ -6687,7 +6694,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: [Task 56](validation/learn/task-56.txt), run 20261229-150406-755784de checks 33 and 174. Base 55cf114c passed on a separate run.
 - Triage: open
 - Seen again: 2026-12-30, Learn Task 70: twice with other windows open; alone the lesson passed three times of three.
-- Status: Reported
+- Status: Verified | (02d1b6cd, [checks](validation/open-issues/tools/checks.txt))
 
 ### FIX-500: makerTryOutcome cannot generalize a recorded command
 
@@ -6703,7 +6710,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Codex, 2026-12-29 (Learn Task 56)
 - Evidence: [Task 56](validation/learn/task-56.txt), maker probe and walks
 - Triage: reproduced
-- Status: Reproduced
+- Status: Verified | (df3e0762, [checks](validation/open-issues/tutorials/checks.txt))
 
 ### FIX-499: ui_act cannot trigger an action that is only in a menu
 
@@ -6719,7 +6726,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-29 (Learn Task 55)
 - Triage: noted by the first Task 55 session; the exact reply was not kept. Repeat it before a fix.
 - Recorded: Class "product"; Origin "writing the tutorial `view`"
-- Status: open
+- Status: Verified | (78b0629b, [checks](validation/open-issues/help/checks.txt))
 
 ### FIX-498: Section plane help says turning it on sends clip_view on, but nothing is cut yet
 
@@ -6735,7 +6742,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-29 (Learn Task 55)
 - Triage: `gui/help/controls.json`, the entry whose related control is `display.clip_view`.
 - Recorded: Class "product"; Origin "writing the tutorial `view`"
-- Status: open
+- Status: Verified | (a96eea94, [checks](validation/open-issues/help/checks.txt))
 
 ### FIX-497: Help of the camera controls says they send view_matrix
 
@@ -6751,7 +6758,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-29 (Learn Task 55)
 - Triage: about 20 entries; search the catalog for `view_matrix`. Their `command` fields need the same check.
 - Recorded: Class "product"; Origin "writing the tutorial `view`"
-- Status: open
+- Status: Verified | (a96eea94, [checks](validation/open-issues/help/checks.txt))
 
 ### FIX-496: manual_lookup does not find the user guide sections that control help names
 
@@ -6766,7 +6773,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: `learn_search` finds the tutorial and the controls.
 - Session: Claude Code, 2026-12-29 (Learn Task 54)
 - Recorded: Class "product"; Origin "agent trial, "how do I turn my drop into something I can 3D print?""
-- Status: open
+- Status: Verified | (a96eea94, [checks](validation/open-issues/help/checks.txt))
 
 ### FIX-495: Tutorials cannot write their files in test mode
 
@@ -6827,7 +6834,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-29 (Learn Task 47)
 - Triage: open the command's tab before the ring is drawn. `gui/verify_learnrecord.cpp` deletes this recorded step before Test; keep the step once this is fixed.
 - Recorded: Class "product"; Origin "Show target in the tutorial player, for a control on a ribbon tab that is not open"
-- Status: open
+- Status: Verified | (df3e0762, [checks](validation/open-issues/tutorials/checks.txt))
 
 ### FIX-491: A Try step that waits for a run does not count `g 5` typed in the console
 
@@ -6843,7 +6850,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-29 (Learn Task 44)
 - Triage: let both patterns take a bare `g`, as `classifyCommand` does, then run the tutorial routes and all lesson walks: a step may rely on the difference.
 - Recorded: Class "product"; Origin "`isRunCommand` and `isStepCommand` (gui/tutorial/practice.cpp)"
-- Status: open
+- Status: Verified | (ef4213be, [checks](validation/open-issues/tutorials/checks.txt))
 
 ### FIX-490: The closed tutorial maker comes back when Design or the Editor is left
 
@@ -6876,7 +6883,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Triage: cause not known. The route passed in the Task 36 check, so it may be a setting of this PC.
 - Recorded: Origin "route `crash-capture`"
 - Seen again: 2026-12-30, Learn Task 70. crash-capture and hang-capture fail two checks each, also on the build of 65b38a1c, before Learn. The runner adds "child resolved another engine than the run's".
-- Status: open
+- Status: Verified | (02d1b6cd, [checks](validation/open-issues/tools/checks.txt))
 
 ### FIX-488: Vertices slide along a Pinned edge and collapse the mesh in a long solve
 
@@ -6889,11 +6896,11 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Observed: the ring holds its vertices on the circle but not in place along it. After about 800 iterations rim edges shrink to 1e-8 and below, facets collapse, and `eigenprobe 0` counts 52 negative eigenvalues, one for each rim vertex. Later loads hardly move the drop. Classify point gives "Not a critical point".
 - Expected: a pinned contact line stays in place, so the drop settles and is a minimum.
 - Error text: WARNING 1825: Hessian not positive definite. Index: 52
-- Workaround: before the solve, `fix vertex where on_boundary 1; fix edge where on_boundary 1`. Then no eigenvalue is negative (lowest 2.82) and the shape agrees with the integrated Young-Laplace equation. The tutorial `pendant` teaches this line; take its step `rim` out when this is fixed.
+- Workaround: before the solve, `fix vertex where on_boundary 1; fix edge where on_boundary 1`. Then no eigenvalue is negative (lowest 2.82) and the shape agrees with the integrated Young-Laplace equation. The tutorial `pendant` teaches this line; its step `rim` was taken out with the fix.
 - Session: Claude Code, 2026-12-29 (Learn Task 35)
 - Triage: template 03 (inclined drop) does not show it: no negative eigenvalue after `fluid_solve`. Other designs with a ring were not tried.
 - Recorded: Class "product"; Origin "Design generator, Pinned edge ring (`boundary 1`)"
-- Status: open
+- Status: Verified | (89f2c1a5, [checks](validation/open-issues/design/checks.txt))
 
 ### FIX-487: No fix guide is offered for an engine warning
 
@@ -6910,7 +6917,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-29 (Learn Task 31)
 - Triage: from the source, not from a run. `offer_on` has no source for warnings.
 - Recorded: Class "product"; Origin "Evolve error banner and Learn"
-- Status: open
+- Status: Verified | (6bc56c47, [checks](validation/open-issues/evolve/checks.txt))
 
 ### FIX-486: Optimize with bound does nothing when only the scale mode would change
 
@@ -6927,7 +6934,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-29 (Learn Task 31)
 - Triage: `valueRow` in `gui/evolution.cpp` compares only the published `scale_limit`, not `scale_mode`.
 - Recorded: Class "product"; Origin "Evolution panel, Scale"
-- Status: open
+- Status: Verified | (6bc56c47, [checks](validation/open-issues/evolve/checks.txt))
 
 ### FIX-485: The volume of a body without a target is old after a run, and shown as current
 
@@ -6944,7 +6951,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-29 (Learn Task 31)
 - Triage: `iterate()` calls `calc_content` only for fixed volumes or an ambient pressure, and does not clear `web.vol_flag`, which `src/bridge.c` publishes as `volumes_current`.
 - Recorded: Class "product"; Origin "Engine state, Model panel and Inspector"
-- Status: open
+- Fixed: a body volume is current only if a pass computed it after the last change (D-304); after a run without a target `volumes_current` is false and the body has `stale` true, and recalc or v makes it current
+- Status: Verified | (0a09d437, [checks](validation/open-issues/current-values/checks.txt))
 
 ### FIX-484: The Stability panel is wider than its dock
 
@@ -6961,7 +6969,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-29 (Learn Task 30)
 - Triage: not examined; the Perturb tab holds four buttons in one row, which may set the width of all tabs.
 - Recorded: Class "product"; Origin "Stability panel"
-- Status: open
+- Resolution: rows wrap and the dock keeps the width of its page; Convergence had the same fault.
+- Status: Verified | (590875ed, [checks](validation/open-issues/panels/checks.txt))
 
 ### FIX-483: Mode colours stay on the film after Perturb puts it back
 
@@ -6978,7 +6987,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-29 (Learn Task 30)
 - Triage: not examined; perturbCommand probably restores coordinates only, while restoreCommand also restores the colours.
 - Recorded: Class "product"; Origin "Stability panel"
-- Status: open
+- Status: Verified | (6bc56c47, [checks](validation/open-issues/evolve/checks.txt))
 
 ### FIX-482: The coach card cuts off "Reveal answer" on a step after a short help label
 
@@ -6995,7 +7004,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-29 (Learn Task 29)
 - Triage: not examined. `Card::setHelp` changes the text of buttons that are already laid out. Not known whether the label corrects itself after a moment.
 - Recorded: Class "product"; Origin "Tutorial coach card"
-- Status: open
+- Status: Verified | (df3e0762, [checks](validation/open-issues/tutorials/checks.txt))
 
 ### FIX-481: Make it a Tube wall can clear the check and still leave the wall out of the model
 
@@ -7012,7 +7021,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-29 (Learn Task 33)
 - Triage: `designChecks` skips a Tube wall when it looks for `guard_missing`; `generator.cpp` adds the guard only for a wall in contact. The guide `fix-wall` teaches the workaround and reads the constraint count.
 - Recorded: Class "product"; Origin "Design checks"
-- Status: open
+- Status: Verified | (fb177043, [checks](validation/open-issues/design/checks.txt))
 
 ### FIX-480: Export STL can take seconds to read a small surface
 
@@ -7025,9 +7034,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Observed: Selection still reads All facets and the preview is empty for more than 8 s (8.4 s after the tour's last stop). Then the read ends and Body 1 is selected.
 - Expected: A surface this small is read in well under a second, or the panel says what it waits for.
 - Workaround: Wait. The tutorial says the read can take a few seconds.
-- Triage: cause not examined. `StlExportController::pump` waits for `engineIdle`, so another reader may hold the engine.
+- Cause: 225 pages of about three elements, and each page refreshed the whole window. First triage: cause not examined. `StlExportController::pump` waits for `engineIdle`, so another reader may hold the engine.
 - Recorded: Class "product"; Origin "Learn Task 25 (export-solid tutorial)"
-- Status: open
+- Status: Verified | (dfd7cf07, [checks](validation/open-issues/speed/checks.txt))
 
 ### FIX-474: unit suite mcpPoolLaunchFailure fails now and then
 
@@ -7045,7 +7054,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-27
 - Triage: not investigated; the cause is unknown.
 - Recorded: Origin "MCP engine pool"
-- Status: open
+- Status: Verified | (02d1b6cd, [checks](validation/open-issues/tools/checks.txt))
 
 ### FIX-346: the Play row was drawn over the frame list
 
@@ -7113,7 +7122,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-25 (SE-FIT lesson)
 - Triage: not investigated.
 - Recorded: Origin "Control help"
-- Status: open
+- Status: Verified | (a96eea94, [checks](validation/open-issues/help/checks.txt))
 
 ### FIX-513: Full gravity can write before the quantity array during initialization
 
@@ -7128,8 +7137,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/lexinit.c:256,1692-1711, src/lexinit2.c:2430-2443, src/quantity.h:299, src/quantity.c:1517-1525, src/method3.c:540-566
 - Workaround: Avoid `full_gravity_method`. Conversion creates the slot but leaves FIX-514.
 - Session: Codex static review, 2026-12-29
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline: the inline form gives 0, the named form crashes on load
+- Status: Verified | (e8a97b50, [checks](validation/open-issues/gravity/checks.txt))
 
 ### FIX-514: Full gravity clears its evaluation flag and applies G only to the default quantity
 
@@ -7144,8 +7153,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/quantity.h:173,275-284, src/quantity.c:1401-1416,1517-1525,1568-1579,2137-2144,2787-2813, src/method3.c:558-566,602-613
 - Workaround: Use the built-in gravity quantity when the intended scope is the whole model.
 - Session: Codex static review, 2026-12-29
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline as a crash on load. G and the densities now apply to the instance itself, times its modulus; the value is 0 while gravity is off
+- Status: Verified | (e8a97b50, [checks](validation/open-issues/gravity/checks.txt))
 
 ### FIX-515: Naming a `gravity_method` instance changes its density factor
 
@@ -7160,8 +7169,11 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/lexinit2.c:925-931,1282-1301, src/quantity.c:599-612, src/method3.c:592-621,701-713,788-800
 - Workaround: Declare `gravity_method` inline when using adjacent body densities.
 - Session: Codex static review, 2026-12-29
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline and the new build (method-check model named-gravity)
+- Decision needed: should a named `gravity_method` instance use the body densities, as the inline form does? doc/quants.htm and doc/news_11.htm say that the method uses them and name no exception, so the present behavior is not documented; but a datafile that declares the instance by name and puts the density in the modulus would change its energy.
+  Option A (recommended): use the densities in both forms, as documented. Existing files with a named instance then get the density as an extra factor, and give 0 where no body has a density. No sample in fe/ declares one. Note the change in the manual.
+  Option B: keep density 1 for a named instance and write this exception in doc/quants.htm and doc/evhelp.txt. No existing file changes.
+- Status: Blocked | (see Decision needed, [checks](validation/open-issues/gravity/checks.txt))
 
 ### FIX-516: An `info_only` quantity sharing an energy method changes the Newton system
 
@@ -7176,8 +7188,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/lexinit2.c:1282-1289, src/quantity.c:788-800,2016-2025,2536-2546,2623-2634,2713,2787-2814
 - Workaround: Give the reporting quantity a separate instance of the method.
 - Session: Codex static review, 2026-12-29
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline: the matrix is 8 times too large
+- Status: Verified | (f76775c8, [checks](validation/open-issues/gravity/checks.txt))
 
 ### FIX-517: Setting a method modulus to zero leaves its previous contribution in the total
 
@@ -7192,8 +7204,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/evalmore.c:4814-4833, src/quantity.c:1505-1515,1630-1664,1707-1714,2340-2370
 - Workaround: For a quantity containing just this instance, disable the whole energy quantity with its own modulus.
 - Session: Codex static review, 2026-12-29
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline. Cleared in the value, force and Hessian passes
+- Status: Verified | (e8a97b50, [checks](validation/open-issues/gravity/checks.txt))
 
 ### FIX-518: Classic volume projection uses a unit scale for every fixed body
 
@@ -7208,8 +7220,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/calcforc.c:718-728,820-831, src/skeleton.h:412-415, src/inline.h:316-317, src/iterate.c:770-781,816-823
 - Workaround: Check each body's actual volume error against its own scale.
 - Session: Codex static review, 2026-12-29
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline; a body of 10 times the size counted 1000 times the error; now each body has its own scale, in one function shared with solve
+- Status: Verified | (44fcd673, [checks](validation/open-issues/residuals/checks.txt))
 
 ### FIX-519: An exactly satisfied zero quantity can stop projection of another constraint
 
@@ -7224,8 +7236,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/method1.c:140-147, src/quantity.c:1647-1664, src/calcforc.c:834-842, src/iterate.c:816-823
 - Workaround: Inspect individual residuals before accepting a projected state.
 - Session: Codex static review, 2026-12-29
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline; the sum was nan and the projection stopped at 3.64 with target 3; an absolute total of 0 now counts as 1
+- Status: Verified | (44fcd673, [checks](validation/open-issues/residuals/checks.txt))
 
 ### FIX-520: Method modulus is missing from the scalar constraint error scale
 
@@ -7240,8 +7252,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/quantity.c:1585-1586,1634-1635,1661-1662,1701-1702,2343-2344,2368-2369,2927-2928,2952-2953, src/calcforc.c:837-841
 - Workaround: For one method with no offset, put the factor on the quantity.
 - Session: Codex static review, 2026-12-29
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline; the same factor on the method counted 50, on the quantity 5; now 5 for both
+- Status: Verified | (44fcd673, [checks](validation/open-issues/residuals/checks.txt))
 
 ### FIX-521: A quantity with `volconst` changes value between scalar and derivative passes
 
@@ -7256,8 +7268,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/quantity.c:1643-1664,1695-1704,2350-2370,2933-2954, src/evalmore.c:767-773
 - Workaround: Keep the quantity modulus at 1 and express the terms and offset in final units.
 - Session: Codex static review, 2026-12-29
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline; 11 after a Hessian pass, 16 after a value pass; now modulus*(volconst + sum) in every pass, as the manual says
+- Status: Verified | (44fcd673, [checks](validation/open-issues/residuals/checks.txt))
 
 ### FIX-522: Fixed torus quantities round negative period offsets toward the wrong cell
 
@@ -7272,8 +7284,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/quantity.c:135-139,826,1676-1684,2384-2392,2965-2974, doc/quants.htm:1089-1102
 - Workaround: For a known offset, adjust the quantity's `volconst` by one cell volume.
 - Session: Codex static review, 2026-12-29
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (19c4f542, [checks](validation/open-issues/torus-pairs/checks.txt))
 
 ### FIX-523: Torus normalization compares an unscaled volume with a scaled target
 
@@ -7288,8 +7300,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/quantity.c:826,1676-1684,1695-1704,2368-2392,2952-2974, doc/datafile.htm:350-352
 - Workaround: Express the target in unscaled volume units and use quantity modulus 1.
 - Session: Codex static review, 2026-12-29
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (44fcd673 and 19c4f542, [checks](validation/open-issues/torus-pairs/checks.txt))
 
 ### FIX-524: The Lagrange string area Hessian loses the torus cell area
 
@@ -7304,8 +7316,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/method1.c:1335-1337,1665-1667,1831-1853,1960-2017
 - Workaround: Use the quadratic model if it represents the same curve.
 - Session: Codex static review, 2026-12-29
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (19c4f542, [checks](validation/open-issues/torus-pairs/checks.txt))
 
 ### FIX-525: The `johndust` gradient pass counts pair energies twice and drops antipodes
 
@@ -7320,8 +7332,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/method4.c:26-43,54-78, src/quantity.c:306-307,1994-2006,2248-2260,2340-2369
 - Workaround: Use a fresh scalar quantity evaluation for the pair energy.
 - Session: Codex static review, 2026-12-29
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (19c4f542, [checks](validation/open-issues/torus-pairs/checks.txt))
 
 ### FIX-526: Compound tolerance assignment can create a dump that fails to reload
 
@@ -7336,8 +7348,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/command.yac:920-921, src/evalmore.c:4787-4812, src/dump.c:2678-2679, src/lexinit2.c:1319-1326
 - Workaround: Assign the final positive tolerance directly with `:=` before dumping.
 - Session: Codex static review, 2026-12-29
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: The check now tests the result of the assignment, so a refused change keeps the old value and `-= -0.125` is allowed.
+- Status: Verified | (0eb75075, [checks](validation/open-issues/dump/checks.txt))
 
 ### FIX-527: Linear `edge_scalar_integral` can produce a nonfinite gradient for a smooth zero contribution
 
@@ -7352,8 +7365,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/method1.c:297-303,542-573,592-602,717-725, src/quantity.c:76-77, doc/quants.htm:497-510
 - Workaround: Remove coincident edges before differentiating this integral.
 - Session: Codex static review, 2026-12-29
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (19c4f542, [checks](validation/open-issues/torus-pairs/checks.txt))
 
 ### FIX-528: `sinh` and `cosh` overflow before their double-precision results exceed range
 
@@ -7368,8 +7381,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/yexparse.c:3380-3403, src/evaltree.c:1862-1868, src/eval_all.c:922-936, src/eval_sec.c:896-919, src/evalfast.c:594-600, doc/syntax.htm:407-410
 - Workaround: For large positive arguments near 710, halve the exponential by subtracting `log(2)` from its exponent before evaluation.
 - Session: Codex static review, 2026-12-29
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (1d81241e, [checks](validation/open-issues/functions/checks.txt))
 
 ### FIX-529: `knot_energy` evaluates inverse distance as inverse distance squared at `knot_power = 1`
 
@@ -7384,8 +7397,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/knot1.c:48-76,600-621,637-661,691-708, doc/quants.htm:1966-1985
 - Workaround: Avoid the affected powers of two below 2 until the shortcut is corrected.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (62776a71, [checks](validation/open-issues/knots/checks.txt))
 
 ### FIX-530: The `knot_energy` Hessian callback applies moduli twice to the reported quantity
 
@@ -7400,8 +7413,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/knot1.c:685-687,699-715, src/quantity.c:2551-2552,2565-2572,2923-2954, doc/datafile.htm:350-352,430-431
 - Workaround: Recompute the scalar quantity before using the reported value.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (62776a71, [checks](validation/open-issues/knots/checks.txt))
 
 ### FIX-531: A fixed `knot_energy` contributes Newton curvature even at zero pressure
 
@@ -7416,8 +7429,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/quantity.c:2536-2552,2623-2647,2713,2787-2814, src/knot1.c:685-687,704-714, src/hessian.c:378-412, doc/datafile.htm:337-341
 - Workaround: Avoid Newton steps with this method as a fixed quantity.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (62776a71, [checks](validation/open-issues/knots/checks.txt))
 
 ### FIX-532: `uniform_knot_energy` gives a nonzero scale derivative for a scale-invariant loop
 
@@ -7432,8 +7445,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/skeleton.c:227-236, src/knot1.c:848-857,871-890,921-944,946-971, doc/quants.htm:1988-2004
 - Workaround: Do not rely on this method's forces for relaxation.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (62776a71, [checks](validation/open-issues/knots/checks.txt))
 
 ### FIX-533: `facet_knot_energy` weights one vertex by length and the other by area
 
@@ -7448,8 +7461,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/knot1.c:1075-1096,1111-1116,1144-1165,1249-1255, src/skeleton.c:227-235,244-262, doc/quants.htm:2114-2119
 - Workaround: Compute the area-weighted pair sum independently.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (5e862d52, [checks](validation/open-issues/knots/checks.txt))
 
 ### FIX-534: `facet_knot_energy` and `bi_surface` return twice their scalar values during gradient assembly
 
@@ -7464,8 +7477,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/knot1.c:1093-1096,1114-1116,1170-1190,1677-1681,1700-1702,1766-1786, src/quantity.c:2248-2259,2343-2368
 - Workaround: Use a fresh scalar pass for reporting.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (5e862d52, [checks](validation/open-issues/knots/checks.txt))
 
 ### FIX-535: Initializing `sphere_knot_energy` can change the exponent of `proj_knot_energy`
 
@@ -7480,8 +7493,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/quantity.c:278-291,1497-1536,2117-2148, src/knot1.c:22-23,56-62,1515,1571, src/knot2.c:9,47,65-70,100, src/knot3.c:9,603-618, doc/quants.htm:2173-2177
 - Workaround: Evaluate the two methods separately or set both exponents equal when that suits the model.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (3feefcce, [checks](validation/open-issues/knots/checks.txt))
 
 ### FIX-536: `proj_knot_energy` uses an extra angular factor in its gradient
 
@@ -7496,8 +7509,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/knot2.c:62-72,100-101,121-157, src/quantity.c:280-281, doc/quants.htm:2164-2177
 - Workaround: Use the scalar callback for comparisons and avoid optimizing this method with the present gradient.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (3feefcce, [checks](validation/open-issues/knots/checks.txt))
 
 ### FIX-537: `proj_knot_energy` drops the whole pair when only one projection vanishes
 
@@ -7512,8 +7525,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/knot2.c:63-72,109-125,132-157, doc/quants.htm:2167-2177
 - Workaround: Avoid gradient-based steps on this configuration.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (3feefcce, [checks](validation/open-issues/knots/checks.txt))
 
 ### FIX-538: `edge_min_knot_energy` uses incorrect projections for parallel segments
 
@@ -7528,8 +7541,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/knot3.c:201-219,260-285, doc/quants.htm:2287-2307
 - Workaround: Check parallel pairs directly using clamped segment distances.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (3feefcce, [checks](validation/open-issues/knots/checks.txt))
 
 ### FIX-539: `edge_min_knot_energy` counts adjacent edges after reversing one edge
 
@@ -7544,8 +7557,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/knot3.c:205-219,222-223,258,283, doc/quants.htm:2287-2304
 - Workaround: Orient the chain consistently before evaluating this quantity.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (3feefcce, [checks](validation/open-issues/knots/checks.txt))
 
 ### FIX-540: Two `bi_surface` instances use the last integrand's pair sums
 
@@ -7560,8 +7573,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/knot1.c:1632-1656,1676-1684,1697-1702,1765-1766, src/quantity.c:276-277,1497-1536
 - Workaround: Keep only one `bi_surface` instance active per pass.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (5e862d52, [checks](validation/open-issues/knots/checks.txt))
 
 ### FIX-541: `bi_surface` reads an uninitialized gradient component in four dimensions
 
@@ -7576,8 +7589,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/knot1.c:1740-1761, src/eval_all.c:424-429,1678-1682,1693-1714, src/model.h:46-52, doc/datafile.htm:509-515
 - Workaround: Restrict `bi_surface` gradient calculations to three dimensions pending correction.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (5e862d52, [checks](validation/open-issues/knots/checks.txt))
 
 ### FIX-542: `sphere_knot_energy` discards small nonzero angular powers in gradient mode
 
@@ -7592,8 +7605,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/knot3.c:618-625,687-706,781-807,810-818, doc/quants.htm:2214-2225
 - Workaround: Avoid nonzero angular powers with magnitude below 0.0001.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (3feefcce, [checks](validation/open-issues/knots/checks.txt))
 
 ### FIX-543: The `sphere_knot_energy` example swaps the angular and distance powers
 
@@ -7608,8 +7621,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/quants.htm:2210-2239, src/knot3.c:603-625,687-706
 - Workaround: Set `surface_knot_power = 4` and `surface_cos_power = 1` for the default case.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (3feefcce, [checks](validation/open-issues/knots/checks.txt))
 
 ### FIX-544: `facet_knot_energy_fix` gives the wrong force under uniform dilation
 
@@ -7624,8 +7637,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/knot1.c:1232-1256,1270-1275,1303-1333,1335-1358, src/skeleton.c:244-262, src/filml.c:84-91,209-212, doc/quants.htm:2131-2144
 - Workaround: Use the correction for scalar comparisons only until the force agrees with its energy.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (5e862d52, [checks](validation/open-issues/knots/checks.txt))
 
 ### FIX-545: `atan2` derivatives lose invariance under common scaling of the arguments
 
@@ -7640,8 +7653,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/eval_all.c:797-805, src/eval_sec.c:725-740, src/evalfast.c:874-879, doc/syntax.htm:400-401
 - Workaround: Cancel a common positive scale before passing the arguments to `atan2`.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (1d81241e, [checks](validation/open-issues/functions/checks.txt))
 
 ### FIX-546: `acosh` loses a finite slope when its argument squared overflows
 
@@ -7656,8 +7669,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/evaltree.c:1878-1888, src/eval_all.c:950-956, src/eval_sec.c:943-958, src/evalfast.c:285-286,947-950, doc/syntax.htm:413-416
 - Workaround: For this large-argument example, `log(argfactor) + log(x) + log(2)` is accurate to double precision around x = 1.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (1d81241e, [checks](validation/open-issues/functions/checks.txt))
 
 ### FIX-547: `neo_hookean` can terminate Evolver on an unstretched facet
 
@@ -7672,8 +7685,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/method5.c:414-450,768-778,810-813, src/include.h:78,463-482, doc/quants.htm:2817-2830
 - Workaround: Avoid this method for large `2*neo_mu/neo_lambda` ratios. Save before steps that could collapse facets.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (0b3f891d, [checks](validation/open-issues/elastic/checks.txt))
 
 ### FIX-548: `SVK_elastic` and `neo_hookean` overwrite each other's material coefficients
 
@@ -7688,8 +7701,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/method5.c:27-36,57-62,124-127,159,328-329,352-357,414-415, src/quantity.c:246-249,1497-1529,1568-1579,2142-2143,2811-2812, doc/quants.htm:2797-2799,2822
 - Workaround: Evaluate the two materials in separate models when their coefficients differ.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (0b3f891d, [checks](validation/open-issues/elastic/checks.txt))
 
 ### FIX-549: SVK and Neo-Hookean Hessians repeat one contribution across every column
 
@@ -7704,8 +7717,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/method5.c:165-178,242-277,456-469,726-741, src/method4.c:1034-1042, doc/quants.htm:2805,2827
 - Workaround: Avoid Newton steps and stability estimates using either method until the matrix agrees with gradient differences.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (0b3f891d, [checks](validation/open-issues/elastic/checks.txt))
 
 ### FIX-550: SVK and Neo-Hookean Hessians exchange the two shear derivatives on unequal reference sides
 
@@ -7720,8 +7733,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/method5.c:141-151,181-191,206-216,266-270,436-439,498-501,516-526,730-734
 - Workaround: Use first derivatives only for these materials.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (0b3f891d, [checks](validation/open-issues/elastic/checks.txt))
 
 ### FIX-551: `neo_hookean` reuses the wrong intermediate for one mixed potential derivative
 
@@ -7736,8 +7749,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/method5.c:436-447,629-638,691-702,704-713,738-741
 - Workaround: Avoid `neo_hookean` Hessians for sheared facets.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (0b3f891d, [checks](validation/open-issues/elastic/checks.txt))
 
 ### FIX-552: `SVK_elastic` rounds a small positive strain energy to zero
 
@@ -7752,8 +7765,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/method5.c:139-159,181-191, src/include.h:78, src/CMakeLists.txt:19-24, doc/quants.htm:2787-2795
 - Workaround: For this case compute the energy from the squared change of the first Gram entry.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (0b3f891d, [checks](validation/open-issues/elastic/checks.txt))
 
 ### FIX-553: Reversing a linear facet creates strain by leaving its reference metric in the old vertex order
 
@@ -7768,8 +7781,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/modify.c:3451-3466,3486-3489, src/utility.c:2990-3009, src/quantity.c:3481-3501, src/method4.c:919-944, doc/commands.htm:2527-2534, doc/quants.htm:2545-2547
 - Workaround: Recompute `form_factors` from stored reference coordinates in the new vertex order before evolving. See `fe/mylarcube.fe:122-141`.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (e968e3e6, [checks](validation/open-issues/elastic/checks.txt))
 
 ### FIX-554: A collapsed reference edge suppresses the elasticity error in only one vertex order
 
@@ -7784,8 +7797,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/method4.c:1190-1221,1605-1638, doc/quants.htm:2642-2645,2727-2730
 - Workaround: Check the area of every reference triangle before requesting derivatives. Repair coincident reference points.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (e968e3e6, [checks](validation/open-issues/elastic/checks.txt))
 
 ### FIX-555: `stress_integral` divides by zero on a thin facet with a nonzero normal
 
@@ -7800,8 +7813,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/quantity.c:149-150,3496-3505, src/method3.c:1173-1186,1220-1222, doc/quants.htm:2938-2949
 - Workaround: Compute the component from the cross product directly for very thin facets.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (e968e3e6, [checks](validation/open-issues/elastic/checks.txt))
 
 ### FIX-556: The manual promises automatic `form_factors` initialization for methods that require an explicit attribute
 
@@ -7816,8 +7829,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/quants.htm:2544-2559,2680-2685,2704-2706,2766-2778, src/method4.c:873-883,2076-2088, src/method5.c:1258-1264, fe/mylarcube.fe:56-69,122-141
 - Workaround: Declare `define facet attribute form_factors real[3]` and initialize it from the unstrained sides.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (e968e3e6, [checks](validation/open-issues/elastic/checks.txt))
 
 ### FIX-557: The `dirichlet_elastic` manual predicts quartic scaling for a quadratic energy
 
@@ -7832,8 +7845,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/quants.htm:2755-2768, src/method5.c:1294-1315,1330-1335
 - Workaround: Use `reference_area * Tr(FQ)` for analytical comparisons.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (e968e3e6, [checks](validation/open-issues/elastic/checks.txt))
 
 ### FIX-558: The `stress_integral` example selects an unsupported component and always returns zero
 
@@ -7848,8 +7861,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/quants.htm:2938-2954, src/method3.c:1164-1170,1182-1204,1217-1222
 - Workaround: Use `scalar_integrand: 11` for the xx component or `scalar_integrand: 40` for the trace.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (e968e3e6, [checks](validation/open-issues/elastic/checks.txt))
 
 ### FIX-559: The `relaxed_elastic` manual describes energy contributions as strain eigenvalues
 
@@ -7864,8 +7877,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/quants.htm:2680-2692,2727-2750, src/method4.c:1648-1677,1964-1967,2004-2015,2080-2088,2170-2184, fe/relaxed.fe:4-11
 - Workaround: Use the two non-`_A` methods for the five-dimensional energy split. Compute principal strains from the strain matrix separately.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (e968e3e6, [checks](validation/open-issues/elastic/checks.txt))
 
 ### FIX-560: Classic Klein strings ignore edge tension when computing forces
 
@@ -7880,8 +7893,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/stringl.c:45-65,122-142,160-178, src/klein.c:89-104,217-246, src/lexinit2.c:2241-2245,2260-2263
 - Workaround: Use the default named quantity for the tension gradient. Check the raw force before any mobility or area normalization.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (2802ffcc, [checks](validation/open-issues/metrics/checks.txt))
 
 ### FIX-561: Two exterior endpoints can pass the Klein disk check
 
@@ -7896,8 +7909,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/quants.htm:916-925, doc/model.htm:356-363, src/klein.c:38-61,203-210
 - Workaround: Check each vertex radius before evaluating the method.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (2802ffcc, [checks](validation/open-issues/metrics/checks.txt))
 
 ### FIX-562: Klein length collapses a valid short edge to zero in double precision
 
@@ -7912,8 +7925,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/model.htm:356-363, src/klein.c:25-30,48-60,67-73,89-104,230-246
 - Workaround: Use the radial formula for this comparison. Avoid treating a zero result as proof that the vertices coincide.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (2802ffcc, [checks](validation/open-issues/metrics/checks.txt))
 
 ### FIX-563: Converting a Klein model to quadratic measures only the first half of each edge
 
@@ -7928,8 +7941,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/quants.htm:916-925, src/model.c:721-725,749-758,809-812, src/lexinit2.c:2260-2263, src/quantity.c:97-100,3340-3346, src/klein.c:203-208,217-245
 - Workaround: Keep Klein strings linear and refine the mesh for additional resolution.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (2802ffcc, [checks](validation/open-issues/metrics/checks.txt))
 
 ### FIX-564: A metric facet includes gravity in energy and skips it in the classic force
 
@@ -7944,8 +7957,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/filml.c:76-82,108-130,187-200,265-305, doc/model.htm:341-353
 - Workaround: Omit the identity metric for this case.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (162680a9, [checks](validation/open-issues/metrics/checks.txt))
 
 ### FIX-565: Quantity workers share a writable metric tensor across different facets
 
@@ -7960,8 +7973,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/variable.c:1507-1508, src/lexinit.c:857-875, src/lexinit2.c:2365-2369, src/runs.c:185-188,215-229, src/quantity.c:1376-1412,1539-1541,2182-2186,2844-2851, src/metric.c:587-644
 - Workaround: Use serial evaluation for named general-metric quantities.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (162680a9, [checks](validation/open-issues/metrics/checks.txt))
 
 ### FIX-566: A second metric area quantity adds its area to the model total again
 
@@ -7976,8 +7989,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/lexinit2.c:2365-2377,2484, src/metric.c:713-724, src/method2.c:80-85, src/calcforc.c:158-165,320-329
 - Workaround: Read the unit-density default area quantity separately from the extra energy.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (162680a9, [checks](validation/open-issues/metrics/checks.txt))
 
 ### FIX-567: A negative tangent determinant silently removes a facet after metric conversion
 
@@ -7992,8 +8005,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/metric.c:305-318,621-630,713-724, src/lexinit2.c:2365-2369
 - Workaround: Check positive definiteness over the model domain before conversion.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (162680a9, [checks](validation/open-issues/metrics/checks.txt))
 
 ### FIX-568: A dump omits an enabled `metric_conversion` setting
 
@@ -8008,8 +8021,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/toggle.htm:729-736, src/evalmore.c:2908-2912, src/dump.c:1774-1778,2397, src/lexinit.c:398, src/bridge.c:414-422
 - Workaround: Record the setting separately. Leave it off for evolution with a metric because of the known iteration issue.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: The dump writes `metric_conversion on` when it is on and nothing when it is off, the value of a fresh model. Tested in a new process and after another model.
+- Status: Verified | (0eb75075, [checks](validation/open-issues/dump/checks.txt))
 
 ### FIX-569: The lower `lens` cap gives three times the energy of the upper cap
 
@@ -8024,8 +8038,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/datafile.htm:998-1004, doc/energies.htm:185-193, src/wulff.c:171-196,242-245, src/filml.c:95-101
 - Workaround: Use an explicit symmetric set of support vectors for a polyhedral approximation.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: The lower cap now has its sphere center at +1/2, as the upper one has at -1/2. This is the documented shape ("two unit spherical caps of thickness 1/2 glued together"): both have thickness 1/2 at the pole and height 0 at the rim. Files that use `lens` with downward normals get a lower energy than before.
+- Status: Verified | (fac47918, [checks](validation/open-issues/wulff/checks.txt))
 
 ### FIX-570: A collapsed facet produces a nonfinite `lens` energy
 
@@ -8040,8 +8055,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/energies.htm:185-193, src/wulff.c:145-162,178-195,241-245,267-278, src/filml.c:95-101,214-235
 - Workaround: Remove zero-area facets before evaluating the lens.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: A zero normal gets the Wulff vector 0, so energy and force are 0. The normal is scaled first, so very small facets, whose squared normal is below the range of numbers, have the right energy, too.
+- Status: Verified | (fac47918, [checks](validation/open-issues/wulff/checks.txt))
 
 ### FIX-571: Loading a shorter Wulff file can retain support vectors from the preceding model
 
@@ -8056,8 +8072,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/wulff.c:87-103,123-135, src/extern.h:1486-1487, src/variable.c:749, src/lexinit.c:355, src/filml.c:95-101
 - Workaround: Start a fresh process for each file. This avoids inherited rows, though the reader still counts unused slots.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: The reader works line by line and counts only complete vectors of the current file. A wrong line, a file without vectors and more than 100 vectors give ERROR 5910 with the line number.
+- Status: Verified | (1d76016d, [checks](validation/open-issues/wulff/checks.txt))
 
 ### FIX-572: The Wulff reader consumes vectors beyond the documented blank-line terminator
 
@@ -8072,8 +8089,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/datafile.htm:992-997, src/wulff.c:87-102,128-135, src/filml.c:95-101
 - Workaround: Remove all data after the first blank line before loading the file.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: The first blank line (also one with only spaces) ends the file. Each line must hold exactly three numbers. `//` comments are allowed; a line with only a comment is not blank.
+- Status: Verified | (1d76016d, [checks](validation/open-issues/wulff/checks.txt))
 
 ### FIX-573: Wulff filenames starting with `lens` or `hemisphere` select a built-in shape
 
@@ -8088,8 +8106,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/datafile.htm:989-1004, src/wulff.c:63-85,178-188,242-245
 - Workaround: Rename files so their paths start with neither reserved prefix.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: Only the exact names `lens`, `hemisphere` and `hemi` are special. Longer names are files, and a missing one gives ERROR 1386.
+- Status: Verified | (1d76016d, [checks](validation/open-issues/wulff/checks.txt))
 
 ### FIX-574: Changing a classic Wulff film to quadratic silently replaces crystalline energy with ordinary area
 
@@ -8104,8 +8123,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/command.yac:584, src/evalmore.c:4435-4440, src/model.c:692-731,809-820, src/filml.c:95-101, src/filmq.c:167-181,192-212, src/wulff.c:208-221
 - Workaround: Keep the crystalline film linear and use mesh refinement.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: Refused, as the named method does: ERROR 2859 before the mesh changes, for the quadratic and every Lagrange model, also in datafiles. `WULFF` followed by `STRING` or `SIMPLEX_REPRESENTATION` gives ERROR 1385.
+- Status: Verified | (fac47918, [checks](validation/open-issues/wulff/checks.txt))
 
 ### FIX-575: Classic Wulff films report crystalline energy as geometric `total_area`
 
@@ -8120,8 +8140,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/syntax.htm:1480-1487, doc/energies.htm:185-195, src/filml.c:84-113, src/evalmore.c:5450-5452
 - Workaround: Sum geometric facet areas separately in classic linear mode.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: `total_area` adds the geometric area before the shape replaces the energy. An edge with a tension in such a film used the shape for its energy and the length for its force; both use the length now.
+- Status: Verified | (fac47918, [checks](validation/open-issues/wulff/checks.txt))
 
 ### FIX-576: Converted metric and Wulff models can report zero total measure with positive energy
 
@@ -8136,8 +8157,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/syntax.htm:1480-1491, src/calcforc.c:158-174,320-329, src/lexinit2.c:2260-2282,2338-2364,2484, src/method2.c:78-87,371-394, src/klein.c:203-211,254-284, src/wulff.c:228-246, src/command.c:980-990
 - Workaround: Compute the measure independently. For the unit-tension conformal and Klein examples the default energy gives the metric measure.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (162680a9, [checks](validation/open-issues/metrics/checks.txt))
 
 ### FIX-577: Reading an edge length after metric conversion can return a stale cached value
 
@@ -8152,8 +8173,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/evaltree.c:2117-2122, src/skeleton.c:884-889, src/utility.c:1313-1335, src/quantity.c:1884-1893, src/lexinit2.c:2260-2282, src/method1.c:267-271,517-532, src/klein.c:203-211
 - Workaround: For this constant metric use twice the Euclidean endpoint distance. For general linear metric strings read the length before conversion in classic mode.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (162680a9, [checks](validation/open-issues/metrics/checks.txt))
 
 ### FIX-578: `metric_edge_length` can evaluate without preparing an edge tangent
 
@@ -8168,8 +8189,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/quantity.c:121-124,1088-1091,1217-1228,1381-1412,3212-3214,3314-3320, src/matrix.c:107-111, src/metric.c:581-585,621-630
 - Workaround: For the identity tensor use `edge_length`.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (162680a9, [checks](validation/open-issues/metrics/checks.txt))
 
 ### FIX-579: On a soap film `metric_edge_length` integrates an edge as a two-dimensional facet
 
@@ -8184,8 +8205,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/quantity.c:121-124,3212-3214,3314-3320, src/metric.c:506-513,544-549,563-576,581-585,621-630,713-719, src/model.c:936-947,1025-1027
 - Workaround: Use `edge_length` for the identity tensor or a one-dimensional `edge_general_integral` for a general tensor.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Status: Verified | (162680a9, [checks](validation/open-issues/metrics/checks.txt))
 
 ### FIX-580: `quarter_turn` composition loses whole vertical periods
 
@@ -8200,8 +8221,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/model.htm:722-736, src/extern.h:2110-2115, src/evaltree.c:1797-1806, src/quotient.c:718-730,765-790,794-825, src/check.c:1225-1242
 - Workaround: Check composed wraps by tracking signed vertical translations separately. Avoid relying on automatic closure for these cases.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: The translation takes the whole signed exponent of the second wrap, the rotation its residue.
+- Status: Verified | (0ded9c4d, [checks](validation/open-issues/symmetry/checks.txt))
 
 ### FIX-581: `quarter_turn` force transformation writes into the input and leaves its result unset
 
@@ -8216,8 +8238,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/registry.c:35-39,147-149, src/quotient.c:725-744,829-854, src/quantity.c:2007-2015,2271-2281,2574-2603
 - Workaround: Use an explicitly expanded patch for force comparisons. Scalar wrap checks alone cannot validate gradients.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: `quarter_turn_form_pullback()` reads `yform` and writes `xform`. The rules for these functions stand beside `SYM_HESS` in `src/extern.h`, and every group of `src/registry.c` was checked against them.
+- Status: Verified | (7668f165, [checks](validation/open-issues/symmetry/checks.txt))
 
 ### FIX-582: `cubocta` composition places a reflection on the wrong axis after a permutation
 
@@ -8232,8 +8255,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/quotient.c:21-30,300-303,324-340,390-403,527-537, src/registry.c:137-140, doc/model.htm:653-664
 - Workaround: For this pair use the explicit combined code 12. Avoid mixed reflection and permutation paths that require further automatic composition.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: The signs of the first wrap go back through the permutation of the second one.
+- Status: Verified | (0ded9c4d, [checks](validation/open-issues/symmetry/checks.txt))
 
 ### FIX-583: `dodecahedron` leaves a generator followed by its inverse encoded as a nonzero wrap
 
@@ -8248,8 +8272,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/dodecGroup.c:19-27,217-267,271-284,327-347, src/check.c:1219-1243, doc/syntax.htm:464-474
 - Workaround: Cancel adjacent inverse pairs when preparing group words. Inspect the actual word before interpreting a closure warning.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: Composition removes generators next to their inverses. More than five generators give WARNING 5912 and the wrap 0.
+- Status: Verified | (0ded9c4d, [checks](validation/open-issues/symmetry/checks.txt))
 
 ### FIX-584: Hyperbolic quantity gradients evaluate the wrap Jacobian at the transformed vertex
 
@@ -8264,8 +8289,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/quantity.c:3200-3211,2007-2015,2271-2281, src/khyp.c:43-50,62-66,162-175,217-227,318-336, src/dodecGroup.c:376-391, src/registry.c:129-132
 - Workaround: Check the scalar energy at nearby stored coordinates before relying on the analytic gradient.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: The quantity code gives the stored point, `get_coord(q_info->v[i])`, to the pullback, for gradients and Hessians. `edge_force_l()` gave the tail instead of the head. Also repaired: functions of method instances used gradients without the pullback in all groups with rotations; vertices found by `NEED_WINGS` and `NEED_MARKED_WINGS` had no wraps; edges of quadratic and Lagrange models kept wraps of the last facet.
+- Status: Verified | (7668f165, [checks](validation/open-issues/symmetry/checks.txt))
 
 ### FIX-585: The symmetry Hessian transformation omits second derivatives of nonlinear wraps
 
@@ -8280,8 +8306,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/model.htm:545-551, src/khyp.c:162-175,217-227,318-336, src/quantity.c:47-50,2574-2606,2631-2634, src/hessian.c:252-276
 - Workaround: Avoid Newton and stability results for nonlinear wraps until this contribution is available.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: New optional entry `second` of `struct sym_registry` (`sym_form_hessian`): gradient times the second derivatives of the wrap, for `genus2` and `dodecahedron`. It is NULL for affine groups, which keep their digits and their speed.
+- Status: Verified | (7668f165, [checks](validation/open-issues/symmetry/checks.txt))
 
 ### FIX-586: A zero `rotation_order` reaches integer remainder by zero
 
@@ -8296,8 +8323,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/model.htm:607-627,629-636, src/quotient.c:54-57,87-113,141-147,174-180,245-249
 - Workaround: Specify a positive integer order and an even order for `flip_rotate`.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: An order that is not a whole number from 1 on gives ERROR 5913 at loading and at a change; after a change the order in use stays. This applies only to `rotate` and `flip_rotate`.
+- Status: Verified | (0ded9c4d, [checks](validation/open-issues/symmetry/checks.txt))
 
 ### FIX-587: `wrap_vertex` assumes every vertex has an incident edge
 
@@ -8312,8 +8340,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/commands.htm:3118-3125, src/evalmore.c:2869-2877, src/utility.c:4452-4482, src/skeleton.c:475-490, src/inline.h:156-169,289-294, src/skeleton.h:535
 - Workaround: Limit `wrap_vertex` to vertices with incident edges until the empty case is handled.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: The point moves, and the walk over the edges is left out if there are none.
+- Status: Verified | (0ded9c4d, [checks](validation/open-issues/symmetry/checks.txt))
 
 ### FIX-588: The `xyz` manual gives the wrong group and wrap encoding
 
@@ -8328,8 +8357,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/model.htm:652-669, src/registry.c:133-138, src/quotient.c:324-340,572-601
 - Workaround: Use `cubocta` when the model needs signed permutations.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed by reading and by the check
+- Resolution: The manual describes the group of order 3 with its own codes and points to `cubocta` for signed permutations. The editor text is corrected too.
+- Status: Verified | (0ded9c4d, [checks](validation/open-issues/symmetry/checks.txt))
 
 ### FIX-589: The screw symmetry manual understates the default translation by a factor of four
 
@@ -8344,8 +8374,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/model.htm:709-720, src/quotient.c:638-669, gui/authoring/symmetrycatalog.cpp:32-35
 - Workaround: Set `screw_height` explicitly in the datafile.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed by reading and by the check
+- Resolution: The manual gives the default 4. The code keeps it, because another default would change existing models.
+- Status: Verified | (0ded9c4d, [checks](validation/open-issues/symmetry/checks.txt))
 
 ### FIX-590: String curvature can use the outgoing neighbor twice when the outgoing edge is listed first
 
@@ -8360,8 +8391,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/inline.h:210-238,289-302, src/utility.c:3907-3929, src/quantity.c:3015-3044, src/sqcurve2.c:1641-1659
 - Workaround: On an open chain, list the consistently oriented edges in traversal order so the incoming edge is inserted first.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: the described double neighbor does not occur, another fault of the same lines does, reproduced on the baseline. `positive_id()` gives an ID and not a truth value, so the exchange of the two edges never ran. Without `h_zero` all orders give the right value. With `h_zero` the sign of the curvature followed the order of the edge list: a chain of three edges with h_zero 0.4 gave 3.3356, 1.8034, 1.9571 or 0.4250 for the same directions
+- Resolution: `q_vertex_setup()` orders the edges by `inverted()` and takes the vertices after that. With a nonzero `h_zero`, `sqcurve2_string` refuses a vertex where both edges start or both end (ERROR 5914), because the sign is not defined there. The manual says so and gives the sign.
+- Status: Verified | (89b52eff, [checks](validation/open-issues/strings/checks.txt))
 
 ### FIX-591: Wrapped string curvature gradients miss the transformation back to the stored neighbor
 
@@ -8376,8 +8408,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/quantity.h:36, src/quantity.c:1078-1091,2007-2015,3035-3044,3071-3080,3153-3154, src/quotient.c:609-630, src/sqcurve2.c:1451-1469
 - Workaround: Use an explicit reflected copy to check forces before reducing the model by symmetry.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline with `central_symmetry` for the ordinary and the marked method
+- Resolution: The wraps of all neighbors are stored since 7668f165 (task 30). The new common setup keeps this, and the case `curvatures` of scripts/symmetry-check.py tests marked and ordinary methods together in every group.
+- Status: Verified | (89b52eff, [checks](validation/open-issues/strings/checks.txt))
 
 ### FIX-592: Combining marked and ordinary string curvature builds an inconsistent neighbor list
 
@@ -8392,8 +8425,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/quantity.c:155-158,1217-1228,1381-1411,1948-1967,3012-3045,3047-3081
 - Workaround: Evaluate the two methods separately. Avoid requesting both layouts on the same vertex in one pass.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline: at a right angle the energy of both methods together is NaN, or the program ends with an access violation
+- Resolution: One list for both: the ordinary pair has places 1 and 2, marked edges outside it follow. The ordinary methods use the new count `wings` of `struct qinfo`. Together with a star method, marks keep their bits for `parameter_2`.
+- Status: Verified | (89b52eff, [checks](validation/open-issues/strings/checks.txt))
 
 ### FIX-593: A straight string can generate a nonfinite curvature force for power 1.5
 
@@ -8408,8 +8442,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/quants.htm:768-775,844-849, src/sqcurve2.c:1121-1135,1170-1198,1439-1468
 - Workaround: Use power 2 if compatible with the model, or exclude exactly straight vertices from this fractional-power evaluation.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline for both methods: energy 0, all forces NaN
+- Resolution: A straight corner returns zero energy and zero force before the power is taken. For power 1, which has no derivative there, zero is the value by symmetry.
+- Status: Verified | (89b52eff, [checks](validation/open-issues/strings/checks.txt))
 
 ### FIX-594: `sqcurve2_string` accepts a spatial string despite using a planar derivative
 
@@ -8424,8 +8459,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/quants.htm:791-806, src/sqcurve2.c:1596-1623,1643-1657,1683-1705
 - Workaround: Use this signed-curvature method only in two coordinates. For unsigned spatial bending consider `sqcurve_string`.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline: a right angle with sides 1 has energy 1 in the xy plane, 0 in the xz plane and 0.2304 when tilted, so the value depends on the axes
+- Resolution: The signed curvature has no meaning in space, so the method refuses every space dimension except 2 (ERROR 5915) at loading. The manual names `sqcurve_string` for the other dimensions, and the model editor reports the limit.
+- Status: Verified | (1eaec2c2, [checks](validation/open-issues/strings/checks.txt))
 
 ### FIX-595: The manual gives obsolete energies for three string curvature methods
 
@@ -8440,8 +8476,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/quants.htm:763-775,814-825,834-849, src/sqcurve2.c:1124-1135,1377-1388,1767-1778
 - Workaround: Use the implemented expressions for numerical reference values.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed with numbers: a right angle with sides 1 gives 7/3 for the three methods; the manual gave 2, 2 and 4
+- Resolution: The manual has the formulas as coded, also for other powers, and no longer names an intrinsic curvature for `sqcurve3_string`. `curvature-check.py` compares the formulas with the engine at 8 angles and 4 pairs of lengths.
+- Status: Verified | (1eaec2c2, [checks](validation/open-issues/strings/checks.txt))
 
 ### FIX-596: The `sqcurve2_string` example declares an unused attribute and omits the length weight
 
@@ -8456,8 +8493,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/quants.htm:791-811, src/sqcurve.c:34-60, src/sqcurve2.c:1620-1623,1647-1659,1691-1697
 - Workaround: Use `h_zero` and multiply the squared residual by the mean adjacent length.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed: with the attribute `intrinsic_curvature` the example gives the same energy as without it
+- Resolution: The example declares `h_zero`, and the formula has the length weight and the sign of the angle. `curvature-check.py` reads the example from the manual and runs it with the attribute and with a global `h_zero`.
+- Status: Verified | (1eaec2c2, [checks](validation/open-issues/strings/checks.txt))
 
 ### FIX-597: The Hessian availability check accepts unsupported string curvature powers
 
@@ -8472,8 +8510,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/quants.htm:772-788,848-855, src/solve.c:1353-1365, src/quantity.c:155-158,3757-3780, src/sqcurve.c:601-610, src/sqcurve2.c:1228-1236,1513-1521
 - Workaround: Use first-order evolution for other powers.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline: `solve` stops with ERROR 1763 or 1762 for powers other than 2
+- Resolution: `quant_hessian_refusal()` looks at the power in use (`parameter_1`, else the present `curvature_power`), so `solve` names the reason and takes gradient steps. Power 2 still takes Newton steps. The manual limits the Hessian to power 2.
+- Status: Verified | (1eaec2c2, [checks](validation/open-issues/strings/checks.txt))
 
 ### FIX-598: `ddd_gamma_sq` discards periodic images for every method sharing its edge setup
 
@@ -8488,8 +8527,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/quantity.c:47-48,319-320,1381-1412,3202-3214,3297-3319, src/method1.c:258-275, src/quantblk.c:78-79, src/method4.c:449-465, doc/quants.htm:2272-2283
 - Workaround: Use explicitly unwrapped coordinates for local comparisons.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced: the chain of the entry had length 0.8 and third derivative value 320
+- Resolution: All four points are in the image of the tail, and the wrap of the neighbor at the head is composed with that of the edge. The chain of the entry has length 0.2 and third derivative 0. The neighbors come after the wing vertices, so they no longer replace data of `dihedral_hooke` or `sq_torsion` on the same edge, and `string_gravity` no longer counts them as vertices of the edge.
+- Status: Verified | (4a94d837, [checks](validation/open-issues/strings/checks.txt))
 
 ### FIX-599: The `ddd_gamma_sq` manual identifies the wrong element for local application
 
@@ -8504,8 +8544,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/quants.htm:2272-2284, src/quantity.c:319-320,3297-3312, src/method4.c:438-465
 - Workaround: Attach the quantity to the central edge or use the global declaration.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: confirmed by reading
+- Resolution: The manual has the element edge, the four points, the formula with the middle length, the rule for the ends of an open curve, and an example with interior edges. It also has an entry for `sq_torsion`, which was missing.
+- Status: Verified | (4a94d837, [checks](validation/open-issues/strings/checks.txt))
 
 ### FIX-600: `sq_torsion` measures its outgoing segment in a different periodic image from its head
 
@@ -8520,8 +8561,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/quantity.c:321-322,3204-3214,3269-3285, src/knot2.c:397-414,457-493
 - Workaround: Place the marked triple in one explicit image.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced; FIX-734 has the numbers
+- Resolution: The same rule as for FIX-598 places the marked neighbors. 80 models with two curves and every direction of the edges agree with the unwrapped curve.
+- Status: Verified | (4a94d837, [checks](validation/open-issues/strings/checks.txt))
 
 ### FIX-601: `sq_torsion` divides by zero for a right-angle twist with nonzero segment lengths
 
@@ -8536,8 +8578,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/knot2.c:397-410,475-496,537-550
 - Workaround: Avoid starting exactly at a right-angle twist when using this method for gradients.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced: forces NaN at a right angle; value and forces NaN with an edge in line with the middle one
+- Resolution: The angle is `atan2(|Q-(P.Q)P|, |P.Q|)`, still from 0 to a right angle, so energies are the same. At exactly a right angle the value is pi^2/4 and the force is that of the side with the smaller twist. An edge in line with the middle one gives 0. The sum along a helix tends to the exact torsion with an error of second order.
+- Status: Verified | (4a94d837, [checks](validation/open-issues/strings/checks.txt))
 
 ### FIX-602: `sq_torsion` accepts a mark from the wrong element type
 
@@ -8552,8 +8595,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/knot2.c:412-414,426-442, src/skeleton.c:1540-1554, src/quantity.c:3244-3250,3271-3277, src/sqcurve2.c:1328-1334
 - Workaround: Declare `define edge attribute sq_torsion_mark integer` and avoid reusing the name on other element types.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced: the initializer accepts a mark on vertices or facets, or a real one; the edge setup then reads other data and gives ERROR 6589 or 6590
+- Resolution: The mark is looked up on edges only. Without it there: ERROR 2184. A real or array attribute: ERROR 5916. The same name on two element types is refused by the datafile reader (ERROR 1067).
+- Status: Verified | (4a94d837, [checks](validation/open-issues/strings/checks.txt))
 
 ### FIX-603: A dump loses `parameter_2` and changes which edges enter marked curvature
 
@@ -8568,8 +8612,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/lexinit2.c:1000-1011, src/quantity.h:286-288, src/dump.c:959-983,2649-2658,2688-2695, src/sqcurve2.c:1355-1372,1412-1429
 - Workaround: Restore `parameter_2` in the saved method specification before loading the file.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: `dump_method_specs()` writes `parameter_2`, also when it is 0. The baseline stops with error 5798 after the reload; named, inline, zero and absent parameters now keep their values.
+- Status: Verified | (0eb75075, [checks](validation/open-issues/dump/checks.txt))
 
 ### FIX-604: A dump checks the wrong flag field for `calculate_in_3d`
 
@@ -8584,8 +8629,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/lexinit2.c:1012-1015, src/quantity.h:274-288, src/dump.c:959-968,2708-2716, src/sqcurve3.c:153,191-197
 - Workaround: Check and restore `calculate_in_3d` in the saved instance before reload.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: `dump_method_specs()` reads `flags2`. On the four-dimensional star the baseline gives 0.887 instead of 0.816 after the reload; the values and declarations now agree with the option on and off.
+- Status: Verified | (0eb75075, [checks](validation/open-issues/dump/checks.txt))
 
 ### FIX-605: `sq_torsion` ignores the second parameter when selecting marked edges
 
@@ -8600,8 +8646,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/lexinit2.c:1006-1011, src/knot2.c:420-442,457-473, src/quantity.c:3238-3295, src/sqcurve2.c:1355-1368
 - Workaround: Mark only one chain at a time and clear all other branch marks.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced
+- Resolution: The setup lists all marked edges at both ends, and each instance takes the one that matches its `parameter_2`; 0 or none takes every mark. An edge that does not match itself has the value 0. More or less than one match at an end: ERROR 6589 or 6590, now with the right vertex. The manual describes the mask.
+- Status: Verified | (4a94d837, [checks](validation/open-issues/strings/checks.txt))
 
 ### FIX-606: A runtime phase assignment bypasses the phase table's range check
 
@@ -8616,8 +8663,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/lexinit.c:3372-3376,3807-3811, src/lexinit2.c:1968-1972, src/evalmore.c:1035-1043,1563-1571, src/command.c:47-59, src/utility.c:3655-3674
 - Workaround: Keep phase assignments within the declared range and verify them before applying a batch.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: A phase assignment uses the checks and error numbers of the reader (1165, 1166, 1168 for facets, 1195, 1196, 1198 for bodies) as recoverable errors. The value is checked before it is cut to an integer, so 2.5 and -0.5 are refused. A refused value is not stored and the tensions follow the phases, also when a command had changed other elements first. ADDLOAD keeps the phases and refuses a smaller table (5902).
+- Status: Verified | (444c0989, [checks](validation/open-issues/phases/checks.txt))
 
 ### FIX-607: A facet phase assignment without a phase slot can change the facet constraint count
 
@@ -8632,8 +8680,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/storage.c:1121-1122,1151-1152, src/skeleton.h:200,462,526-528,605-609, src/skeleton.c:2122-2145, src/lexinit.c:3361-3367, src/evaltree.c:2251-2264, src/evalmore.c:1035-1042,1563-1570
 - Workaround: Use facet phases only on strings with a phase file. Use body phases for soap films.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: Index 0 now means that there is no phase slot, for facets and for bodies, whose index 0 is the method list. Setting a phase without a phase file, or on the wrong element, is an error; reading gives 0. The slot is made after the top section, so `STRING` after `PHASEFILE` works too. The other unset indexes were checked and are tested before use.
+- Status: Verified | (444c0989, [checks](validation/open-issues/phases/checks.txt))
 
 ### FIX-608: A missing phase count can inherit the previous file's phase range
 
@@ -8648,8 +8697,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/datafile.htm:1019-1027, src/variable.c:760-763, src/lexinit.c:397,1056-1065, src/lexinit2.c:1968-1997
 - Workaround: Put a valid integer count on the first line of every phase file.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: The first line must give a count from 0 to 10000, otherwise error 5901 and no table, whatever was loaded before. A row outside the table is refused and no longer written.
+- Status: Verified | (444c0989, [checks](validation/open-issues/phases/checks.txt))
 
 ### FIX-609: The `FLOAT128` phase reader treats comments as tension records
 
@@ -8664,8 +8714,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/datafile.htm:1021-1027, src/lexinit2.c:1970-1997
 - Workaround: Remove comment lines from phase files used by the `FLOAT128` build.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on a FLOAT128 build of the old sources
+- Resolution: The `FLOAT128` branch reads two integers and a tension in full precision, and skips other lines. Checked with a full `FLOAT128` build in WSL.
+- Status: Verified | (444c0989, [checks](validation/open-issues/phases/checks.txt))
 
 ### FIX-610: Phase-based film edge popping depends on the orientation of the coordinate axes
 
@@ -8680,8 +8731,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/popfilm.c:216-237,315-353, src/verpopst.c:670-692
 - Workaround: Do not use the phase-based split ranking as a rotation-invariant stability test.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: The score of a wedge with phases is now the length of the whole force of its two facets on the edge, less the tension of the proposed interface. Equal wedges are taken in ring order: one must be better by more than 1e-10, because roundoff chose between them in turned frames, also without phases. The limit for error 1299 has the same tolerance. If no split pays with these tensions, error 1299 still ends the command, as before. On the baseline three of four films with phases stopped with error 1299 in every frame, and two equal wedges popped another way in both oblique frames.
+- Status: Verified | (048dbf65, [checks](validation/open-issues/popping/checks.txt))
 
 ### FIX-611: Film edge popping can repeatedly inspect one incompatible wedge and miss all eligible pairs
 
@@ -8696,8 +8748,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/popfilm.c:155-177,216-232,271-313,356-367
 - Workaround: None established. Inspect the candidate pairs independently before treating error 1299 as proof that no split exists.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: The scan goes on to the next wedge, with its normal, also from one that does not fit. The two copies of the boundary and constraint test are one function, `same_walls()`. Tested with a facet that is fixed or on a wall at each of the five places in the ring: the narrow free wedge comes off each time. On the baseline 7 of these 10 took another wedge or stopped with error 1299. A ring without two free facets side by side still gives error 1299 and is not changed.
+- Status: Verified | (048dbf65, [checks](validation/open-issues/popping/checks.txt))
 
 ### FIX-612: `pop_disjoin` can move a split vertex in the direction of an unrelated earlier pop
 
@@ -8712,8 +8765,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/popfilm.c:189,247-275,346-359,409-422,571,615-621,857-890, doc/toggle.htm:773-787
 - Workaround: Process a disjoin in a fresh session before any ordinary edge pop.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: A disjoin sets the displacement to zero, so its new vertices start at the old ones, as they did for the first pop of a process. On the baseline an earlier pop, also in a model loaded before, moved them by 0.019 for an edge of length 1.
+- Status: Verified | (048dbf65, [checks](validation/open-issues/popping/checks.txt))
 
 ### FIX-613: The final film wedge check compares one facet with itself on a disjoin
 
@@ -8728,8 +8782,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/popfilm.c:155-177,216-232,247-275,369-393,445-452,592-604, src/inline.h:74-88, src/skeleton.h:523-528
 - Workaround: Check the two intended facets' constraints before enabling `pop_disjoin`.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: The last check before a pop compares the key facet with the previous facet around the edge, the two that are paired, through the facet constraint table. A mismatched pair of a disjoin is refused and the mesh is unchanged; four facets with the same constraint still part.
+- Status: Verified | (84eb14bd, [checks](validation/open-issues/popping/checks.txt))
 
 ### FIX-614: A propagating film pop can detach a wedge from a fixed vertex
 
@@ -8744,8 +8799,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/popfilm.c:122-145,216-237,409-422,445-495,525-537,555-576,592-621,673-694, src/skeleton.c:506-519, src/evaltree.c:1164-1175
 - Workaround: Exclude edges touching fixed vertices from targeted film pops.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: `try_prop()` stops at a vertex that is fixed or pinned by its constraints, and the free end still splits; with both ends held the edge is refined and parts in the middle. The guard was already commented out in the 2.30c import, with no reason given. Restored as it stood it would refuse every split on a fixed wire, and since refining a fixed edge gives fixed vertices the retry would not end. So a fixed edge is an exception: the wedge comes off with free vertices, where the baseline made fixed copies off the wire, and the wire stays. A two-facet edge that cannot part is left alone; on the baseline that retry did not end.
+- Status: Verified | (682881bb, [checks](validation/open-issues/popping/checks.txt))
 
 ### FIX-615: Enabling `autopop` on a soap film credits edge pops to the vertex counter
 
@@ -8760,8 +8816,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/evalmore.c:3037-3052,5547-5551, src/lexinit.c:1811-1819, src/popfilm.c:63-79, src/command.c:581-599, src/evaltree.c:1164-1187, doc/syntax.htm:1036-1044,1524-1530
 - Workaround: Use `O` to collect explicit film edge counts before enabling automatic popping.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: Each pass now counts what it pops in the counter of its element, in one function: `o`, `O`, `pop`, `autopop on`, the start of a datafile with `autopop` and the iterations. `autopop` on a film prints "Number of edges popped". After iterations with autopop the counters hold the sum of the command, and its end prints that sum, as the manual says; the baseline counted neither there.
+- Status: Verified | (f0af59ff, [checks](validation/open-issues/popping/checks.txt))
 
 ### FIX-616: Lowercase `o` prints an edge count that never reaches `edge_pop_count`
 
@@ -8776,8 +8833,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/popfilm.c:38-51,63-79, src/command.c:602-617, src/evalmore.c:5547-5551, doc/syntax.htm:1036-1044,1300-1302,1524-1530
 - Workaround: Record the printed edge subtotal or use `O` separately for the edge pass.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: The film `o` adds each pass to its own counter and prints the counter, also after a `pop` or `O` in the same command. An `o` that pops only edges now recalculates; the baseline showed the energy from before the pop (2 against 2.00115 for four films).
+- Status: Verified | (f0af59ff, [checks](validation/open-issues/popping/checks.txt))
 
 ### FIX-617: An ended film split still looks up an edge from the null facetedge
 
@@ -8792,8 +8850,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/popfilm.c:409-428,461-472,488-495,525-537,555-576, src/inline.h:41-54, src/storage.c:45, src/storage.h:149-155,224
 - Workaround: Ignore any final propagation target printed after a terminal split. Disabling verbose output avoids only the diagnostic lookup.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: `try_prop()` tests the key before it reads an edge from it, and both verbose messages name an edge only when there is a next one. The backward message named the starting edge; it names the next edge now. On the baseline a pop with free ends printed "Propagating pop to edge 1" twice.
+- Status: Verified | (1820924c, [checks](validation/open-issues/popping/checks.txt))
 
 ### FIX-618: A film split can put a facet constraint into the shared empty constraint list
 
@@ -8808,8 +8867,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/popfilm.c:155-177,290-310,381-393,621-651,653-671, src/storage.c:1113-1122, src/skeleton.h:518-528, src/skeleton.c:1568,1972-1997
 - Workaround: Avoid film edge pops with facet-only constraints until the map transfer is corrected.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: Confirmed on the baseline in a debugger: after the pop `nullcon` holds {1, 4}; now it stays {0, 0}. `release_edge()` makes room for the list before it copies the facet constraints, also when the facets have more constraints than edges have room for. The other writers of constraint lists (`set_*_constraint_map()`, `drop_*_constraint()`, the hit status functions, `restore_surface()` in solve.c) allocate first or return when there is no storage, and `clear_v_conmap()` writes only zeros.
+- Status: Verified | (1820924c, [checks](validation/open-issues/popping/checks.txt))
 
 ### FIX-619: Pulling a film edge off a wall can leave the wall's energy method on the released edge
 
@@ -8824,8 +8884,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/popfilm.c:632-671,829-846, src/skeleton.c:578-591,1997-2009,2037-2096, src/quantity.c:1589-1608, src/trirevis.c:2956-2967
 - Workaround: Avoid popping edges carrying constraint energy in quantities mode. Inspect method assignments after any manual reconstruction.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: A released edge drops the constraints and the boundary together with their energy and content, then takes the constraints of its facets with theirs. The content integrals of all edges at the split follow the new facets. On the baseline the energy after the pop was 12.50 against 5.50 in a fresh load of the dump; on a boundary the energy also stayed without quantities (11 against 5).
+- Status: Verified | (f0af59ff, [checks](validation/open-issues/popping/checks.txt))
 
 ### FIX-620: A wall split measures vertex freedom using constraints on an unrelated edge
 
@@ -8840,8 +8901,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/popfilm.c:89-112,934-942,990-998, src/skeleton.h:446-447,520-525, src/storage.h:149-154
 - Workaround: Mark a fully pinned endpoint explicitly fixed for the `two_split()` freedom test. Other split paths require separate checks.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: `vertex_degfree()` reads the vertex constraint table. An end pinned by three constraints keeps both films and the other end parts.
+- Status: Verified | (abf68be6, [checks](validation/open-issues/popping/checks.txt))
 
 ### FIX-621: A two-facet Y pull-out builds its new triangle with a missing edge
 
@@ -8856,8 +8918,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/popfilm.c:403-412,488-495,525-537,571,600-604,632-638,714-740,783-804,1050-1063, src/skeleton.c:730-752, src/inline.h:171-178, src/storage.h:149-154
 - Workaround: Exclude two-facet wall edges with acute wedges from edge popping.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: The new edge on the wall is made whenever a septum is, and two films less than 90 degrees apart come off a wall, a wire or a line as a Y, along all such edges in the run. The baseline did not end or gave a broken mesh. Wider pairs part along the wall as before, and stay on a wire. The bodies of the septum come from the wedge facets, so they are also right beside a wall with three films; the baseline took a body from across the wall. The new vertices keep the wall constraint (FIX-708).
+- Status: Verified | (1820924c, [checks](validation/open-issues/popping/checks.txt))
 
 ### FIX-622: The wall split chain merge places the starting edge at the wrong end
 
@@ -8872,8 +8935,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/popfilm.c:927-936,983-993,1038-1073,1090-1126
 - Workaround: Avoid automatic splitting across a run of consecutive two-facet wall edges.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: The two lists are joined in order along the wall, all edges part before the vertices do, and the lists grow as needed (they held 10 edges). A closed contact line, which overran the list on the baseline, parts all round.
+- Status: Verified | (1820924c, [checks](validation/open-issues/popping/checks.txt))
 
 ### FIX-623: A single collapsed segment gives nonfinite string curvature at ordinary power two
 
@@ -8888,8 +8952,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/sqcurve2.c:1119-1135,1166-1197,1238-1253,1377-1388,1435-1456,1641-1659,1681-1705,1765-1770
 - Workaround: Remove zero-length segments before evaluating string curvature.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline for the three methods: energy and forces NaN
+- Resolution: A corner next to a side of length zero has no angle and counts as zero in the value, force and Hessian, as in `sqcurve3_string`. The manual says so.
+- Status: Verified | (89b52eff, [checks](validation/open-issues/strings/checks.txt))
 
 ### FIX-624: A wall split checks the wing at the opposite endpoint before duplicating a vertex
 
@@ -8904,8 +8969,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/popfilm.c:122-145,927-964,983-1018,1040-1063,1090-1126, src/inline.h:67-79,192-208
 - Workaround: Avoid splitting a two-facet wall edge when only one end can be separated.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: Both walks of `two_split()` turn around the vertex they test, so the outer edge at that end decides. An edge with two facets that cannot move also stops the split at its end. The order of longer chains is still wrong (FIX-622).
+- Status: Verified | (29b642b3, [checks](validation/open-issues/popping/checks.txt))
 
 ### FIX-625: Targeted vertex popping can delete a live interior Lagrange control point
 
@@ -8920,8 +8986,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/yexparse.c:1043-1053, src/evaltree.c:1177-1187,3012-3033, src/model.c:348-358, src/skeleton.c:475-493, src/skeleton.h:137-144,534-537, src/popfilm.c:1272-1284, src/storage.c:568-595,605-614, doc/elements.htm:617-624
 - Workaround: Exclude `mid_facet` vertices from pop selections. Prefer targeted pops on linear meshes.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: On the baseline a cubic film of two triangles went from 16 to 14 vertices and its dump did not load. `pop` refuses the simplex model (ERROR 2432), so only films were affected. `pop_given_vertex()` leaves a point alone that a facet lists. A vertex on nothing is still dissolved.
+- Status: Verified | (40eabcf8, [checks](validation/open-issues/lagrange/checks.txt))
 
 ### FIX-626: Popping vertices with only bare edges retains a full facet work list per vertex
 
@@ -8936,8 +9003,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/evaltree.c:1177-1187,3012-3033, src/popfilm.c:1272-1299,1351-1353, src/utility.c:4049-4063,4092-4105,4123-4133, src/tmain.c:841-850
 - Workaround: Restrict the selection to vertices incident to facets.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: The facet is looked up before the list is made. Popping 3000 vertices of bare edges beside 16384 facets took 155 MB on the baseline and 4 MB now, as much as without the pop.
+- Status: Verified | (f0af59ff, [checks](validation/open-issues/popping/checks.txt))
 
 ### FIX-627: Increasing simplex order can lose a level-set constraint shared by all contributing corners
 
@@ -8952,8 +9020,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/model.c:123-145,252-253,2294-2342,2393-2424, src/storage.c:499-520, src/skeleton.c:475-493,1588-1597,1805-1828
 - Workaround: Explicitly assign and project the intended common constraints on new control points after a change of order.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline
+- Resolution: On the baseline no new point had a constraint of its corners. Now a new point gets the constraints that all contributing corners have, and those of every facet and edge it is on. It is projected once, when all are known. The edge pass could not run at all (ERROR 1369, facets half converted), and a second change to a higher order overran the quantity work space; both are mended.
+- Status: Verified | (40eabcf8, [checks](validation/open-issues/lagrange/checks.txt))
 
 ### FIX-628: The first simplex facet visited can decide whether a shared control point is fixed
 
@@ -8968,8 +9037,9 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/model.c:2155-2201,2294-2342,2393-2424, src/skeleton.c:475-493, src/storage.c:499-507
 - Workaround: Inspect and explicitly fix control points on fixed simplex facets after changing order.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced on the baseline in both facet orders
+- Resolution: A shared point is fixed if one of its facets or edges is, or if all contributing corners are. The second rule is that of refining ("common attributes", doc/model.htm); the old code had it, but always assigned 0.
+- Status: Verified | (40eabcf8, [checks](validation/open-issues/lagrange/checks.txt))
 
 ### FIX-629: The method catalog and the g_symmetric check do not follow the engine speed work
 
@@ -8984,7 +9054,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: none.
 - Session: Claude Code, 2026-12-30 (Learn Task 70)
 - Triage: reproduced on both builds. The causes were not examined; the engine speed work of 2026-12-27 is likely.
-- Status: Reproduced
+- Status: Verified | (02d1b6cd, [checks](validation/open-issues/tools/checks.txt))
 
 ### FIX-630: sketch-tools: the curvature command is not available at QT_SCALE_FACTOR 2
 
@@ -8999,7 +9069,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: none.
 - Session: Claude Code, 2026-12-30 (Learn Task 70)
 - Triage: reproduced three times on the Learn build and once on the older one. Cause not examined; at this scale the ribbon may fold the group.
-- Status: Reproduced
+- Resolution: test fault: the ribbon is compact at this scale and the command is in the CONSTRAINTS menu, which now shows its guidance.
+- Status: Verified | (590875ed, [checks](validation/open-issues/panels/checks.txt))
 
 ### FIX-631: channel-physics: circle-20-add1 reaches its step limit before it converges
 
@@ -9015,7 +9086,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: none
 - Session: Claude Code, 2026-12-30 (Learn Task 70)
 - Triage: earlier full runs were cut off in this group, so it is not known when it began. The engine speed work of 2026-12-27 was not tested as a cause.
-- Status: Reproduced
+- Status: Verified | (c4f1a4e1, [checks](validation/open-issues/design/checks.txt))
 
 ### FIX-632: A linear edge interpolates vertex attributes from the opposite end
 
@@ -9030,8 +9101,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/method1.c:517-532, src/quantity.c:3200-3205,3314-3320,3720-3732, src/evaltree.c:2593-2597, src/storage.c:1681-1701, src/inline.h:192-208, src/model.c:993-1006,1853-1869,1937-1946,2040-2069
 - Workaround: For this coordinate-defined tracer use `x^2` directly.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced
+- Status: Verified | (693ba8b3, [checks](validation/open-issues/integrals/checks.txt))
 
 ### FIX-633: Negative edge orientation reverses the length gradient in `edge_general_integral`
 
@@ -9046,8 +9117,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/quants.htm:532-550, src/lexinit.c:2703-2711, src/model.c:1002-1006, src/stringl.c:557-573,589-605,624-648,689-706,725-749
 - Workaround: Use `edge_length` for ordinary arclength.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced
+- Status: Verified | (693ba8b3, [checks](validation/open-issues/integrals/checks.txt))
 
 ### FIX-634: The `facet_general_hi_d_integral` Hessian callback returns a gradient for only the first control point
 
@@ -9062,8 +9133,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/quantity.c:118-120,2550-2552,2623-2646,3791-3795, src/model.c:1055-1064, src/method3.c:1874-1894,1922-1942,1949-1953,1985-1989
 - Workaround: For this projection use `facet_2form_integral` with first component 1 and all others zero.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced. The right hand side of vertices 2 and 3 was zero. The gradient loop now ends before the Hessian is made.
+- Status: Verified | (45f5b577, [checks](validation/open-issues/integrals/checks.txt))
 
 ### FIX-635: The `facet_general_hi_d_integral` Hessian keeps the positive sign on a negatively oriented facet
 
@@ -9078,8 +9149,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/lexinit.c:3305-3312, src/model.c:1061-1064, src/method3.c:1832-1848,1914-1930,1945-1947,1956-1985
 - Workaround: Use `facet_2form_integral` for integrands linear in the oriented components.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced. All derivatives of a component now have the orientation sign.
+- Status: Verified | (45f5b577, [checks](validation/open-issues/integrals/checks.txt))
 
 ### FIX-636: A 4D facet integral uses a component of the oriented area as a quadrature point index
 
@@ -9094,8 +9165,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/method3.c:1837-1845,1874-1881,1922-1929, src/evaltree.c:2600-2603, src/eval_all.c:1341-1345, src/eval_sec.c:1406-1410, src/storage.c:1713-1750, src/model.c:1997-2004,2040-2069, src/variable.c:865-868
 - Workaround: On this triangle express the tracer as `1-x1-x2`.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced (1/3, now 1/6). The point number has one place after the arguments of every method, `POINT_NUMBER`.
+- Status: Verified | (45f5b577, [checks](validation/open-issues/integrals/checks.txt))
 
 ### FIX-637: `facet_general_integral` accepts a fourth coordinate but drops its force
 
@@ -9110,8 +9181,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/quants.htm:1196-1214, src/quantity.c:115-117, src/lexinit2.c:1032-1035, src/matrix.c:592-597, src/method3.c:1434-1442,1452-1474,1495-1519,1553-1575, src/quantity.c:2245-2250
 - Workaround: For this projected integral use `facet_2form_integral` with first component `x4` and all others zero.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced. A normal vector exists only in 3D, so other dimensions are refused with ERROR 5904.
+- Status: Verified | (693ba8b3, [checks](validation/open-issues/integrals/checks.txt))
 
 ### FIX-638: A 5D facet gradient exceeds the derivative array before the evaluator checks its size
 
@@ -9126,8 +9197,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: src/model.h:30-34,45-48, src/lexinit.c:705-724, src/lexinit2.c:1036-1039, src/method3.c:1807-1818,1874-1881,1922-1929, src/eval_all.c:180-206,1701-1714, src/eval_sec.c:66-77, src/evalfast.c:146,1076-1078
 - Workaround: For this linear projection use `facet_2form_integral` with ten components, only the first equal to 1.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced (ERROR 7009). All components are supported up to the largest space dimension, and the count is tested before the array is cleared.
+- Status: Verified | (45f5b577, [checks](validation/open-issues/integrals/checks.txt))
 
 ### FIX-639: The volume example for `facet_vector_integral` names a nonexistent method
 
@@ -9142,8 +9213,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/quants.htm:1122-1142, doc/evhelp.txt:4537-4550, src/lexinit2.c:1292-1302, src/quantity.c:104-108,587-596, src/method2.c:889-900
 - Workaround: Use `quantity fvint energy method facet_vector_integral global` with the listed components for the whole closed surface.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced
+- Status: Verified | (693ba8b3, [checks](validation/open-issues/integrals/checks.txt))
 
 ### FIX-640: `facet_2form_sq_integral` squares the facet integral after cancellation, contrary to the manual
 
@@ -9158,8 +9229,8 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Evidence: doc/quants.htm:1168-1178, doc/evhelp.txt:4348-4354, src/method3.c:451-468,487-504,517-522, src/variable.c:865-868
 - Workaround: For the pointwise square on this planar example use `facet_scalar_integral` with `scalar_integrand: (x1-x2)^2`.
 - Session: Codex static review, 2026-12-30
-- Triage: unconfirmed
-- Status: Reported
+- Triage: reproduced. The code is kept: its comment says facetwise square, and value and gradient agree. The manual was corrected.
+- Status: Verified | (693ba8b3, [checks](validation/open-issues/integrals/checks.txt))
 
 ### FIX-641: evolve.constraintClip: a surface clipped by a constraint with the same formula breaks into slivers
 
@@ -9220,3 +9291,806 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: Turn Autosave off and run `dump` by hand.
 - Session: Autosave speed, 2026-12-30
 - Status: fixed (D-302, validation/autosave-speed/checks.txt)
+
+### FIX-700: path_open reads one byte before its name buffer
+
+- Date: 2026-12-31
+- Build: 154fba0d
+- Kind: broken
+- Class: risk
+- Origin: existing
+- Tried: any datafile name without a folder, in an AddressSanitizer build
+- Observed: `while ( (*user != PATHCHAR) && ... && (user >= name) )` reads `*user` before it compares `user` with `name`; the same for `found` and `path`.
+- Expected: the bounds are tested first.
+- Evidence: src/utility.c, path_open(), the loop under SETDATAFILENAME
+- Workaround: none needed so far
+- Session: Claude Code, 2026-12-31 (open issues relay, task 4)
+- Triage: reproduced with AddressSanitizer; no wrong result seen
+- Status: Verified | (40f2e26e, [checks](validation/open-issues/residuals/checks.txt))
+
+### FIX-701: the residual of solve leaves out the metric of area_normalization
+
+- Date: 2026-12-31
+- Build: 154fba0d
+- Kind: broken
+- Class: risk
+- Origin: existing
+- Tried: reading sp_hessian_mult() beside the factoring
+- Observed: with `area_normalization` and a shift the factored matrix is H - lambda*Met (src/mindeg.c), but sp_hessian_mult() subtracts lambda times the identity, so solve compares residuals of another matrix.
+- Expected: the product uses Met, as with linear_metric.
+- Evidence: src/hessian.c, sp_hessian_mult()
+- Workaround: none needed so far
+- Session: Claude Code, 2026-12-31 (open issues relay, task 4)
+- Triage: read from the code, not run
+- Status: Verified | (40f2e26e, [checks](validation/open-issues/residuals/checks.txt))
+
+### FIX-702: the first read of an attribute function gives the old value
+
+- Date: 2026-12-31
+- Build: 154fba0d
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: `define edge attribute bbb real function { self.bbb := self.x+self.y }` in the read section of cube.fe, then `print edge[1].bbb`
+- Observed: it prints 0; after a loop that reads `ee.bbb` it prints 1. The same in build-baseline.
+- Expected: 1 at the first read; the manual says that the function runs whenever the value is read.
+- Evidence: doc/datafile.htm; src/evaltree.c
+- Workaround: none needed so far
+- Session: Claude Code, 2026-12-31 (open issues relay, task 4)
+- Triage: reproduced on the baseline
+- Status: Verified | (9a788513, [checks](validation/open-issues/functions/checks.txt))
+
+### FIX-703: a method instance name of 40 characters or more is cut, and the dump writes stray bytes
+
+- Date: 2026-12-31
+- Build: 0eb75075
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: `method_instance <40 to 127 times m> method edge_length modulus 2` with `quantity len info_only global_method <the same name>`, and the instance alone with a dump
+- Observed: from 40 characters the quantity stops with error 1559, No method exists. With the instance alone the model loads and the dump writes the first 40 characters followed by stray bytes. 39 characters work. The same in build-baseline.
+- Expected: names up to the 127 characters that `MNAMESIZE` allows work and are dumped whole; a longer one gives error 2856.
+- Evidence: src/lexinit2.c, read_method_instance(): `char mname[40]` with a strncpy() that leaves no end; src/quantity.h, `MNAMESIZE`; [checks](validation/open-issues/dump/checks.txt)
+- Workaround: names of at most 39 characters
+- Session: Claude Code, 2026-12-31 (open issues relay, task 5)
+- Triage: reproduced on the baseline
+- Status: Verified | (40f2e26e, [checks](validation/open-issues/dump/checks.txt))
+
+### FIX-704: edge_k_vector_integral in the linear film model reads quadrature points of a facet
+
+- Date: 2026-12-31
+- Build: 0eb75075
+- Kind: crash
+- Class: application
+- Origin: existing
+- Tried: `edge_k_vector_integral` with `k_vector_order 1` and six integrand components on a linear film of four facets in three dimensions, then a dump and a reload
+- Observed: the model loads and gives a value; its dump ends with a segmentation fault in simplex_k_vector_integral(), the same declaration read again. The same dump fails in build-baseline. The dumped declaration is complete.
+- Expected: a value from the edge quadrature, since the manual lists the linear model.
+- Evidence: src/simplex.c, simplex_k_vector_integral() loops over `gauss2D_num` points for an edge too (read from the code as the cause, not traced in a debug build); doc/quants.htm, edge_k_vector_integral; [checks](validation/open-issues/dump/checks.txt)
+- Workaround: none known
+- Session: Claude Code, 2026-12-31 (open issues relay, task 5)
+- Triage: reproduced on the baseline
+- Status: Verified | (cf38c735, [checks](validation/open-issues/dump/checks.txt))
+
+### FIX-705: stress_integral crashes when its integrand uses a coordinate
+
+- Date: 2026-12-31
+- Build: 0eb75075
+- Kind: crash
+- Class: application
+- Origin: existing
+- Tried: `quantity qstr info_only global_method stress_integral scalar_integrand: x` on a linear film in three dimensions
+- Observed: segmentation fault while loading, in build-baseline too. A constant such as 11 works.
+- Expected: an error that the integrand must be a constant component number.
+- Evidence: src/method3.c, stress_integral() calls eval() with NULL for the coordinates; [checks](validation/open-issues/dump/checks.txt)
+- Workaround: use a constant selector
+- Session: Claude Code, 2026-12-31 (open issues relay, task 5)
+- Triage: reproduced on the baseline
+- Status: Verified | (c3c51f51, [checks](validation/open-issues/knots/checks.txt))
+
+### FIX-706: a dump drops the lagrange_multiplier of energy and info_only quantities
+
+- Date: 2026-12-31
+- Build: 0eb75075
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: `quantity en energy lagrange_multiplier 0.5 global_method edge_length` and an `info_only` quantity with 0.25; `print en.pressure` before and after a dump and reload
+- Observed: 0.5 and 0.25 before, 0 and 0 after. list_quantity() writes the multiplier for fixed and conserved quantities only. `g 3` gives the same energy in both sessions.
+- Expected: the declared value survives, or the reader refuses it for these types.
+- Evidence: src/lexinit2.c, read_named_quantity(); src/dump.c, list_quantity(); [checks](validation/open-issues/dump/checks.txt)
+- Workaround: none needed for the evolution of the surface
+- Session: Claude Code, 2026-12-31 (open issues relay, task 5)
+- Triage: reproduced on the new build
+- Status: Verified | (40f2e26e, [checks](validation/open-issues/dump/checks.txt))
+
+### FIX-707: a `FLOAT128` build crashes on a parameter file line without a value
+
+- Date: 2026-12-31
+- Build: 444c0989, built with -DFLOAT128 in WSL
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: `parameter pp parameter_file "p.par"` above fe/cube.fe, with `1 2.5` followed by a blank line, by a line `2`, or after a line `note`
+- Observed: exit 139 in all three; the file with only `1 2.5` loads. The branch passes the result of strtok() to atof() without a test. By inspection, the double branch ignores the count of sscanf(), so such a line stores the previous value again, and no branch refuses a negative element number.
+- Expected: lines without a number and a value are skipped or reported, and element numbers outside 0 to 999 are refused, in every precision.
+- Evidence: src/lexinit2.c, the PARAMETER_FILE_TOK branch
+- Workaround: keep one element number and one value on every line
+- Session: Claude Code, 2026-12-31 (open issues relay, task 6)
+- Triage: reproduced on a FLOAT128 build; the double branch by inspection only
+- Status: Verified | (9a788513, [checks](validation/open-issues/dump/checks.txt))
+
+### FIX-708: A vertex pulled off a wall by an edge pop keeps the wall constraint
+
+- Date: 2026-12-31
+- Build: 682881bb, and the baseline
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: three films within 100 degrees meet on an edge on the constraint z = 0, the outer vertices fixed above it; `pop edges[1]`, then `g 3`
+- Observed: the released edge has no constraint, but its two new vertices are still on constraint 1, so the edge cannot leave the wall. The first displacement is also cut back to the plane.
+- Expected: the released edge and its vertices move off the wall and the new film joins them to it. Constraints that the outer edges share, such as a side wall, stay on the new vertices.
+- Evidence: src/popfilm.c, versplit() (dup_vertex() copies the constraints; only the edges are changed); [checks](validation/open-issues/popping/checks.txt)
+- Workaround: `unset` the constraint on the new vertices after the pop
+- Session: Claude Code, 2026-12-31 (open issues relay, task 7)
+- Triage: reproduced on both builds. Since FIX-621 two films less than 90 degrees apart come off as a Y and show it too: after `g 5` the new edge and film lie in the wall plane.
+- Status: Verified | (5d844338, [checks](validation/open-issues/popping/checks.txt))
+
+### FIX-709: Edge popping treats a boundary as a wall only when it is marked `NONWALL`
+
+- Date: 2026-12-31
+- Build: 682881bb, and the baseline
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: the three films of FIX-708 on a two-parameter boundary, z = 0, declared with and without `NONWALL`; `pop edges[1]`
+- Observed: without `NONWALL` nothing is popped; with it the edge pops as on a wall. The three freedom functions use the parameter count only when `NONWALL` is set, the reverse of their constraint branch.
+- Expected: the same rule as for constraints: an ordinary boundary is a wall and a `NONWALL` one is ignored. The manual describes `NONWALL` for constraints only.
+- Evidence: src/popfilm.c, vertex_degfree(), edge_degfree(), facet_degfree(); [checks](validation/open-issues/popping/checks.txt)
+- Workaround: declare the wall as a level-set constraint
+- Session: Claude Code, 2026-12-31 (open issues relay, task 7)
+- Triage: reproduced on both builds
+- Status: Verified | (5d844338, [checks](validation/open-issues/popping/checks.txt))
+
+### FIX-710: autopop deletes facets that an earlier deletion of the same pass already freed
+
+- Date: 2026-12-31
+- Build: f0af59ff, and the baseline
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: `fe/octa.fe`; `autopop on`, `r`, `m 0.02`, `g 6`, `C`, `g 1`, `C`
+- Observed: the seventh iteration prints WARNING 1311 "Trying to free invalid element" for facetedges 718 and 719 and facet 197, then ERROR 1299. After it `C` reports a facet whose edges do not link up and 399 facetedges out of 398 used. With EVOLVER_MESHCACHE=check the process does not end. The line "Autopopped n edges" also counts facets and elements that were not deleted.
+- Expected: elements that are gone are left out, the mesh stays consistent, and the line gives the edges and facets that were deleted.
+- Evidence: src/verpopst.c, autopop_pop(): the list is checked with ALLOCATED for edges but not for facets; [checks](validation/open-issues/popping/checks.txt)
+- Workaround: delete short edges and small facets by hand, with autopop off
+- Session: Claude Code, 2026-12-31 (open issues relay, task 10)
+- Triage: reproduced on both builds; the missing check is the likely cause, not yet proven
+- Status: Verified | (2b1fb1ff, [checks](validation/open-issues/popping/checks.txt))
+
+### FIX-711: `dissolve vertices` deletes every vertex of a simplex model
+
+- Date: 2026-12-31
+- Build: 40eabcf8, and the baseline
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: a linear simplex model of two triangles and one free vertex; `dissolve vertices`, also after `r`
+- Observed: "Vertices dissolved: 5" (10 after `r`). No vertex is left, and the facets still list them.
+- Expected: only the free vertex is dissolved.
+- Evidence: src/modify.c, dissolve_vertex(): it reads the vertex-facet link, which make_vfacet_lists() fills only when get_vertex_first_facet() is called; [checks](validation/open-issues/lagrange/checks.txt)
+- Workaround: do not use `dissolve vertices` in the simplex model
+- Session: Claude Code, 2026-12-31 (open issues relay, task 11)
+- Triage: reproduced on both builds; the unfilled link is the likely cause, not yet proven
+- Status: Verified | (0ad486a5, [checks](validation/open-issues/lagrange/checks.txt))
+
+### FIX-712: A change of order after loading a simplex Lagrange dump leaves the old control points
+
+- Date: 2026-12-31
+- Build: 40eabcf8, and the baseline
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: two triangles, `lagrange 2`, `dump`; load the dump, `lagrange 3` or `lagrange 1`
+- Observed: 22 vertices after `lagrange 3` where the session without a reload has 17, and 10 after `lagrange 1` where it has 5. The five old midpoints stay as vertices on nothing. On the baseline `lagrange 3` crashed here.
+- Expected: the same vertices as without the reload.
+- Evidence: src/lexinit.c:3274: Q_MIDFACET is set in the soap film model only, so `mid_facet` is 0 after the load; src/model.c, end of simplex_lagrange_to_lagrange(); [checks](validation/open-issues/lagrange/checks.txt)
+- Workaround: change the order before the dump, or delete the old points by hand
+- Session: Claude Code, 2026-12-31 (open issues relay, task 11)
+- Triage: reproduced on both builds
+- Status: Verified | (0ad486a5, [checks](validation/open-issues/lagrange/checks.txt))
+
+### FIX-713: A Lagrange dump of a string in the plane crashes on load
+
+- Date: 2026-12-31
+- Build: 40eabcf8, and the baseline
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: three edges in `space_dimension 2`, `lagrange 2`, `dump`; load the dump
+- Observed: the CLI ends with a segmentation fault. AddressSanitizer: heap-buffer-overflow in matcopy(), called by resize() from recalc() in linear_to_lagrange(), while initialize() reads `lagrange_order`.
+- Expected: the dump loads with the same length.
+- Evidence: src/lexinit.c:990, src/model.c (linear_to_lagrange), src/grapher.c:797, src/matrix.c:55; [checks](validation/open-issues/lagrange/checks.txt)
+- Workaround: dump the linear model and change the order after the load
+- Session: Claude Code, 2026-12-31 (open issues relay, task 11)
+- Triage: reproduced on both builds
+- Status: Verified | (0ad486a5, [checks](validation/open-issues/lagrange/checks.txt))
+
+### FIX-714: `C` reports interior Lagrange control points of a film as vertices without edges
+
+- Date: 2026-12-31
+- Build: 40eabcf8, and the baseline
+- Kind: broken
+- Class: stale-expectation
+- Origin: existing
+- Tried: two triangles as a soap film, `lagrange 3`, `C`
+- Observed: "Vertex 5 has no edges." and the same for vertex 6, the interior points of the two facets.
+- Expected: control points that a facet lists are not reported.
+- Evidence: src/check.c:425; [checks](validation/open-issues/lagrange/checks.txt)
+- Workaround: ignore the lines for vertices with `mid_facet`
+- Session: Claude Code, 2026-12-31 (open issues relay, task 11)
+- Triage: reproduced on both builds
+- Status: Verified | (0ad486a5, [checks](validation/open-issues/lagrange/checks.txt))
+
+### FIX-715: An energy quantity loses its force when a function quantity uses the same method instance
+
+- Date: 2026-12-31
+- Build: 44fcd673, and the baseline
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: one global `edge_length` instance `part` on an edge of length 2 without tension, `quantity plain energy method part` and `quantity func energy function part.value^2`, then `m 0; g` and `__force`
+- Observed: the energy is 6, the force 4: only the function counts.
+- Expected: 1 + 2*2 = 5.
+- Evidence: src/quantity.c, `calc_quant_grads()` adds forces only for an instance without `Q_COMPOUND`; `quant_hess_element()` has a similar test (read, not run); [checks](validation/open-issues/residuals/checks.txt)
+- Workaround: declare a second instance of the same method for the plain quantity.
+- Session: Claude Code, 2026-12-31 (open issues relay, task 13)
+- Triage: reproduced on both builds
+- Status: Verified | (40f2e26e, [checks](validation/open-issues/residuals/checks.txt))
+
+### FIX-716: `knot_thickness_p2` has a wrong force and another value in the force pass
+
+- Date: 2026-12-31
+- Build: 19c4f542, and the baseline
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: `quantity qq energy method knot_thickness_p2 global` with `knot_power` 2 on a closed loop of six bare edges; `__force` against central differences, and the value after a force pass alone
+- Observed: the force on vertex 4 in x is -15.319, differences give -1.241. The force pass returns 175.108, the value pass 81.517.
+- Expected: the force matches differences and both passes give 81.517.
+- Evidence: src/knot1.c, `knot_thickness_p2_gradient()` multiplies `thick` by the star length of the vertex twice; the cause of the wrong force was not looked for; [checks](validation/open-issues/torus-pairs/checks.txt)
+- Workaround: use `knot_thickness_p`, or declare the quantity info_only.
+- Session: Claude Code, 2026-12-31 (open issues relay, task 15)
+- Triage: reproduced on both builds
+- Status: Verified | (c3c51f51, [checks](validation/open-issues/knots/checks.txt))
+
+### FIX-717: `local_hooke_energy` crashes on a loop of bare edges in the soapfilm model
+
+- Date: 2026-12-31
+- Build: 19c4f542, and the baseline
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: `quantity qq energy method local_hooke_energy global` on a closed loop of six `bare` edges in the default model
+- Observed: Evolver ends with 0xC0000005 before the first prompt. A closed loop in the string model works, with and without a face.
+- Expected: the energy of the loop, or an error message.
+- Evidence: src/knot2.c, `local_hooke()` starts from `get_vertex_fe()`; a bare edge probably has no facetedge (read, not proven); [checks](validation/open-issues/torus-pairs/checks.txt)
+- Workaround: use the string model.
+- Session: Claude Code, 2026-12-31 (open issues relay, task 15)
+- Triage: reproduced on both builds
+- Status: Verified | (c3c51f51, [checks](validation/open-issues/knots/checks.txt))
+
+### FIX-718: The second derivative of `asinh` is zero for arguments above about 1e108
+
+- Date: 2026-12-31
+- Build: 1d81241e, and the baseline
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Hessian of `asinh(1e200*(x+2*y))` at x = 1, y = 0, with scripts/power-probe.c, in eval_second() and in a compiled formula of order 2
+- Observed: All four entries are 0. With a factor of 1e100 they are right.
+- Expected: -1, -2, -2, -4
+- Evidence: src/eval_sec.c (ASINH_NODE) and src/evalfast.c (EF_ASINH_DX) cube the slope before the derivatives of the argument are multiplied in, so it underflows; [checks](validation/open-issues/functions/checks.txt)
+- Workaround: for a large positive argument z, write `log(z) + log(2)`; that is `asinh(z)` to all digits.
+- Session: Claude Code, 2026-12-31 (open issues relay, task 16)
+- Triage: reproduced on both builds; the case ACOSH_NODE and EF_ACOSH_DX show the fix
+- Status: Verified | (9a788513, [checks](validation/open-issues/functions/checks.txt))
+
+### FIX-719: `printf` shows (NaN) for finite numbers above 1e300
+
+- Date: 2026-12-31
+- Build: 1d81241e, and the baseline
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: `printf "%g\n",1.2e308` and `print 1.2e308`
+- Observed: `printf` writes (NaN), `print` writes 1.2e+308.
+- Expected: the number
+- Evidence: src/evalmore.c, the format letters f, g and e use is_finite(), which in src/include.h means below 1e300; [checks](validation/open-issues/functions/checks.txt)
+- Workaround: use `print`, or divide by a power of ten.
+- Session: Claude Code, 2026-12-31 (open issues relay, task 16)
+- Triage: reproduced on both builds
+- Status: Verified | (9a788513, [checks](validation/open-issues/functions/checks.txt))
+
+### FIX-720: Route `ide-port-integrands` expects the old digits of the unbounded probe `ep.fe`
+
+- Date: 2026-12-31
+- Build: 44fcd673 to 1d81241e
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: Route `ide-port-integrands`, and its probe ep.fe with `g 5` on the CLIs of e8a97b50, 44fcd673, 19c4f542 and 1d81241e
+- Observed: 25 of 26 checks pass. The energy after `g 5` is -6.7778363462978426; the route expects -30.062635287893166. e8a97b50 and the baseline still give the expected value.
+- Expected: the route agrees with the engine, after a check that the new path of the step search is right. The energy has no lower bound, so its value shows only the path.
+- Evidence: 44fcd673 (one residual scale) changed the first step from scale 0.730622 to 0.789648; gui/verify_ideport_integrands.cpp:305; [checks](validation/open-issues/functions/checks.txt)
+- Workaround: none needed; the engine is not affected.
+- Session: Claude Code, 2026-12-31 (open issues relay, task 16)
+- Triage: reproduced
+- Status: Verified | (aa752e78, [checks](validation/open-issues/functions/checks.txt))
+
+### FIX-721: Constraint integrands and metrics read a vertex attribute at one point of the edge or facet only
+
+- Date: 2026-12-31
+- Build: baseline and 693ba8b3
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Triangle (0,0,0) (1,0,0) (0,1,0) with vertex attribute tracer 0 1 0, `integral_order_1d 3`, edge 1 on `constraint 1` with formula y and `energy: e1: tracer, e2: 0, e3: 0`. Then the same triangle with `conformal_metric 1 + tracer`.
+- Observed: The constraint energy is 0.788675 (0.211325 on the baseline), and 0.5 after convert_to_quantities. The metric energy is 0.5, and 0.666667 after conversion.
+- Expected: The same energy before and after conversion: 0.5 (the integral of tracer along the edge) and 0.666667.
+- Evidence: `interp_edge_attribute()` and `interp_facet_attribute()` need the number of the integration point in element 2*SDIM of the point. `gauss_formulas()` in src/quantity.c sets it, but `edge_formulas()`, `calc_constr_force_e()` and the quadratic versions in src/cnstrnt.c, and src/metric.c, do not. That element is then not set at all, so the number could also be out of range. [checks](validation/open-issues/integrals/checks.txt)
+- Workaround: convert_to_quantities.
+- Session: Claude Code, 2026-12-31 (open issues relay, task 18)
+- Triage: reproduced; cause read in the source
+- Status: Verified | (3a032317, [checks](validation/open-issues/integrals/checks.txt))
+
+### FIX-722: The Hessian of a fixed function quantity ignores its Lagrange multiplier and squares its modulus
+
+- Date: 2026-12-31
+- Build: 62776a71, and the baseline
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: One global `edge_length` instance `part` on an edge from (0,0,0) to (1,0,0), `quantity knot fixed=2 modulus 3 function part.value` with `lagrange_multiplier` 0 and 1, `function_quantity_sparse off`, and the matrix from `hessian_menu`. The same quantity with `method part`.
+- Observed: With the function, matrix entry (1y,1y) is 3 at both multipliers and the constraint gradient is -9. With the method it is 0 and -3, and the gradient is -3.
+- Expected: both declarations give the same matrix.
+- Evidence: src/quantity.c, `calc_quant_hess()`: the element loop for function quantities uses `q->modulus` without `-q->pressure`, for the gradient too, and `fill_constraint_grad()` multiplies by the modulus a second time; [checks](validation/open-issues/knots/checks.txt)
+- Workaround: use `g` in place of Newton steps, or `method` in place of `function`.
+- Session: Claude Code, 2026-12-31 (open issues relay, task 20)
+- Triage: reproduced on both builds
+- Status: Verified | (40f2e26e, [checks](validation/open-issues/knots/checks.txt))
+
+### FIX-723: `uniform_knot_energy` is 0 after `convert_to_quantities`
+
+- Date: 2026-12-31
+- Build: 62776a71, and the baseline
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Triangle with side 1, `quantity knot energy method uniform_knot_energy global`, then `convert_to_quantities; recalc` or the option -q, in the soap film and string models
+- Observed: the value goes from 24 to 0.
+- Expected: 24 in all cases.
+- Evidence: src/skeleton.c, `get_edge_length()` calls `calc_edge()`, which after the conversion calls `instance_attribute()` (src/quantity.c). That writes the edge into the `q_info` of the thread, which the vertex method is still using. Other methods that read lengths in this way (`knot_thickness_p`, `knot_thickness_p2`, `uniform_knot_energy_normalizer`) were not tested. A fix also ends the `convert` skip in `knot()` of scripts/method-check.py; [checks](validation/open-issues/knots/checks.txt)
+- Workaround: do not convert, and do not use commands that convert.
+- Session: Claude Code, 2026-12-31 (open issues relay, task 20)
+- Triage: reproduced on both builds
+- Status: Verified | (c3c51f51, [checks](validation/open-issues/knots/checks.txt))
+
+### FIX-724: The value of `knot_energy` on a part of the vertices depends on their numbers
+
+- Date: 2026-12-31
+- Build: 62776a71, and the baseline
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Two vertices at distance 1, power 2, with the quantity on one vertex only
+- Observed: on vertex 1 the energy is 2, on vertex 2 it is 0. The force has the size 4 in both cases.
+- Expected: the same energy for both, and a force that is its derivative.
+- Evidence: src/knot1.c, `knot_energy()` adds each pair at the vertex with the lower number, but `knot_energy_gradient()` at both. The same would hold for `element_modulus` (read, not run); [checks](validation/open-issues/knots/checks.txt)
+- Workaround: use the method with `global`, and `node_charge` for unequal charges.
+- Session: Claude Code, 2026-12-31 (open issues relay, task 20)
+- Triage: reproduced on both builds
+- Status: Verified | (c3c51f51, [checks](validation/open-issues/knots/checks.txt))
+
+### FIX-725: The force of `bi_surface` is wrong for an integrand that changes when its vector is reversed
+
+- Date: 2026-12-31
+- Build: 5e862d52, and the baseline
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: Tetrahedron with vertices (1,1,1), (1,-1,-1), (-1,1,-1), (-1,-1,1), `quantity qa energy method bi_surface global`, `scalar_integrand: x1`; the energy after `vertex[1].x[1] := 1.001`, and `__force`
+- Observed: the energy is 1728, though the sum over both orders of each pair is 0. It rises by 1.224 for a step of 0.001, a force of -1224 on vertex 1. The force on vertices 3 and 4 is -72, so the forces add up to -2592 for an energy that does not change in a translation.
+- Expected: an energy that does not depend on the numbers of the vertices, and forces that add up to 0. Even integrands (functions of squares) are right.
+- Evidence: src/knot1.c, `bi_surface_init()` evaluates the integrand once for each pair, from the vertex with the higher number to the one with the lower, and counts it twice; `bi_surface_gradient()` takes the vector from the other vertex to its own. The integrand also gets the vertex with the lower number in the first and the own vertex in the second, so vertex attributes in the integrand have the same fault (read, not run). The method is not in doc/quants.htm; [checks](validation/open-issues/knots/checks.txt)
+- Workaround: use an integrand with the same value for the reversed vector.
+- Session: Claude Code, 2026-12-31 (open issues relay, task 22)
+- Triage: reproduced on both builds
+- Status: Verified | (c3c51f51, [checks](validation/open-issues/knots/checks.txt))
+
+### FIX-726: Reversing facets changes the sign of a global `facet_volume` quantity
+
+- Date: 2026-12-31
+- Build: e968e3e6, and the baseline
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: `quantity vo info_only method facet_volume global` on three facets above the xy plane, then `reverse_orientation facets` and `recalc`
+- Observed: the value goes from 1.5 to -1.5. In `fe/mylarcube.fe`, whose energy is minus this quantity, reversing every second facet moves the total energy by 1.37.
+- Expected: the value stays the same. doc/commands.htm says that the orientations of quantity integrals change to compensate; `facet_vector_integral` does so by the NEGBOUNDARY sign.
+- Evidence: src/method3.c, `q_facet_volume()` and its gradient and Hessian do not read NEGBOUNDARY; [checks](validation/open-issues/elastic/checks.txt). Body volumes use the same method with their own orientation, so test them too when this is repaired.
+- Workaround: use `facet_vector_integral` with the integrand (0, 0, z), or do not reverse facets.
+- Session: Claude Code, 2026-12-31 (open issues relay, task 24)
+- Triage: reproduced on both builds
+- Status: Verified | (cd395af1, [checks](validation/open-issues/elastic/checks.txt))
+
+### FIX-727: The area of a very thin facet can be 0
+
+- Date: 2026-12-31
+- Build: e968e3e6, and the baseline
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: a linear facet with sides (1,0,0) and (0,2^-30,0), and one with sides (1,0,0) and (1,2^-30,0); `facet.area`, and the energy before and after `convert_to_quantities`
+- Observed: `facet.area` is 4.65661e-10 for one and 0 for the other, though both have the area 2^-31. The energies before and after the conversion differ by the whole area.
+- Expected: 2^-31 for both, as `stress_integral` gives now.
+- Evidence: the Gram determinant of the sides in src/filml.c (energy) and src/method2.c (`facet_area`) loses the short height when its square is below the rounding of the long side; [checks](validation/open-issues/elastic/checks.txt)
+- Workaround: none is needed unless facets are thinner than about 1e-8 of their length.
+- Session: Claude Code, 2026-12-31 (open issues relay, task 24)
+- Triage: reproduced on both builds
+- Status: Verified | (95b9ecbf, [checks](validation/open-issues/elastic/checks.txt))
+
+### FIX-728: The Klein area of a small facet is 0 or negative
+
+- Date: 2026-12-31
+- Build: 2802ffcc, and the baseline
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: `klein_metric` and one facet with a right angle at the origin and both legs s; `print total_energy`
+- Observed: s = 1e-3 gives 5.00044e-7 (four right digits), 1e-4 gives 0, 1e-5 gives -1.1e-16. Both builds print the same.
+- Expected: about s^2/2: 5e-7, 5e-9 and 5e-11.
+- Evidence: src/klein.c, `klein_area()` and `klein_area_method()` take pi minus three angles from the hyperbolic cosines of the sides, so the error is about 1e-16/s^2 per angle; the gradients use the same angles. A formula for tan(area/2) from the vertices has no such loss. [checks](validation/open-issues/metrics/checks.txt)
+- Workaround: keep the sides of facets above about 1e-2.
+- Session: Claude Code, 2026-12-31 (open issues relay, task 25)
+- Triage: reproduced on both builds
+- Status: Verified | (f228a11a, [checks](validation/open-issues/metrics/checks.txt))
+
+### FIX-729: `convert_to_quantities` drops the energy of film edges with a tension
+
+- Date: 2026-12-31
+- Build: fac47918, and the baseline
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: A unit right triangle in the soapfilm model with `tension 2` on an edge of length 1; `print total_energy` before and after `convert_to_quantities`.
+- Observed: 2.5 before and 0.5 after, on both builds. `default_length` is then an info quantity.
+- Expected: 2.5 both times.
+- Evidence: src/lexinit2.c, `convert_to_quantities()` makes `default_length` an energy only for strings. [checks](validation/open-issues/wulff/checks.txt)
+- Workaround: Do not convert such a surface.
+- Session: Claude Code, 2026-12-31 (open issues relay, task 27)
+- Triage: reproduced on both builds
+- Status: Verified | (40f2e26e, [checks](validation/open-issues/wulff/checks.txt))
+
+### FIX-730: A dump names the wrong Wulff file if the name has 60 characters or more
+
+- Date: 2026-12-31
+- Build: 1d76016d, and the baseline
+- Kind: broken
+- Class: data-integrity
+- Origin: existing
+- Tried: `WULFF` with a file name of 74 characters, then `dump "long.dmp"` and `load "long.dmp"`.
+- Observed: The dump has only the first 60 characters of the name, and loading it gives ERROR 1386 on both builds. The stored name has no end mark, so the dump can also print bytes that follow it.
+- Expected: The dump has the whole name and loads.
+- Evidence: src/web.h (`wulff_name[60]`), the `strncpy` in `wulff_initialize()` (src/wulff.c), src/dump.c:719. [checks](validation/open-issues/wulff/checks.txt)
+- Workaround: Use a shorter name or path.
+- Session: Claude Code, 2026-12-31 (open issues relay, task 28)
+- Triage: reproduced on both builds
+- Status: Verified | (2804218c, [checks](validation/open-issues/wulff/checks.txt))
+
+### FIX-731: The question for the Wulff name can read from the datafile instead of the user
+
+- Date: 2026-12-31
+- Build: 1d76016d, and the baseline
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: A datafile without `WULFF` and with `quantity wq info_only method wulff_energy global`, one facet, file name `ok.wlf` as input. Once the last line is `1 1 2 3`, once `1 1 2 3 tension 1.0`.
+- Observed: With the first last line no question is shown: ERROR 2857 (missing Wulff file name) and the load stops. With the second the question is shown and the value is right. Both builds.
+- Expected: The question goes to the user for every datafile, as doc/quants.htm says.
+- Evidence: src/userio.c, `prompt_part()` reads from `commandfd` while the datafile is open; `wulff_method_init()` (src/wulff.c) does not check the end-of-file result. [checks](validation/open-issues/wulff/checks.txt)
+- Workaround: Put `WULFF "name"` in the top section.
+- Session: Claude Code, 2026-12-31 (open issues relay, task 28)
+- Triage: reproduced on both builds
+- Status: Verified | (2804218c, [checks](validation/open-issues/wulff/checks.txt))
+
+### FIX-732: A torus symmetry group before `space_dimension` crashes the engine
+
+- Date: 2026-12-31
+- Build: 0ded9c4d, and older builds
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: A string datafile with the lines `symmetry_group "torus"`, `space_dimension 4`, `string`, then four periods with four components, two vertices and one edge.
+- Observed: The process ends with an access violation (exit code 139) while loading, on both builds. With `space_dimension` first the same model works.
+- Expected: The order of the lines in the top section does not matter, or a clear error.
+- Evidence: `torus_period_init()` (src/lexinit2.c:27) allocates the period matrices with the dimension known at that line and returns early later; src/lexinit.c:707-715 changes the dimension after that. [checks](validation/open-issues/symmetry/checks.txt)
+- Workaround: Put `space_dimension` before `symmetry_group`.
+- Session: Claude Code, 2026-12-31 (open issues relay, task 29)
+- Triage: reproduced on both builds
+- Status: Verified | (2804218c, [checks](validation/open-issues/symmetry/checks.txt))
+
+### FIX-733: `crash-check.py` fails: `approx_curv` steps with one-sided constraints miss their energy estimate
+
+- Date: 2026-12-31
+- Build: 0ded9c4d, and older builds
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: `py -3 scripts/crash-check.py <evolver>` with the builds of 1d81241e, b8b244e3 and 0ded9c4d.
+- Observed: Group `approx`, model `one-sided`: the energy changes by 0.350366474695 of the estimate for a step of 1e-6, allowed is 1 within 0.002. All three builds give the same digits, so the cause is 1d81241e or earlier. The script was not among the checks of tasks 27 and 28.
+- Expected: The script passes: either the step or the estimate with one-sided constraints is wrong, or the test expects too much of vertices that reach the constraint.
+- Evidence: scripts/crash-check.py:262-275 (`rate`, `ceiling()`); src/kusner.c, `constraint_excess()` and the estimate in src/iterate.c. [checks](validation/open-issues/symmetry/checks.txt)
+- Workaround: None for the check. Use `approx_curv off` with one-sided constraints.
+- Session: Claude Code, 2026-12-31 (open issues relay, task 29)
+- Triage: reproduced on both builds
+- Status: Verified | (5b2a12ea, [checks](validation/open-issues/symmetry/checks.txt))
+
+### FIX-734: `sq_torsion` is wrong for an edge that crosses a wrap
+
+- Date: 2026-12-31
+- Build: 7668f165, and older builds (the code is the same)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: A chain of three marked edges in a torus with period 3, and the same curve with vertices 3 and 4, or only 3, moved by one period and `+` on the edges that then cross.
+- Observed: `qq.value` is 2.39334828309777 without wraps, and 0.1026894410831 for the same curve when its middle edge has a wrap.
+- Expected: The same value for all three files, and for groups with rotations.
+- Evidence: src/quantity.c, `q_edge_setup()`, second part of `NEED_MARKED_WINGS`: the neighbor at the head gets only the inverse wrap of its own edge, but the head itself was moved by the wrap of the middle edge. Compose both, `(*sym_compose)(wrap of the edge, inverse wrap of ee_id)`, for the coordinates and for `wraps[i]`. Then add the method to `KINDS` in scripts/symmetry-check.py. [checks](validation/open-issues/symmetry/checks.txt)
+- Workaround: Use `wrap_vertex` so that the edges with the method have no wrap.
+- Session: Claude Code, 2026-12-31 (open issues relay, task 30)
+- Triage: reproduced
+- Resolution: Fixed with FIX-600. The three files of the entry give 2.39334828309778. The case `chains` of `symmetry-check.py` tests both methods for an edge in every symmetry group.
+- Status: Verified | (4a94d837, [checks](validation/open-issues/strings/checks.txt))
+
+### FIX-735: `sq_mean_curv_cyl` depends on the edge direction at the axis and divides by a zero side
+
+- Date: 2026-12-31
+- Build: 89b52eff, and older builds (the code is the same)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: `sq_mean_curv_cyl` with `h_zero` 0.5 on the chain (0,0), (0.5,0.9), (1.5,0.9), (2,0), once with all edges reversed, and once with vertex 2 on vertex 3.
+- Observed: 7.06014781788 from left to right and 3.91855516429 from right to left. With the collapsed side the value is NaN.
+- Expected: One value for both directions, and a finite value or a clear error for a collapsed side.
+- Evidence: src/sqcurve2.c, `sq_mean_curv_cyl_all()`: at an endpoint on the axis the sign comes from `inverted(e_id)`, and at other vertices from the derivative of the area by the radius, which has no direction. The endpoint also reads `h0_value` when `h_zero` is a vertex attribute. The regular part divides by `s1` and `s2`. [checks](validation/open-issues/strings/checks.txt)
+- Workaround: List the curve from right to left (falling x), and remove sides of length zero.
+- Session: Claude Code, 2026-12-31 (open issues relay, task 31)
+- Triage: reproduced on both builds
+- Status: Verified | (8cf9731e, [checks](validation/open-issues/strings/checks.txt))
+
+### FIX-736: `sqcurve_string` takes other edges of a film vertex when a star method is there too
+
+- Date: 2026-12-31
+- Build: 89b52eff, and older builds (the code is the same)
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: A film vertex with four edges that has `sqcurve_string`, alone and together with `star_sq_mean_curvature`.
+- Observed: 0.00943837349524 alone, 2.21695688405 together. The method takes the first two edges it finds (doc/quants.htm), and the star has another order. `sqcurve_string_marked` is right in both cases.
+- Expected: The same pair in both cases, or an error for a vertex with more than two edges.
+- Evidence: src/quantity.c, `q_vertex_setup()`: the star replaces the list of neighbors. [checks](validation/open-issues/strings/checks.txt)
+- Workaround: Use `sqcurve_string_marked`.
+- Session: Claude Code, 2026-12-31 (open issues relay, task 31)
+- Triage: reproduced on both builds
+- Status: Verified | (8cf9731e, [checks](validation/open-issues/strings/checks.txt))
+
+### FIX-737: `hessian` with sparse function quantities converges more slowly than with dense ones
+
+- Date: 2026-12-31
+- Build: 3835a205
+- Kind: broken
+- Class: numerical
+- Origin: unknown
+- Tried: a string with a fixed quantity that has `function part.value^2`; `hessian_normal off; m 0; g`, then `hessian` repeatedly, with `function_quantity_sparse` on and off.
+- Observed: Both reach the same energy 3.07860732941220. Near the minimum, off goes from an error of 1.3e-7 to 9e-13 in one step (quadratic); on needs three steps (3.7e-8, 7e-11, 9e-13).
+- Expected: both settings give the same Newton steps. Not established whether earlier builds differ.
+- Evidence: src/bk.c, sp_CHinvC(), is a possible cause (the low rank correction of the sparse function); not verified.
+- Workaround: `function_quantity_sparse off`.
+- Session: Claude Code, 2026-12-31 (open issues relay, task 34)
+- Triage: reproduced
+- Status: Verified | (6eebc4b8, [checks](validation/open-issues/residuals/checks.txt))
+
+### FIX-738: Named methods and constraint projection do not see the values of a `parameter_file` variable
+
+- Date: 2026-12-31
+- Build: 9a788513, and the baseline
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: fe/cube.fe with `parameter pp parameter_file "p.par"` (line `1 2.5`), with `method vertex_scalar_integral` of integrand `pp`, and with a constraint `formula: z = pp` on vertex 1
+- Observed: the quantity is 0 and vertex 1 stays at z = 0. Constraint energy integrals and the classic facet energies do use the values.
+- Expected: the value of the element being evaluated.
+- Evidence: `SET_FILE_ELEMENT` is called only in src/cnstrnt.c (forces), filml.c, hessian3.c and stringl.c. By inspection, an element numbered 1000 or more also reads past the array of 1000 values.
+- Workaround: use a user-defined element attribute.
+- Session: Claude Code, 2026-12-31 (open issues relay, task 34)
+- Triage: reproduced on both builds
+- Status: Verified | (e865235a, [checks](validation/open-issues/integrals/checks.txt))
+
+### FIX-739: `uniform_knot_energy` on a part of the vertices depends on their numbers
+
+- Date: 2026-12-31
+- Build: c3c51f51, and by the code the baseline
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: A square of side 2 of four edges with tension 0, `quantity knot energy method uniform_knot_energy`, applied to one corner
+- Observed: the value is 20 on vertex 1 and 8 on vertex 3.
+- Expected: the same value for both, or an error.
+- Evidence: src/knot1.c, `uniform_knot_energy()` adds each pair at the vertex with the lower number. The force has a second limit: the charge is the length of the edges at a vertex, so a neighbor outside the quantity changes the energy and gets no force; [checks](validation/open-issues/knots/checks.txt)
+- Workaround: use the method with `global`.
+- Session: Claude Code, 2026-12-31 (open issues relay, task 34)
+- Triage: reproduced
+- Status: Blocked
+- Decision needed: choose between refusing a quantity that does not cover whole curves and defining a partial energy. I recommend refusing it with an error, since no force by the vertex can be right for a part of a curve.
+
+### FIX-740: a single-letter command that lacks its number crashes the engine inside braces
+
+- Date: 2027-01-01
+- Build: 89f2c1a5 (native dc6b1c49)
+- Kind: broken
+- Class: application
+- Origin: correction
+- Tried: `printf '{ m } 4\nq\nq\n' | evolver -p1 fe/cube.fe`
+- Observed: segmentation fault in `read_const()`, called from `letter_command()`, after "Enter scale factor (0.1): syntax error".
+- Expected: the syntax error, and the next prompt. The baseline (`build-baseline/evolver.exe`, ae5874ac) asks for the scale and continues.
+- Evidence: [checks](validation/open-issues/design/checks.txt) has the session; the backtrace is read_const, letter_command, eval_nodes, command, exec_commands.
+- Workaround: give the number, as in `m 1`.
+- Session: Claude Code, 2027-01-01 (open issues relay, task 36)
+- Triage: reproduced; a change of this branch, not yet bisected
+- Status: Verified | (ee4f7cfb, [checks](validation/open-issues/late/checks.txt))
+
+### FIX-741: a contact line that reaches a sharp corner during the solve has no vertex on it
+
+- Date: 2027-01-01
+- Build: b808ed45
+- Kind: broken
+- Class: numerical
+- Origin: existing
+- Tried: a Drop in a square Tube (side 2) at 65 degrees, 0.4 from a corner, generated with volume 0.04; then `volume_Liquid := 0.3; fluid_solve; solve`
+- Observed: the drop grows across the corner and does not settle; the pressure is 1.41 and then between -0.73 and 0.0009. A drop in the corner has 1.527.
+- Expected: the liquid settles in the corner.
+- Evidence: FIX-509 puts a vertex on each corner that the starting shape meets. A shape that starts beside a corner has none there; [checks](validation/open-issues/design/checks.txt)
+- Workaround: start the shape across the corner, or use a Plug.
+- Session: Claude Code, 2027-01-01 (open issues relay, task 36)
+- Triage: reproduced
+- Status: Blocked
+- Decision needed: choose how the design handles it. (1) Checks warns about a Drop, Blob or Bridge that starts beside a sharp corner and says to start it across the corner. (2) A new choice on the starting shape puts it in a given corner. (3) The generated solve stops when a contact edge crosses a corner. I recommend (1), and its text should replace "A contact line may pin at corner N", which is now wrong for a Plug.
+
+### FIX-742: the walk of the cad lesson gets no size from a STEP import
+
+- Date: 2027-01-01
+- Build: ef4213be; also 5bc7a9b2
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: route `learn-walk-design`, lesson cad, step 2 (part): import `drum.step`.
+- Observed: `cadImportSize` is still empty after 20 s and `cadImportOk` cannot be clicked; 203 of 205 checks pass. Route `cad-import` passes.
+- Expected: the size reads 23.9753 x 23.9877 x 36 mm and the import can be accepted.
+- Evidence: [checks](validation/open-issues/tutorials/checks.txt)
+- Workaround: none known
+- Session: Claude Code, 2027-01-01 (open issues relay, task 42; first seen in task 39)
+- Triage: reproduced in the route only; cause not known
+- Status: Verified | (ee4f7cfb, [checks](validation/open-issues/late/checks.txt))
+
+### FIX-743: the walks of hessian-step and hessian-opts end at a higher energy than the lessons ask for
+
+- Date: 2027-01-01
+- Build: ef4213be; also with the tutorial sources of 74a5958b
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: routes `learn-walk-first` (hessian-step, step settle) and `learn-walk-evolve` (hessian-opts, step pin), each lesson alone, three times.
+- Observed: hessian-step ends at 3.890917535 and has to be below 3.890915409. hessian-opts ends at 3.891013282 after three Hessian steps and has to be 3.891011074 within 1e-8.
+- Expected: both steps pass their check with the work that the walk does.
+- Evidence: [checks](validation/open-issues/tutorials/checks.txt)
+- Workaround: not tried; more Hessian steps may reach the value
+- Session: Claude Code, 2027-01-01 (open issues relay, task 42)
+- Triage: reproduced, cause not known. Typed into the command line program, `g 5; r; g 5; r; g 5` and five Hessian steps on mound.fe give the same digits as the baseline program, so compare the sessions of the lessons next.
+- Status: Verified | (ee4f7cfb, [checks](validation/open-issues/late/checks.txt))
+
+### FIX-744: most dialogs have no control help
+
+- Date: 2027-01-01
+- Build: a96eea94
+- Kind: unusable
+- Class: application
+- Origin: existing
+- Tried: compared the inputs of each file that makes a dialog with `gui/help/controls.json`.
+- Observed: the inputs of these dialogs have no entry: Appearance, Report broken, Import CAD and its section, face and body dialogs, Reimport, Connect agent, Automation, Command help, Working directory, Settings, Profiles, Startup options, the tutorial list and the template list.
+- Expected: each input has an entry whose `how` starts with the way to open the dialog.
+- Evidence: the list `formsWithoutHelp()` in `gui/tests/test_controlhelp_lint.cpp`; [checks](validation/open-issues/help/checks.txt)
+- Workaround: the labels and tooltips of the dialogs
+- Session: Claude Code, 2027-01-01 (open issues relay, task 44)
+- Triage: move each file from `formsWithoutHelp()` to `forms()` when its entries are written. Files with entries for controls outside their dialog stay in the list.
+- Status: Verified | (ee4f7cfb, [checks](validation/open-issues/late/checks.txt))
+
+### FIX-745: Section plane stays disabled after a switch from Design to Explore / Evolve
+
+- Date: 2027-01-01
+- Build: a96eea94
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: route control-help: select Design, select Evolve, then trigger `actionSectionPlane`.
+- Observed: nothing happens, although `sectionRefusal()` gives no reason. The control is enabled again with the next state of the engine.
+- Expected: Section plane can be used at once.
+- Evidence: [checks](validation/open-issues/help/checks.txt)
+- Workaround: send a command, or press Refresh state.
+- Session: Claude Code, 2027-01-01 (open issues relay, task 44)
+- Triage: read in the source: `Viewport::setCameraMode()` calls `cancelSection()`, which renews the control, before it changes the mode, and does not renew it after. A call of `notifySection()` at its end should do.
+- Status: Verified | (ee4f7cfb, [checks](validation/open-issues/late/checks.txt))
+
+### FIX-746: the engine can fail while a design is applied on a loaded PC
+
+- Date: 2027-01-01
+- Build: 02d1b6cd
+- Kind: flaky
+- Class: intermittent
+- Origin: unknown
+- Tried: ten runs of `learn-walk-problems` (lessons layers, channel, corner, spinning) at once, with 20 windows and 16 unit processes.
+- Observed: in one run the apply of layers never showed the document; the window then read "No engine" and "Failed", and every later lesson of that run waited for the engine. Nine runs passed.
+- Expected: the engine starts, however busy the PC is, and the walk stops when it has failed.
+- Evidence: [checks](validation/open-issues/late/checks.txt)
+- Workaround: run fewer windows.
+- Session: Claude Code, 2027-01-01 (open issues relay, task 46)
+- Triage: cause not proven. `Engine::launch()` gives the engine 5 s to connect (`gui/engine.cpp`, "Engine startup timed out"), which is the probable limit. Log the failure text in the walk to confirm it.
+- Status: Verified | (ee4f7cfb, [checks](validation/open-issues/late/checks.txt))
+
+### FIX-747: the model editor does not hold an attribute with a function
+
+- Date: 2027-01-01
+- Build: 76feb9d0
+- Kind: limitation
+- Class: application
+- Origin: existing
+- Tried: a datafile with `define vertex attribute fz real function {self.fz := 7;}`, imported into the model editor.
+- Observed: the engine loads it and prints `vertex[1].fz` = 7 (since FIX-473); the model editor reports `attribute_function` and does not accept the document.
+- Expected: the editor keeps the declaration and writes it back.
+- Evidence: gui/authoring/sourceimport.cpp (`attribute_function`), route `ide-port-attributes`, probe `f_function`; [summary](validation/open-issues/summary.md)
+- Workaround: edit the datafile text and run that.
+- Session: Claude Code, 2027-01-01 (open issues relay, task 48)
+- Triage: reproduced
+- Status: Reported
+
+### FIX-748: route `platform-toggles` failed twice after `debug off`, then passed
+
+- Date: 2027-01-01
+- Build: 76feb9d0
+- Kind: flaky
+- Class: intermittent
+- Origin: unknown
+- Tried: route `platform-toggles` in the full run of all routes, and alone a minute later; then 11 runs alone, 8 of them at once.
+- Observed: the two first runs fail 18 and 17 checks, all from `debug off: owner flag published in both` on: the platform settings of the window's engine and of the second engine differ. All 11 later runs pass 144 of 144.
+- Expected: 144 of 144 in every run.
+- Evidence: gui/verify_platformtoggles.cpp; [summary](validation/open-issues/summary.md)
+- Workaround: run the route again.
+- Session: Claude Code, 2027-01-01 (open issues relay, task 48)
+- Triage: cause not known. The checks with the YACC trace on stderr come just before; the route does not log which setting differs.
+- Status: Reported
+
+### FIX-749: route `early-fixes` fails 14 checks on the Browser check boxes and icons
+
+- Date: 2027-01-01
+- Build: the final build of the open issues relay and build-baseline (ae5874ac)
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: route `early-fixes`, alone, on a separate Windows desktop (`on-desktop.ps1`), new and baseline build.
+- Observed: 53 of 67 pass on both. In dark and light theme a checked and an unchecked Browser box do not differ from the panel as expected, and the Tank and Gas icons have contrast 1.0.
+- Expected: 67 of 67.
+- Evidence: gui/verify_earlyfixes.cpp; [summary](validation/open-issues/summary.md)
+- Workaround: none needed for use that was checked.
+- Session: Claude Code, 2027-01-01 (open issues relay, task 48)
+- Triage: not looked at; it may be a defect of the drawing or of the check
+- Status: Reported

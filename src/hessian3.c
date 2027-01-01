@@ -346,66 +346,52 @@ void  edge_constr_hessian(
   REAL ****second
 )
 {
-  REAL *tcoord,*hcoord;
-  struct constraint *constr;
-  int i,m;
-  REAL side[MAXCOORD];
-  REAL green[MAXCOORD];
-  REAL green_deriv_space[MAXCOORD][MAXCOORD];
-  REAL *green_deriv[MAXCOORD];
-  int j,sign;
-  conmap_t *conmap;
-  REAL midpt[MAXCOORD];
-  REAL grad[MAXCOORD];
+  REAL *x[2],side[MAXCOORD];
+  conmap_t *conmap = get_e_constraint_map(e_id);
+  int a,b,i,j,k,m,n,sign;
 
-  conmap = get_e_constraint_map(e_id);
   if ( !conmap[0] ) return;
-  if ( get_eattr(e_id) & NEGBOUNDARY ) sign = -1;
-  else sign = 1;
+  SET_FILE_ELEMENT(e_id);
+  sign = (get_eattr(e_id) & NEGBOUNDARY) ? -1 : 1;
   if ( inverted(e_id) ) sign = -sign;
 
-  tcoord = get_coord(get_edge_tailv(e_id));
-  hcoord = get_coord(get_edge_headv(e_id));
-  for ( j = 0 ; j < SDIM ; j++ )
-     { 
-        side[j] = hcoord[j] - tcoord[j];
-        green_deriv[j] = green_deriv_space[j];
-     }
+  x[0] = get_coord(get_edge_tailv(e_id));
+  x[1] = get_coord(get_edge_headv(e_id));
+  for ( i = 0 ; i < SDIM ; i++ ) side[i] = x[1][i] - x[0][i];
 
   for ( j = 1 ; j <= (int)conmap[0] ; j++ )
-   {
-     constr = get_constraint(conmap[j]);
-     if ( !(constr->attr & CON_ENERGY) 
-              || (constr->compcount != SDIM) ) continue;
-     for ( m = 0 ; m < gauss1D_num ; m++ )
-      {
-         for ( i = 0 ; i < SDIM ; i++ )
-            midpt[i] = gauss1Dpt[m]*hcoord[i] + (1 - gauss1Dpt[m])*tcoord[i];
-         for ( i = 0 ; i < SDIM ; i++ )
-            eval_all(constr->envect[i],midpt,SDIM,&green[i],green_deriv[i],e_id);
-         vec_mat_mul(side,green_deriv,grad,SDIM,SDIM);
-         for ( i = 0 ; i < SDIM ; i++ )
-            { int jj;
+  { struct constraint *constr = get_constraint(conmap[j]);
+    struct edge_block eb;
 
-              first[0][i] += sign*gauss1Dwt[m]*((1-gauss1Dpt[m])*grad[i]-green[i]);
-              first[1][i] += sign*gauss1Dwt[m]*(gauss1Dpt[m]*grad[i] + green[i]);
+    if ( !(constr->attr & CON_ENERGY) || (constr->compcount != SDIM) )
+      continue;
+    for ( m = 0 ; m < gauss1D_num ; m++ )
+    { REAL w = sign*gauss1Dwt[m];
+      REAL part[2],step[2];      /* of the point and the side for each end */
 
-              if ( hess_flag )
-                for ( jj = 0 ; jj < SDIM ; jj++ )
-                { second[0][0][i][jj] -= sign*gauss1Dwt[m]*
-                    (green_deriv[i][jj]+green_deriv[jj][i])*(1-gauss1Dpt[m]);
-                  second[0][1][i][jj] += sign*gauss1Dwt[m]*
-                    (-green_deriv[i][jj]*(1-gauss1Dpt[m])
-                        + green_deriv[jj][i]*gauss1Dpt[m]);
-                  second[1][0][i][jj] += sign*gauss1Dwt[m]*
-                    (-green_deriv[jj][i]*(1-gauss1Dpt[m])
-                        + green_deriv[i][jj]*gauss1Dpt[m]);
-                  second[1][1][i][jj] += sign*gauss1Dwt[m]*
-                    (green_deriv[i][jj]+green_deriv[jj][i])*gauss1Dpt[m];
-                }
-            }
+      part[0] = 1 - gauss1Dpt[m];  part[1] = gauss1Dpt[m];
+      step[0] = -1.0;              step[1] = 1.0;
+      edge_formulas(constr->envect,x[0],x[1],e_id,&eb,hess_flag ? 2 : 1,m);
+      for ( i = 0 ; i < SDIM ; i++ )
+      { REAL along = 0.0;
+        for ( k = 0 ; k < SDIM ; k++ )
+          along += side[k]*eb.g.deriv[k*SDIM+i];
+        for ( a = 0 ; a < 2 ; a++ )
+          first[a][i] += w*(part[a]*along + step[a]*eb.g.val[i]);
+        if ( !hess_flag ) continue;
+        for ( n = 0 ; n < SDIM ; n++ )
+        { REAL bend = 0.0;       /* second derivatives of the integrand */
+          for ( k = 0 ; k < SDIM ; k++ )
+            bend += side[k]*eb.g.second[(k*SDIM+i)*SDIM+n];
+          for ( a = 0 ; a < 2 ; a++ )
+            for ( b = 0 ; b < 2 ; b++ )
+              second[a][b][i][n] += w*(part[a]*part[b]*bend
+                + part[a]*step[b]*eb.g.deriv[n*SDIM+i]
+                + step[a]*part[b]*eb.g.deriv[i*SDIM+n]);
         }
+      }
     }
+  }
 } /* end edge_constr_hessian() */
 
 /********************************************************************
@@ -800,6 +786,19 @@ void sdrv_flag_check(
 
 /************************************************************************
 *
+* function: metric_rows()
+*
+* purpose:  size of the metric matrix.  It must be the size that the Hessian
+*           has when it is factored; S->N can still have a row for every body
+*           and quantity here, if the metric is set up first.
+*/
+
+static int metric_rows(struct linsys *S)
+{ return S->A_rows + (augmented_hessian_mode ? S->CN : 0);
+}
+
+/************************************************************************
+*
 * function: star_metric_setup()
 *
 * purpose:  set up vector-to-form metric sparse matrix for local
@@ -831,10 +830,10 @@ void star_metric_setup(
     sp_CHinvC_func = sp_CHinvC;
     outstring("Using alternate minimal degree with area normalization.\n");
   }
-  M->N = S->N;
+  M->N = metric_rows(S);
   M->flags &= ~ S_ODRV_REORDERED; 
 
-  Total_entries = S->N;  /* pure diagonal */
+  Total_entries = M->N;  /* pure diagonal */
 
   /* allocate storage for arrays */
   M->IA = (int *)temp_calloc(M->N+1,sizeof(int));
@@ -867,7 +866,7 @@ void star_metric_setup(
     M->A[i] = 1.0;
     M->IP[i] = M->P[i] = i;    /* unpermuted */
   }
-  for ( i = S->bodyrowstart ; i < S->N ; i++ )
+  for ( i = S->bodyrowstart ; i < M->N ; i++ )
   { /* make sure rest of diagonal exists, but no shift */
     M->IA[i] = M->JA[i] = i + A_OFF;
     M->A[i] = 0.0;
@@ -942,7 +941,7 @@ void linear_metric_setup(
     outstring(
         "Using alternate minimal degree with linear interpolation metric.\n");
   }
-  M->N = S->N;
+  M->N = metric_rows(S);
   M->flags &= ~ S_ODRV_REORDERED; 
 
   /* allocate storage for arrays */
@@ -1013,7 +1012,7 @@ void linear_metric_setup(
          M->IA[j] += vh->freedom;
     }
   }
-  for ( i = S->optparamrowstart ; i < S->N ; i++ )
+  for ( i = S->optparamrowstart ; i < M->N ; i++ )
     M->IA[i] = 1;  /* diagonal elements */
 
   for ( i = 0, sum = 0 ; i < M->N ; i++ ) /* add to running totals */
@@ -1383,7 +1382,7 @@ void linear_metric_setup_quadratic(
     outstring(
        "Using alternate minimal degree with linear interpolation metric.\n");
   }
-  M->N = S->N;
+  M->N = metric_rows(S);
   M->flags &= ~ S_ODRV_REORDERED; 
 
   /* allocate storage for arrays */
@@ -1391,7 +1390,7 @@ void linear_metric_setup_quadratic(
   if ( M->P == NULL ) M->P = (int *)temp_calloc(M->N,sizeof(int));
   if ( M->IP == NULL ) M->IP = (int *)temp_calloc(M->N,sizeof(int));
 
-  for ( i = S->optparamrowstart ; i < S->N ; i++ )
+  for ( i = S->optparamrowstart ; i < M->N ; i++ )
   { /* make sure rest of diagonal exists, but no shift */
     M->IA[i] = 1;
   }
@@ -1766,7 +1765,7 @@ void linear_metric_setup_lagrange(
      outstring(
         "Using alternate minimal degree with Lagrange linear interpolation metric.\n");
   }
-  M->N = S->N;
+  M->N = metric_rows(S);
   M->flags &= ~ S_ODRV_REORDERED; 
 
   /* allocate storage for arrays */
@@ -1990,7 +1989,7 @@ void linear_metric_setup_lagrange(
   }
   /* leave rest of diagonal zero in case of augmented hessian */
 
-  for ( i = S->optparamrowstart ; i < S->N ; i++ )
+  for ( i = S->optparamrowstart ; i < M->N ; i++ )
   { /* make sure rest of diagonal exists, but no shift */
     mlist[count].row = i;
     mlist[count].col = i;

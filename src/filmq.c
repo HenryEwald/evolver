@@ -73,7 +73,7 @@ void facet_force_q(facet_id f_id)
   get_facet_verts(f_id,x,wraps);
 
   if ( web.metric_flag )
-  { simplex_force_metric(v_id,x,density,forceptr);
+  { simplex_force_metric(SIMPLEX_ID(f_id),x,density,forceptr);
     goto cumforces;  /* assume no gravity */
   }
 
@@ -168,7 +168,7 @@ void facet_energy_q(
   get_facet_verts(f_id,x,wraps);
 
   if ( web.metric_flag )
-  { energy = simplex_energy_metric(v_id,x);
+  { energy = simplex_energy_metric(SIMPLEX_ID(f_id),x);
     goto skip_from_metric;
   }
 
@@ -522,10 +522,7 @@ REAL q_facet_tension_q(struct qinfo *f_info)
   }
 
   value /= 2; /* triangle factor */
-  if ( quantities_only_flag )
-  { set_facet_area(f_info->id,value);
-     add_total_area(value);
-  }
+  publish_measure(f_info,value);
   if ( METH_INSTANCE(f_info->method)->flags & USE_DENSITY )
       value *= get_facet_density(f_info->id);
   return value;
@@ -688,10 +685,7 @@ REAL q_facet_tension_uq(struct qinfo *f_info)
     value += gauss2Dwt[m]*det;
   }
   value = sqrt(value)/2;
-  if ( quantities_only_flag )
-  { set_facet_area(f_info->id,value);
-     add_total_area(value);
-  }
+  publish_measure(f_info,value);
 
   if ( METH_INSTANCE(f_info->method)->flags & USE_DENSITY )
       value *= get_facet_density(f_info->id);

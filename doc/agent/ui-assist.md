@@ -36,8 +36,9 @@ finish with `final: true`. Links:
   `editor.range:FROM-TO` and `design.feature:NAME`.
 - `ui_clear` removes rings, callouts and Editor marks, now or after
   `after_ms`.
-- `manual_lookup` returns the local manual section for a keyword, command or
-  `page.htm#anchor`.
+- `manual_lookup` returns the section of the local manual or the desktop user
+  guide for a keyword, a command, `page.htm#anchor` or the `manual` link that
+  `ui_describe` gives. A section of the user guide has no `uri`.
 
 The overlay never changes the model and never moves the operating system
 cursor.
@@ -72,6 +73,9 @@ cancels. An edited plan returns the user's text: read it and propose again.
 `ui_act` operates a visible control after the agent pointer moves to it:
 `trigger`, `set`, `toggle`, `select`, or `go_to_workspace` (target `evolve`,
 `design` or `editor`). It reads the value back; a wrong read-back is an error.
+A command that only a menu has runs from the menu bar. `select` on a radio
+button needs no `value`; each choice has its own id. A disabled control or
+menu command, or one in a hidden menu, is refused with the reason.
 Prefer `ui_act`, `design_edit` or `action_run` over raw `engine_command` so
 the user sees each step and History records it as an agent step.
 Esc stops a running plan.

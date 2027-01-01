@@ -15,12 +15,12 @@ UNIT_SUITE(generatorGradient)
     const QMap<QString,QByteArray> baseline{
         {":/fluid/templates/01-sessile-drop.fe","d7dda06b05aeb30db0722113f00fbb7c41a10b5e6d315bd113f7a50f78ec6c18"},
         {":/fluid/templates/02-pendant-drop.fe","651415c247cfbd3a92a93cc1a7904d9ce4fc17d5a45822f574f358fe123e9340"},
-        {":/fluid/templates/03-inclined-drop.fe","210eb643c70f140dd0b33044ca43446becee117d7a6b421a2a7c228c8c75dd44"},
+        {":/fluid/templates/03-inclined-drop.fe","9476ab78d2554aaaf370d1d9a829193bf2f742c58db7a9fb1f42e567f6b22b72"},   // FIX-488: pinned vertices and edges are fixed
         {":/fluid/templates/04-sphere-drop.fe","f405eafce4a08fdca2e70cb7f4ca29dbe9614f0166bb0a093fe34db1e61203ec"},
         {":/fluid/templates/05-plate-bridge.fe","73c7fdc43b1deb0f6ad4086f6e9e7177203903006d55d63685e72254f3293c84"},
         {":/fluid/templates/06-rod-bridge.fe","023b1efe70590fad7fceee61a6a96a4037c173bbf9196377ea4dd5ade3e176bb"},
         {":/fluid/templates/07-sphere-bridge.fe","edae9f37c4c81ed913cc4efe47f1356c4662686ce7d7fad5630e471496c75765"},
-        {":/fluid/templates/08-solder-column.fe","c28315b99666f60558a352f8985962f7235aa91bf55294c0e7c5775344124765"},
+        {":/fluid/templates/08-solder-column.fe","c49c8f735ce33e78d69ae31db1ef06a88b076f17fd805c8e1f3f9a2fad5b9535"},   // FIX-488: pinned vertices and edges are fixed
         {":/fluid/templates/09-tank-ring.fe","cfa3bf955ef5fd50694b88f65cbf4a3b9e1694a8aef55c6ec86a97ab09cb5a30"},   // D-270: CONVEX gap schedule (evolve 4, report 1); FIX-008 exact quarter-turn rotations
         {":/fluid/templates/10-two-layer.fe","f22a2f4f49f7bda0331ca47a1a247d48e9f616ed7ef76e5c6f9861ffe987ea8a"},
         {":/fluid/templates/11-bubble-in-drop.fe","c5a6edc6a84741f1a7cfbbe519a32b3c2477b81e977a7a4daa3dcfb0af281dd4"},

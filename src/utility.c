@@ -1304,47 +1304,19 @@ void calc_edge(edge_id e_id)
 {
   REAL len=0.0;
   REAL s[MAXCOORD];
-  REAL midx[MAXCOORD];
-  int i,j,k;
-  vertex_id tv = get_edge_tailv(e_id);
-  REAL *xt=get_coord(tv);
-  REAL euclidean;
+  int j,k;
 
-  if ( everything_quantities_flag ) 
+  if ( everything_quantities_flag && publishes_measure(length_method_number) )
   { instance_attribute(e_id,length_method_number);
-       /* legitimate methods set edge length */
     return;
   }
 
-  get_edge_side(e_id,s);
-  euclidean = SDIM_dot(s,s);
-  if ( klein_metric_flag )
-  { for ( i = 0 ; i < SDIM ; i++ ) midx[i] = xt[i] + s[i];/*unwrap head*/
-    len = klein_length(xt,midx);
-  }
-  else if ( web.metric_flag )
-  {
-     /* energy due to linear tension, metric evaluated at midpoint */
-     for ( k = 0, len = 0.0 ; k < gauss1D_num ; k++ )
-     { REAL sum;
-       for ( i = 0 ; i < SDIM ; i++ )
-          midx[i] = gauss1Dpt[k]*s[i] + xt[i];
-       if ( web.conformal_flag )
-       { REAL gg = eval(&web.metric[0][0],midx,NULLID,NULL);
-         len += gauss1Dwt[k]*sqrt(gg*euclidean);
-       }
-       else
-       { for ( sum = 0.0, i = 0 ; i < SDIM ; i++ )
-         for ( j = 0 ; j < SDIM ; j++ )
-          sum += s[i]*s[j]*eval(&web.metric[i][j],midx,NULLID,NULL);
-         len += gauss1Dwt[k]*sqrt(sum);
-       }
-     }
-  }
+  if ( web.metric_flag ) len = element_measure(e_id,0);
   else
   {
+    get_edge_side(e_id,s);
     switch (web.modeltype)
-    { case LINEAR: len = sqrt(euclidean); break;
+    { case LINEAR: len = sqrt(SDIM_dot(s,s)); break;
       case QUADRATIC:
       { MAT2D(x,3,MAXCOORD);
         REAL tang[MAXCOORD];
@@ -3384,9 +3356,9 @@ FILE *path_open(
     found = path + strlen(path) - 1;
     user  = name + strlen(name) - 1;
     while ( user >= name )
-    { while ( (*user != PATHCHAR) && (*user != '\\') && (user >= name) )
+    { while ( (user >= name) && (*user != PATHCHAR) && (*user != '\\') )
          user--;
-      while ( (*found != PATHCHAR) && (*found != '\\') && (found >= path) )
+      while ( (found >= path) && (*found != PATHCHAR) && (*found != '\\') )
          found--;
       if ( user >= name ) user--; else break;
       if ( found >= path ) found--; else break;
@@ -3675,6 +3647,54 @@ void set_f_phase_density(facet_id f_id)
 
 /**********************************************************************
 *
+*  function: set_phase_densities()
+*
+*  purpose: set all interface tensions from the phases, if there are any.
+*/
+void set_phase_densities()
+{
+  if ( !phase_flag ) return;
+  if ( web.representation == STRING )
+  { edge_id e_id;
+    FOR_ALL_EDGES(e_id)
+      set_e_phase_density(e_id);
+  }
+  else
+  { facet_id f_id;
+    FOR_ALL_FACETS(f_id)
+      set_f_phase_density(f_id);
+  }
+} // end set_phase_densities()
+
+/**********************************************************************
+*
+*  function: assign_phase()
+*
+*  purpose: phase assignment by a command, with the checks and error
+*           numbers of the datafile reader.
+*/
+void assign_phase(element_id id, REAL value)
+{ int facet = id_type(id) == FACET;
+
+  if ( !facet && (id_type(id) != BODY) )
+    kb_error(5900,"Only facets and bodies have a phase.\n",RECOVERABLE);
+  if ( !phase_flag )
+    kb_error(facet ? 1165 : 1195,"Phases not in effect.\n",RECOVERABLE);
+  if ( facet && (web.representation != STRING) )
+    kb_error(1166,"Phases on facets only in STRING model.\n",RECOVERABLE);
+  if ( !facet && (web.representation == STRING) )
+    kb_error(1196,"Phases must be on facets in STRING model.\n",RECOVERABLE);
+  if ( !((value >= 0) && (value <= phasemax)) )  /* also refuses nan */
+  { /* the same command may have changed other elements already */
+    set_phase_densities();
+    kb_error(facet ? 1168 : 1198,"Illegal phase value.\n",RECOVERABLE);
+  }
+  if ( facet ) set_f_phase(id,(int)value);
+  else set_b_phase(id,(int)value);
+} // end assign_phase()
+
+/**********************************************************************
+*
 *  function: make_vedge_lists()
 *
 *  purpose: construct from scratch edge lists aound vertices.
@@ -3728,6 +3748,8 @@ void make_vfacet_lists()
   /* set all facet vertices */
   facet_verts = web.skel[FACET].ctrlpts;
   expand_attribute(FACET,F_NEXT_VFACET_ATTR,&facet_verts);
+  if ( web.representation == SIMPLEX ) /* no old link of a free vertex */
+    FOR_ALL_VERTICES(v_id) set_vertex_facet(v_id,NULLID);
   if ( web.representation == SOAPFILM ) /* set up facet vertex lists */
   { if ( web.modeltype != LAGRANGE )
     { FOR_ALL_FACETS(f_id)
@@ -4469,6 +4491,7 @@ void wrap_vertex(
   sym_wrap(x,newx,wrap);
   for ( i = 0 ; i < SDIM ; i++ ) x[i] = newx[i];
   start_e = e_id = get_vertex_edge(v_id);
+  if ( valid_id(e_id) ) /* a vertex may have no edges */
   do
   { set_edge_wrap(e_id,sym_compose(wrap,get_edge_wrap(e_id)));
     if ( (web.modeltype == QUADRATIC) && !inverted(e_id) )

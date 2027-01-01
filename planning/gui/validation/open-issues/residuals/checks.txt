@@ -1,0 +1,56 @@
+Group 9, constraint residuals and scaling. Task 13: FIX-467, 518 to 521. Engine sources at 44fcd673, 2026-12-31.
+
+Rule (combine_instances() in src/quantity.c, used by the value, force and Hessian passes):
+  instance       = modulus * raw sum
+  quantity       = modulus * (volconst + sum of instances); a function takes the place of the sum
+  absolute total = the same sums of absolute values without volconst; |modulus| for a function
+The manual decides it: the modulus multiplies the whole quantity (datafile.htm), volconst is added to it (quants.htm).
+constraint_excess() in src/calcforc.c is the one residual, used by g and by solve; an absolute total of 0 counts as 1.
+
+First error of a step of scale 0 in units of the tolerance (iterate-check.py)    build-baseline      new
+FIX-518 cube of size 1 and 10, target 1.01 of the volume                         100, 100000         equal
+        cubes 1 | 1 and 10 | 10 and 1 (expected ratios 1 2 2)                    100 100100 100100   1 2 2
+FIX-519 vertex integral x met exactly at 0, second quantity x^2+y = 3            nan, stops at 3.64  several rounds, 3 to 1e-3
+FIX-520 fixed length 20.01, modulus 10 on the quantity | on the method           5, 50               5, 5
+The size 1 cube counts 100 on the baseline and 50 now: its absolute total is 2.
+
+FIX-521 (method-check.py): length 3, modulus 2, volconst 5. After eigenprobe, which ends with a Hessian pass, the baseline
+shows 11, now 16. Modulus 1 gives 8 on both. A function part.value^2 ignored volconst on the baseline: 18, now 28.
+
+FIX-467 is Invalid as reported: "part" was declared without global and applied to no element, so its value and gradient
+are 0 and error 3005 is right. With global, the functions part.value and 2*part.value + part.value^2 reach their targets
+to 1e-8 on both builds. The manual examples left out global (and .value in datafile.htm); both are corrected.
+
+fe samples with volumes or fixed quantities, 18 files, plain and -q, g 10, build-baseline against new:
+target_tolerance 1e-12: 23 of 36 runs the same, projection rounds 4695 and 4647, no warning 1055 in the count
+target_tolerance 1e-4:  26 of 36 runs the same, projection rounds 1858 and 1837
+vanetank-ring differs most: 5.964448 and 5.961838 after g 10 at 1e-12, volume errors 4e-14 on both.
+  Its first step stops at the limit of 10 rounds, so the scale of the bodies changes the path from the first step on.
+  Followed further (g 100 | m 0.02, g 200, then solve): baseline 5.857273 | 5.856989, new 5.858927 | 5.854986. The mesh has
+  facets of zero area, and one build alone spreads as much as the two builds differ. Neither end is a converged minimum.
+cube.fe g 10, r, g 10: 4.9046537626605211 before, 4.904653762656122 now (volume 1.0000000042951509, 1.0000000042951507).
+
+method-check 15 models, 0 fail; iterate-check 52, 0 failed; content-check 591/591; solve-check all passed.
+On this engine code before the new cases: dump-check 66, settings-check 418, spring-check 98.
+smoke, threaded-hessian, test_real_engine: pass. GUI routes: state 37/37, evolution 97/97, bridge 50/50.
+Expected last digits of the cube energy and pressure were updated in test_real_engine.py and verify_bridge.cpp.
+
+New entry, on both builds: FIX-715, build-native/t13/shared.fe: E = L + L^2 at L = 2, __force 4, expected 5.
+
+## FIX-701 (40f2e26e)
+
+- sp_hessian_mult() uses the metric for area_normalization too.
+- fe/mound.fe, `area_normalization on; itdebug on; r; solve`: build-baseline warns 2561 ("Hessian solve only reduced residual") five times, the new build never.
+- Check: `scripts/solve-check.py`, case area_normalized; all passed.
+
+## FIX-715 (40f2e26e)
+
+- calc_quant_grads() and quant_hess_element() leave out only the function quantities themselves, not every quantity on an instance that a function uses.
+- Check: `scripts/iterate-check.py`, "an instance shared by a function and a plain quantity": force, two g steps and two hessian steps agree with two separate instances within 1e-12; 55 checks, 0 failed.
+
+FIX-700 (40f2e26e): path_open() tests the bounds before it reads the name.
+  AddressSanitizer build (WSL, Debug, headless), fe/cube.fe loaded by a name without a folder, one g:
+  0 AddressSanitizer reports (earlier builds of this kind reported path_open once in each run).
+
+FIX-737 (6eebc4b8): add_vgrads_to_update() added the gradient of a fixed vertex (no rows, row number 0) into the rows of the first free vertex. Which value is right: the dense one (it equals the Newton step computed independently in Python); the sparse step now has the same digits.
+Check: scripts/iterate-check.py, 56 checks, 0 failed.

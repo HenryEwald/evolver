@@ -1,6 +1,7 @@
 // Editor workspace Task 15: the local manual index (D-238, plan 5.5).
 #include "unit.h"
 #include "ide/fekeywords.h"
+#include "help/controlhelp.h"
 #include "ide/manualindex.h"
 
 #include <QElapsedTimer>
@@ -54,4 +55,25 @@ UNIT_SUITE(manualindex)
     u.check(steps>1 && stepped.complete() && stepped.loadNext(),QString("MEASURED stepped build: %1 steps, slowest %2 ms").arg(steps).arg(slowest));
     u.check(same,"stepped build matches load topic for topic");
     u.check(slowest<50,QString("one step stays under 50 ms (%1 ms)").arg(slowest));
+    // FIX-496: manual_lookup finds the section of every manual link of the control help.
+    const auto guided=ManualIndex::loadWithGuide(QStringLiteral(EVOLVER_SOURCE_ROOT "/doc"));
+    QStringList lost; int links=0;
+    for(const auto &e:Help::catalog()) {
+        if(e.manual.isEmpty()) continue;
+        ++links;
+        const Topic *t=guided.lookup(e.manual);
+        if(!t || guided.section(*t,4000).size()<20 || t->file.compare(e.manual.section('#',0,0),Qt::CaseInsensitive)
+           || (e.manual.contains('#') && t->anchor.compare(e.manual.section('#',1),Qt::CaseInsensitive))) lost<<e.id+" "+e.manual;
+    }
+    u.check(links>1700 && lost.isEmpty(),QString("each of %1 manual links of the control help has a section (%2 lost) %3")
+                                             .arg(links).arg(lost.size()).arg(lost.mid(0,5).join(", ")));
+    for(const char *q:{"../gui/user-guide.html#stl-export","user-guide.html#stl-export","gui/user-guide.html#stl-export","stl","stl export"}) {
+        const Topic *t=guided.lookup(q);
+        u.check(t && t->anchor=="stl-export" && t->title=="Export STL" && guided.section(*t,4000).startsWith("Export STL Design"),
+                QString("lookup of %1 gives the guide's section: ").arg(q)+(t?t->file+"#"+t->anchor+" "+t->title:QString("none")));
+    }
+    const Topic *same1=guided.lookup("refine");
+    u.check(same1 && ix.find("refine") && same1->anchor==ix.find("refine")->anchor && same1->file==ix.find("refine")->file
+            && !guided.lookup("commands.htm#no_such_anchor") && !guided.lookup("no_such_keyword_here"),
+            "a word of the manual still finds the manual, and an unknown name finds nothing");
 }

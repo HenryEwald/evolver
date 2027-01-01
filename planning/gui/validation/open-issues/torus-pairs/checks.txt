@@ -1,0 +1,37 @@
+Group 10, torus, pair and scalar methods. Task 15: FIX-522, 523, 524, 525, 527. Engine sources at 19c4f542, 2026-12-31.
+
+py -3 scripts/method-check.py <evolver>
+build-native/bin: 47 models, 0 fail. build-baseline, --only 10: 32 models, 21 fail; no model of FIX-522 to 527 fails on the new build.
+Cell for volumes: periods (1.3 0 0) (0.4 1.1 0) (-0.3 0.2 0.9), volume 1.287. Tetrahedron of volume 0.132166666667, moved by
+whole periods through volconst, target = the volume times the moduli. Value | after "m 0; g" | after eigenprobe:
+moduli (quantity, method), periods   build-baseline                                       new
+FIX-522  1, 1    -1 and -2           -1.154833 | 0.132905 (moves the surface) | 0.132905   0.132167 in all passes
+         1, 1    +1                  0.132167 in all passes                                same
+FIX-523  2, 1    +1                  2.838333 | 1.551333, warning 1055 | 0.264333          0.264333 in all passes
+         0.5, 1  +1                  -0.577417 | -1570.7, warning 1055 | 0.066083          0.066083 in all passes
+         1, 2    -1                  -1.022667 | -1.017610, warning 1055                   0.264333 in all passes
+facet_torus_volume gives the same. torus_adjust() in src/quantity.c is the one step, used by combine_instances() for the value,
+force and Hessian passes. The period of a method with a modulus is the cell volume times that modulus.
+The unit mismatch for quantity moduli went with 44fcd673 (group 9); the method modulus is new here.
+
+FIX-524, periods (2,0) and (0.5,3), cell area 6, triangle without and with wraps, matrix entry against differences:
+lagrange 2: baseline 0.1111111111, differences 0.6666666667. lagrange 4: -0.1862433862, -1.117460317 (factor 6 in both).
+New: agrees. Linear and quadratic agree on both builds.
+
+FIX-525, value after a force pass alone (the step is stopped by ERROR 3005), test "passes":
+one pair at distance 1: baseline 5.23598775598, new 2.61799387799 = 5 pi/6
+distances 1, 2 and sqrt 3: baseline 7.65438690830, new 4.61259161755 = the value pass
+Forces did not change and match differences. No ordinary command left this value visible: the next value pass replaces it.
+Survey, the value pass against the force pass for 38 methods on a closed loop and a tetrahedron (a temporary print of every pass):
+  twice the value: facet_knot_energy, bi_surface (FIX-534). Other value: proj_knot_energy (FIX-536), knot_thickness_p2 (new, FIX-716).
+  charge_gradient differs only for points off the unit sphere, for which it is not made. mughal_far_field (2D) was read: same sum.
+  Not compared: methods without a gradient, sq_torsion (needs marks), buck_knot_energy on the tetrahedron, and those that gave 0.
+
+FIX-527, x^2 on an edge with both ends at the origin: baseline force nan, new 0.
+
+Group 9 samples (18 files, plain and -q, tolerance 1e-12): the same energies and rounds (4647) as before this change.
+hessian-check against the parent commit ae42f7b3: 104 cases, 0 differ. Against build-baseline 8 differ, from earlier groups.
+iterate-check 52, content-check 591, dump-check 66, settings-check 418, meshcache-check 24: all pass.
+smoke, threaded-hessian, test_real_engine: pass. GUI routes were not run: no GUI source changed.
+
+New entries, on both builds: FIX-716 knot_thickness_p2, FIX-717 local_hooke_energy on bare edges.

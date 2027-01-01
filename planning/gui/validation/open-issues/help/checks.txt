@@ -1,0 +1,37 @@
+Control help and manual lookup (group 24). Evidence for the ledger entries.
+
+T44, 2027-01-01, code a96eea94: FIX-349, FIX-477, FIX-496, FIX-497, FIX-498, FIX-504
+Before: route control-help with QT_SCALE_FACTOR=2 on a display of 150 % (ratio 3, window 855 x 523) 59/60:
+  "the toolbar refineAction card shows 'r': no visible button". At a ratio of 2 (1282 x 785) it passed.
+  Refine is behind the arrow of the toolbar in a window of 855 pixels.
+After: control-help 66/66 at ratios 1.5, 2 and 3. At 3 the route opens the arrow and finds Refine and its help.
+477: how of each of 48 controls in a dialog or form starts with the way to open it (suite controlHelpLint).
+  The quick guide puts that step before the action and names the dialog as the place (learnQuickGuide).
+496: each of 1784 manual links of the control help has a section, 0 lost (manualindex). "stl", "stl export" and
+  user-guide.html#stl-export give the section "Export STL"; route agent-overlay asks the tool itself.
+497: Front, Isometric, Roll left and Home add no command to History (control-help 41); 25 entries changed,
+  and the templates of 14 actions in gui/actions.cpp. The suite compares the templates of all actions.
+498: Section plane on adds nothing to History, X adds clip_coeff and clip_view on, off adds clip_view off
+  (control-help 42 to 44).
+504: 27 new entries. The Sweep dialog has 11 inputs and the regime map 20 controls in the route, each with help;
+  the suite reads the inputs from the source and refuses a new file with a dialog that it does not know.
+Suites: 509, 0 bad. Routes: control-help 66/66, learn 1064/1064, learn-agent 41/41, section 64/64,
+  navigation 141/141, tutorial-coach 201/201, fluid-sweep 55/55. agent-overlay 85/86: the last check needs a
+  cursor position, which the separate desktop does not have; the same as before the change.
+New entries: FIX-744 (dialogs without help), FIX-745 (Section plane stays disabled after Design).
+
+
+T45 (group 24b): agent actions on menus and radio buttons, FIX-499 and FIX-502, code 78b0629b
+
+Before (new checks of agent-drive with the old agentdrive.cpp): 33/42.
+  evolve.animateViewAction, evolve.saveNamedViewAction: "is a QOpenGLWidget, which cannot be triggered"
+  design.accelerationModel_gradient: "is a QRadioButton, which ui_act cannot select in"
+  disabled toolbar command: "Step cancelled or target unavailable", without a reason
+After: 41/42; the one failure is check 42 (the cursor position, which a separate desktop does not have; baseline too).
+  49 catalogued commands without a button on screen resolve to a menu bar item; the route lists them.
+  Animate view changes runs from "View menu", the pointer shows the menu, Save view opens its dialog.
+  Refused: at Ask without a plan, at Only explain, disabled (with the reason), in a hidden menu.
+  Radio button: selects the model as one Design Undo step; refuses when disabled or given the name of another choice.
+--verify-ui-real-input: the two new radio button checks pass; "cursor and active window stayed in place" fails on the separate desktop.
+agent-attach 92/92, learn-agent 41/41, test-mode 22/22, acceleration-ui 26/26. Unit suites: 509, 0 bad (mcpDrift with catalog 1.73.0).
+Final binary in bin/ (gui, unit, mcp): agent-drive 41/42 again with only check 42; MCP, chatQueue and controlHelp suites pass.

@@ -308,9 +308,11 @@ public:
     // The macros a node's text uses: each use inside one of its links.
     struct MacroBinding { QString name; QString body; QString expansion; int line=0; };
     QVector<MacroBinding> macroBindings(const AuthorId &owner) const;
-    // What owns byte `offset` of the kept text: "vertex 5", "constraint 2",
-    // "parameter angle", "macro VOL", "the header" ...
-    QString ownerAt(qsizetype offset) const;
+    // What owns each byte offset of the kept text: "vertex 5", "constraint 2",
+    // "parameter angle", "macro VOL", "the header" ... The offsets ascend.
+    // `steps` counts the spans and offsets handled (FIX-508: it must stay
+    // proportional to the text).
+    QStringList ownersAt(const QVector<qsizetype> &offsets,qint64 *steps=nullptr) const;
     // One Author entry: macro `index`'s replacement set to `body`; only its
     // bytes change and the text must import again.
     bool setMacroBody(int index,const QString &body,QString *why);

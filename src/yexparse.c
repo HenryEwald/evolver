@@ -55,6 +55,7 @@ int exparse(
   int old_listmax = listmax;
   int old_brace_depth = brace_depth;
   int old_inputbufferspot =  inputbufferspot;
+  int scope_flag;  /* whether this parse has its own local scope */
 
   PROF_START(exparse);
 
@@ -81,7 +82,9 @@ int exparse(
   tok = EXPRESSION_START_TOK; unput_tok();
 
   using_param_flag = 0;
-  if ( !const_expr_flag || backquote_flag )
+  /* kept, since a parse error clears const_expr_flag */
+  scope_flag = !const_expr_flag || backquote_flag;
+  if ( scope_flag )
   { 
     /*local_nest_depth = 0;*/
     init_local_scope(0,0);
@@ -93,7 +96,7 @@ int exparse(
   inputbufferspot = old_inputbufferspot;
   PROF_FINISH(yyparse);
   PROF_START(exparse);
-  if ( !const_expr_flag || backquote_flag )
+  if ( scope_flag )
   { end_local_scope();
     enode->locals = localbase;
     if ( localbase )
@@ -3380,11 +3383,9 @@ void more_makenode(
     case SINH_NODE:
          if ( is_constant(left) )
          { /* fold constants */
-           REAL x;
            listtop--;
-           x = exp(list[listtop].op1.real);
            list[listtop].type = PUSHCONST_NODE;
-           list[listtop].op1.real = (x-1/x)/2;
+           list[listtop].op1.real = sinh(list[listtop].op1.real);
            break;
          }
          list[listtop].left = left - listtop;
@@ -3395,11 +3396,9 @@ void more_makenode(
     case COSH_NODE:
          if ( is_constant(left) )
          { /* fold constants */
-           REAL x;
            listtop--;
-           x = exp(list[listtop].op1.real);
            list[listtop].type = PUSHCONST_NODE;
-           list[listtop].op1.real = (x+1/x)/2;
+           list[listtop].op1.real = cosh(list[listtop].op1.real);
            break;
          }
          list[listtop].left = left - listtop;
@@ -3458,7 +3457,7 @@ void more_makenode(
            list[listtop].type = PUSHCONST_NODE;
            if ( x < 1.0 )
              kb_error(1424,"acosh argument is less than 1.0.\n", COMMAND_ERROR );
-           list[listtop].op1.real = 2*log(sqrt(x+1) + sqrt(x-1))-log(2.0);
+           list[listtop].op1.real = real_acosh(x);
            break;
          }
          list[listtop].left = left - listtop;

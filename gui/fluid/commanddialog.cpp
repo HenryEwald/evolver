@@ -64,7 +64,7 @@ CommandDialog::CommandDialog(QWidget *viewportCentre, Shell *owner, Fluid::Comma
     layout->setSpacing(6);
     auto heading = new QHBoxLayout;
     auto icon = new QLabel(this);
-    icon->setPixmap(Theme::icon(state.iconName()).pixmap(20, 20));
+    Theme::themed(icon, state.iconName(), 20);
     heading->addWidget(icon);
     auto title = new QLabel(state.title(), this);
     title->setObjectName("commandDialogTitle");

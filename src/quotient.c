@@ -51,10 +51,13 @@ static REAL rotmat[2][2] = {{0.,-1.},{1.,0.}};
 int rotorder_var = -1;  /* reset at start of surface */
 int genpower_var = -1;  /* reset at start of surface */
 
-/* handle arithmetic mod rotorder nicely */
-#define stdwrap(w) \
-     ( (( ((w)<0? -(rotorder-1)*(w) : (w)) \
-               + (rotorder/2)) % rotorder) - (rotorder/2) )
+/* code of the same rotation from -(rotorder/2) up; any integer may come in */
+static int stdwrap(WRAPTYPE w)
+{ int half = rotorder/2;
+  int r = (int)(w % rotorder);
+  if ( r < 0 ) r += rotorder;
+  return (r + half) % rotorder - half;
+} // end stdwrap()
 
  /* prototypes */
  void rot_new_order(void);
@@ -63,6 +66,7 @@ int genpower_var = -1;  /* reset at start of surface */
  WRAPTYPE rot_compose(WRAPTYPE,WRAPTYPE);
  WRAPTYPE rot_inverse(WRAPTYPE);
  void rot_form_pullback( REAL *,REAL *,REAL *,WRAPTYPE);
+ void frot_wrap(REAL *,REAL *,WRAPTYPE);
  void frot_form_pullback( REAL *,REAL *,REAL *,WRAPTYPE);
  void pgcube_form_pullback( REAL *,REAL *,REAL *,WRAPTYPE);
  WRAPTYPE pgcube_compose(WRAPTYPE,WRAPTYPE); /* note reverse order */
@@ -83,16 +87,29 @@ int genpower_var = -1;  /* reset at start of surface */
  void screw_form_pullback( REAL *, REAL *, REAL *, WRAPTYPE );
  
  /* this function simply checks to see if the user has changed the order,
-     and if so, updates the matrix */
+     and if so, updates the matrix. An order that is not a whole number from 1
+     on is refused; after a change the variable gets the order in use back. */
  void new_rot_order()
- {
+ { int known = (rotorder_var >= 0);
+   REAL order;
+
    if ((rotorder_var = lookup_global(ROTORDER_NAME)) < 0)
    {
      rotorder_var = add_global(ROTORDER_NAME);
      globals(rotorder_var)->value.real = 4.;
-     globals(rotorder_var)->flags = ORDINARY_PARAM | RECALC_PARAMETER | ALWAYS_RECALC;
+     globals(rotorder_var)->flags = ORDINARY_PARAM;
    }
-   rotorder = (int)globals(rotorder_var)->value.real;
+   /* also if the datafile declares it, so that a change takes effect at once */
+   globals(rotorder_var)->flags |= RECALC_PARAMETER | ALWAYS_RECALC;
+   order = globals(rotorder_var)->value.real;
+   if ( !(order > 0.5 && order < 1e9) || fabs(order - floor(order+0.5)) > 1e-9 )
+   { if ( known ) globals(rotorder_var)->value.real = rotorder;
+     else rotorder_var = -1;  /* so the next use tests it again */
+     sprintf(errmsg,"%s is %g, but must be a whole number from 1 on.\n",
+         ROTORDER_NAME,(double)order);
+     kb_error(5913,errmsg,RECOVERABLE);
+   }
+   rotorder = (int)floor(order+0.5);
    if ((genpower_var = lookup_global(GENPOWER_NAME)) < 0)
    {
      genpower_var = add_global(GENPOWER_NAME);
@@ -108,6 +125,8 @@ int genpower_var = -1;  /* reset at start of surface */
  /* called by recalc() even if not using symmetry, hence don't set user var */
  void reset_rot_order()
  {
+   if ( sym_wrap != rot_wrap && sym_wrap != frot_wrap )
+     return;  /* another group; the name may be a variable of the model */
    if (lookup_global(ROTORDER_NAME) >= 0)
    new_rot_order();
  } // end reset_rot_order()
@@ -221,9 +240,6 @@ int genpower_var = -1;  /* reset at start of surface */
  * This uses the same rotorder variable (which better be even)
  * By John Sullivan, October, 1995
  **************************************************************************/
-
- /* prototype */
- void frot_wrap(REAL *,REAL *,WRAPTYPE);
 
  /*******************************************************************
  *  function: frot_wrap
@@ -385,6 +401,9 @@ int genpower_var = -1;  /* reset at start of surface */
  *
  *  purpose:  do composition of two group elements
  *
+ *  With S for the sign changes and P for the permutation after them, the
+ *  product is P1 S1 P2 S2 = P1 P2 (P2^-1 S1 P2) S2, so the signs of the first
+ *  element go back through the permutation of the second.
  */
 
  WRAPTYPE pgcube_compose( 
@@ -396,9 +415,9 @@ int genpower_var = -1;  /* reset at start of surface */
    sgns1 = pgcube_sgns(wrap1); perm1 = pgcube_perm(wrap1);
    sgns2 = pgcube_sgns(wrap2); perm2 = pgcube_perm(wrap2);
    comp = pgcube_compperm(perm1,perm2); 
-   inv = pgcube_invperm(perm1);
-   xxx =  pgcube_permutesigns(sgns2,inv);
-   yyy = pgcube_wr(sgns1 ^ xxx,comp);
+   inv = pgcube_invperm(perm2);
+   xxx =  pgcube_permutesigns(sgns1,inv);
+   yyy = pgcube_wr(sgns2 ^ xxx,comp);
    return yyy;
  } // end pgcube_compose()
 
@@ -643,12 +662,9 @@ static int twist_var = -1;
 #define TWISTNAME "screw_angle"
  static long screw_stamp  = -1; /* when global variables checked */
 
- void screw_wrap(
-   REAL *x,   /* original coordinates */
-   REAL *y,   /* wrapped coordinates  */
-   WRAPTYPE wrap  /* encoded symmetry group element */
- )
- { REAL angle,lift;
+ /* finds the two variables in the present model, or makes them */
+ static void screw_variables(void)
+ {
    if ( screw_stamp < reset_timestamp )
    { if ((lift_var = lookup_global(LIFTNAME)) < 0)
      { lift_var = add_global(LIFTNAME);
@@ -662,6 +678,15 @@ static int twist_var = -1;
      }
      screw_stamp = reset_timestamp;
    }
+ } // end screw_variables()
+
+ void screw_wrap(
+   REAL *x,   /* original coordinates */
+   REAL *y,   /* wrapped coordinates  */
+   WRAPTYPE wrap  /* encoded symmetry group element */
+ )
+ { REAL angle,lift;
+   screw_variables();
    lift = globals(lift_var)->value.real;
    angle = globals(twist_var)->value.real * M_PI/180;
    y[0] = x[0]*cos(wrap*angle) - x[1]*sin(wrap*angle);
@@ -679,6 +704,7 @@ static int twist_var = -1;
    REAL *x, REAL *xform, REAL *yform, WRAPTYPE wrap
  )
  { REAL angle;
+   screw_variables();
    angle = globals(twist_var)->value.real * M_PI/180;
    xform[0] = yform[0]*cos(wrap*angle) + yform[1]*sin(wrap*angle);
    xform[1] = -yform[0]*sin(wrap*angle) + yform[1]*cos(wrap*angle);
@@ -748,6 +774,7 @@ WRAPTYPE quarter_turn_compose(WRAPTYPE wrap1, WRAPTYPE wrap2)
 { 
   int xwrap1,ywrap1,zwrap1;
   int xwrap2,ywrap2,zwrap2;
+  int turns; /* quarter turns of second element, 0 to 3 */
    if ( quarter_turn_var < 0 )
    { quarter_turn_var = lookup_global(QUARTERTURNNAME);
      if ( quarter_turn_var < 0)
@@ -769,17 +796,18 @@ WRAPTYPE quarter_turn_compose(WRAPTYPE wrap1, WRAPTYPE wrap2)
    zwrap2 = (wrap2 >> 2*TWRAPBITS) & WRAPMASK;
    if ( zwrap2 & 0x10 ) zwrap2 -= 0x20;
 
-   zwrap2 = (zwrap2 + 20) % 4;
-   if ( zwrap2 == 1 )
+   /* only the rotation is modulo 4; the vertical translation needs all of zwrap2 */
+   turns = (zwrap2 + 20) % 4;
+   if ( turns == 1 )
    { int temp = xwrap1;
      xwrap1 = ywrap1;
      ywrap1 = -temp;
    } 
-   else if ( zwrap2 == 2 )
+   else if ( turns == 2 )
    { xwrap1 = -xwrap1;
      ywrap1 = -ywrap1;
    }
-   else if ( zwrap2 == 3 )
+   else if ( turns == 3 )
    { int temp = xwrap1;
      xwrap1 = -ywrap1;
      ywrap1 = temp;
@@ -827,29 +855,32 @@ WRAPTYPE quarter_turn_inverse(WRAPTYPE wrap)
  } // end quarter_turn_inverse()
 
  void quarter_turn_form_pullback(
-   REAL *x, REAL *xform, REAL *yform, WRAPTYPE wrap
+   REAL *x,   /* original coordinates */
+   REAL *xform,  /* result pullback */
+   REAL *yform,   /* original form input  */
+   WRAPTYPE wrap  /* encoded symmetry group element */
  )
  { int zwrap;
    zwrap = (wrap >> 2*TWRAPBITS) & WRAPMASK;
-   yform[2] = xform[2];
-   switch ( (zwrap + 20) % 4 )
+   if ( zwrap & 0x10 ) zwrap -= 0x20;
+   switch ( (zwrap + 20) % 4 ) /* turn back */
    { case 0:
-        yform[0] = xform[0];
-        yform[1] = xform[1];
+        xform[0] = yform[0];
+        xform[1] = yform[1];
         break;
      case 1:
-        yform[0] = xform[1];
-        yform[1] = -xform[0];
+        xform[0] = yform[1];
+        xform[1] = -yform[0];
         break;
      case 2:
-        yform[0] = -xform[0];
-        yform[1] = -xform[1];
+        xform[0] = -yform[0];
+        xform[1] = -yform[1];
         break;
      case 3:
-        yform[0] = -xform[1];
-        yform[1] = xform[0];
-        break;
+        xform[0] = -yform[1];
+        xform[1] = yform[0];
         break;
    }
+   xform[2] = yform[2];
  } // end quarter_turn_form_pullback()
 

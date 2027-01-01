@@ -1,0 +1,99 @@
+Group 13, knot energies of edges and vertices. Task 20: FIX-529, 530, 531, 532. Engine sources at 62776a71, 2026-12-31.
+"Baseline" is build-baseline/evolver.exe.
+
+scripts/method-check.py: 45 new models and a new test, multiplier: the Hessian of a fixed quantity is minus its Lagrange
+multiplier times the Hessian of the same quantity as an energy, at multipliers 0, 1 and -0.6. Shapes: two points, square,
+triangle, pentagon, two separate edges, a loop with unequal sides, a star of three edges. The values are compared with sums over
+ordered pairs, and every model is dilated by 1.7.
+new, group 13: 46 models, 1 fails: proj_knot_energy, FIX-536 (open, task 21). All groups, default run: 0 fail.
+baseline, --only 529 530 531 532: 45 models, 43 fail.
+
+FIX-529: two charges at distance 2, knot_power 0, 0.5, 1, 1.5, 2: exact 2, 1.41421, 1, 0.70711, 0.5.
+  baseline 0.5, 0.5, 0.5, right, right | new: exact. Powers 0 to 8 agree, with force and Hessian.
+FIX-530: two charges at distance 1, power 2, quantity modulus 3: value 6; after the Hessian pass baseline 18 | new 6.
+  An instance used first by an info_only quantity (modulus 5) and then by an energy (modulus 3): matrix 37.199 for 22.320 | new: agrees.
+FIX-531: the same pair, fixed: matrix entry (2x,2x) is 12 for the energy. Multiplier 0: baseline 12 | new 0. Multiplier 1: new -12.
+FIX-532: triangle with side 1, power 2: force on vertex 3 was 13.856, differences give 0 | new: agrees. All shapes at powers 1, 2, 3.
+  The weight is the total length of the edges at a vertex, as the value function always had it. The force now takes every edge of a
+  vertex; before, it needed exactly two.
+
+Methods that insert into the matrix themselves: only knot_energy (fill_mixed_entry() and fill_self_entry() have no other caller among
+the methods; hessian2.c, hessian3.c and simplex.c call them for the built-in energies). The flag DIRECT_HESSIAN in quantity.h states the
+rule: such a method multiplies by hess_coeff of struct qinfo and returns its value and gradient without it.
+In a function quantity it also gets the derivative of the function: model knot_energy-function, matrix 16.406 for 21.318 | new: agrees.
+
+Other checks on the new build: hessian-check against the baseline 104 cases, 0 differ; iterate 52, dump 66, solve, smoke,
+threaded-hessian, test_real_engine: pass. fe/knotty.fe, 25 iterations: the same digits.
+GUI routes (GUI not rebuilt, new engine): quantity-tools 161/161, second-order 344/344.
+
+New entries, on both builds: FIX-722 fixed function quantity, FIX-723 uniform_knot_energy after convert_to_quantities,
+FIX-724 knot_energy on a part of the vertices.
+FIX-722, edge of length 1, modulus 3, entry (1y,1y) at multipliers 0 and 1, then the constraint gradient of 1x:
+  method part 0, -3, -3 | function part.value 3, 3, -9.
+FIX-723, triangle: 24, after convert_to_quantities and recalc 0. The same with -q, and in the string model.
+FIX-724, two charges at distance 1, method on vertex 1 only: 2, force -4 on it; on vertex 2 only: 0, force 4.
+
+Task 21: FIX-535, 536, 537, 538, 539, 542, 543. Engine sources at 3feefcce, 2026-12-31.
+scripts/method-check.py --only 535 536 537 538 539 542 543: 146 models. New: 0 fail. Baseline: 94 fail. Whole default run, new: 460 models, 0 fail.
+The expected values are sums over ordered pairs, computed in the script with other formulas (cross products, nested search for the
+least distance, reflected normals).
+
+FIX-535, prism with knot_power 2 and surface_knot_power 4, proj_knot_energy declared before sphere_knot_energy: exact 85.575.
+  baseline 216.574 (85.575 in the other order) | new: exact in both orders. buck_knot_energy and facet_knot_energy: the same fault, now right.
+  exponent_param is now the number of knot_power alone; the facet methods have surface_param, sphere_knot_energy has local numbers.
+FIX-536, two parallel edges, power 2, exact 1: after the force pass baseline 0.5 | new 1. The force agrees with differences for powers
+  0, 0.5, 1, 2, 3 and 4.5 on four shapes; baseline: the force fails on all of them.
+FIX-537, crosswise edges, power 2, exact 0.5: force pass baseline 0, no force | new 0.5, force agrees. Edges on one line: 0.
+  On one line in a turned direction baseline gave NaN for odd powers, by the rounding of 1 - cos^2 | new 0.
+FIX-538, edges from the entry: exact 1, baseline 1.1 | new 1. Eight pairs in four orientations, also turned; baseline fails on
+  parallel edges only.
+FIX-539, two edges with a common vertex, one reversed: no pair, 0. Baseline NaN | new 0. The manual states the rule.
+FIX-542, layers, surface_cos_power 0.00005: force pass exact 0.5000173, baseline 0.5 | new exact.
+  Cospherical facets with this power: baseline NaN by rounding of 1 - cos | new 0.
+FIX-543, no declarations: the exact value is that of distance power 4 (surface_knot_power) and angular power 1 (surface_cos_power).
+  The example in doc/quants.htm and doc/evhelp.txt now has these values and gives the same energy as the defaults.
+
+Other checks on the new build: hessian-check against the baseline 104 cases, 0 differ; iterate 52, dump 66, solve, smoke,
+threaded-hessian, test_real_engine: pass. fe/knotty.fe, 25 iterations: the same digits.
+GUI routes (GUI not rebuilt, new engine): quantity-tools 161/161, second-order 344/344.
+
+Group 14, knot energies of facets and pairs. Task 22: FIX-533, 534, 540, 541, 544. Engine sources at 5e862d52, 2026-12-31.
+scripts/method-check.py --only 533 534 540 541 544: 102 models. New: 0 fail. Baseline: 102 fail. Whole default run, new: 562 models, 0 fail.
+The expected values are sums over ordered pairs, computed in the script. Shapes: tetrahedron, open film, three facets on one edge, two
+films with one common vertex, separate films, a tetrahedron in 4D, a string loop, simplex films. Powers 0, 1, 2, 4, 5, and dilation by 1.7.
+
+The weight in FIX-533: the manual says that the charge is proportional to the area of the neighboring facets, so both weights are areas.
+FIX-533, regular tetrahedron with side 1, power 4: exact 20.25, baseline 46.765 | new 20.25. After dilation by 1.7: baseline 27.509 | new 20.25.
+FIX-534, the same: force pass baseline 93.531 for its value 46.765 | new: equal. bi_surface with integrand 1: 49.887 for 24.943 | new: equal.
+FIX-540, integrands 1 and 2 on the tetrahedron: baseline 49.887 for both | new 24.943 and 49.887. All orders of two and three integrands agree, with 1, 2 and 8 threads.
+  The sums now belong to the method instance (vertex_sums in quantity.h).
+FIX-541, integrand x4^2 in 4D: force on vertex 3, fourth coordinate, differences give 43.670; baseline -0.213, and not the same with 2 threads | new agrees.
+FIX-544, side 1, power 4: force on vertex 2, z: baseline -6.364, differences 0 | new 0. The energy does not change under dilation.
+Force from the weights, all three methods: baseline had a third of the area derivative and went around the vertex from facet to facet, which
+  needs exactly two facets on each edge. The force now takes every facet of the vertex (edges in the string model, simplices in the simplex model).
+Simplex model, facet_knot_energy: baseline value 0, exact 21.845 | new 21.845. Surfaces of dimension 2 in 3D and 4D and of dimension 3 in 4D:
+  values exact, forces agree with differences to 6e-7.
+The manual now gives surface_knot_power, default 4, for both facet methods; it named knot_power, default 2.
+
+Other checks on the new build: hessian-check against the baseline 104 cases, 0 differ; iterate 52, dump 66, solve, smoke, threaded-hessian,
+test_real_engine: pass. AddressSanitizer, group 14 and one model loaded twice: only path_open (FIX-700).
+GUI routes (GUI not rebuilt, new engine): quantity-tools 161/161, second-order 344/344.
+New entry, on both builds: FIX-725, bi_surface with an integrand that is not even.
+
+## FIX-722 (40f2e26e)
+
+- calc_quant_hess() uses modulus*(-pressure) for a fixed function quantity, and the constraint gradient has the modulus once.
+- `hessian` steps of `fixed = 1 modulus 3 function part.value` give the positions of `method part` within 1e-12, sparse and dense; before, the function form ended elsewhere (pressure 2.2 against 0.053).
+- With `function part.value^2`, sparse and dense reach the same string. The sparse way converges only linearly there (about a factor 10 per step); likely sp_CHinvC() leaves out the low rank part. To be entered as FIX-737.
+- Check: `scripts/iterate-check.py`, "the matrix of a fixed function quantity".
+
+## FIX-716, 717, 723, 724, 725, 705 (c3c51f51)
+
+- 716: the value was multiplied by the star length twice; the gradient was rewritten. Value against an exact sum and force against differences, powers 2 and 3.
+- 717: local_hooke starts from an edge of the vertex when there is no facetedge. Soapfilm and string models.
+- 723: instance_attribute() has its own q_info (attr_q_info), so a length read inside a vertex method no longer overwrites the method's data. The convert tests of the knot, facet_knot and bi_surface models are no longer skipped.
+- 724: knot_energy pairs only vertices of the quantity; element_modulus is a charge factor. Global quantities without a modulus keep their digits (each pair once).
+- 725: bi_surface takes the mean of both orders, each at its own first vertex. Even integrands keep their digits.
+- 705: stress_integral refuses an integrand with coordinates (ERROR 5920).
+- Check: `py -3 scripts/method-check.py <evolver> --only 13 14` (303 models and the new ones pass).
+- New entry FIX-739: uniform_knot_energy on part of the vertices (20 on corner 1 of a square of side 2, 8 on corner 3).

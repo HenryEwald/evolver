@@ -1,0 +1,52 @@
+Group 16, first part. Task 25: FIX-560 to FIX-563 (Klein strings). Engine sources at 2802ffcc, 2026-12-31.
+scripts/method-check.py --only 560 561 562 563: 153 models. New: 0 fail. Baseline: 119 fail (560 3 of 9, 561 2 of 10, 562 99 of 119, 563 15 of 15).
+All groups on the new build: 917 models, 0 fail, except named-gravity (FIX-515, waits for a decision).
+
+FIX-560: tension 3 from (0,0) to (1/2,0): force on the head -4, the baseline gives -4/3. Force against differences of the energy and an 80-digit
+  reference in 2D and 3D, tensions 1 and 3; the same before and after convert_to_quantities.
+FIX-561: (2,0) and (-2,0), and (2,0) and (2,0.1): ERROR 2087 with KLEIN_METRIC and with the named method; the baseline gives a length.
+  One point outside or on the circle: ERROR 2087 on both builds.
+FIX-562: (0,0) to (2^-30,0) with tension 3: 2.7939677238464355e-09 = 3 atanh(2^-30), also in the FLOAT128 build; the baseline gives 0.
+  Lengths of about 1e-12 to 10 from the centre, (0.3,-0.2), and points at 1e-4 and 1e-10 from the circle, along and across the radius: length and
+  gradient equal the 80-digit reference to 1e-11 (relative). Left out: points that rounding puts on another point or within 1e-14 of the circle.
+  Coincident endpoints: length 0 and warning 3107 in the force, as before.
+FIX-563: decided to refuse, as the manual allows only the linear model. quadratic, M 2, lagrange 1 and lagrange 3 give ERROR 5908 and the surface
+  stays as it was (energy 0.549306144334055, 2 vertices, g still works). Datafiles in these models are refused, too, also for klein_area.
+  Not covered: a planar Lagrange string of order 2 without KLEIN_METRIC crashes on load on both builds with any method (FIX-713).
+
+Other checks on the new build: hessian-check against the baseline 104 cases, 0 differ; dump-check 66, smoke, threaded-hessian, test_real_engine,
+unit suite manualindex: pass. FLOAT128 build in WSL compiles.
+GUI routes (GUI not rebuilt, new engine): ide-port-metric-view 39/39, second-order 344/344, flow-models 269/269.
+Found and recorded: FIX-728 (Klein area of small facets), on both builds.
+
+Group 16, second part. Task 26: FIX-564 to FIX-567 and FIX-576 to FIX-579 (general metrics). Engine sources at 162680a9, 2026-12-31.
+scripts/metric-check.py: 89 cases. New: 0 fail. Baseline: 65 fail.
+scripts/method-check.py --only 566 578 579: 12 models (position-dependent metric with products; linear, quadratic, lagrange 1 and 2; force and
+  Hessian against differences). New: 0 fail. Baseline: 8 fail. All of group 16: 165 models, 0 fail. All groups: 928 models, 0 fail.
+
+FIX-564: gravity 1, body of density 1, unit triangle at z = 1: z forces -1/6 at each vertex, sum -1/2, with conformal_metric 1, METRIC and without a
+  metric; the baseline gives 0. Also conformal 1+x^2+z and KLEIN_METRIC, before and after conversion.
+FIX-565: metric components are local to each call. Films and strings with position-dependent metrics, converted, 1, 2 and 8 threads, nine engines
+  at the same time: 1201 lines of energy, area and force sums for each, and 3 Hessian passes; every line equals -p1.
+  Baseline, general metric on a film, 151 lines: every line differs from -p1 with 2 and with 8 threads.
+FIX-566, 576, 577: one rule (publish_measure() in quantity.c). Only the default instance sets the stored length or area, before density and modulus,
+  and adds to the total; if it has no measure or is not evaluated, element_measure() (metric.c) does both.
+  Identity metric and metric_facet_area of modulus 2: area 1/2, energy 3/2 (baseline area 1). A second facet_area in the quadratic model: the same.
+  conformal_metric 4, tension 1: energy 2, area 2, Euclidean measure 1/2. Klein string to (1/2,0), tension 3: length atanh(1/2). Wulff "lens",
+  converted: area 1/2, energy 1/4. Lengths 2 and 3 after moving the head of a conformal string from 1 to 1.5, tension 3, read without recalc.
+  Totals, stored values and energies equal general integrals of the same metric to 1e-11: strings and films, linear, quadratic, lagrange 3,
+  tensions 1 and 3, before and after a move. Also with default_area.modulus or default_length.modulus 0.
+FIX-567: diag(1,pp,1), diag(pp,pp,1) and an indefinite metric with off-diagonal terms, pp set to -1 after loading: ERROR 2170 with and without
+  conversion. Collinear triangle: area 0 and no error.
+FIX-578, 579: metric_edge_length alone gives 2 for an edge of length 2, in strings and on films. In simplex models whose edges are not of
+  dimension 1: ERROR 5909. Found with it: its Hessian and force in linear models wrote past the end of an array (crash); repaired.
+Not changed: total_area of Wulff films that are not converted is still the Wulff energy (FIX-575, task 27).
+
+Other checks on the new build: smoke, threaded-hessian, determinism (1, 2, 3, 4, 8 threads), test_real_engine: pass. hessian-check against the
+baseline 104 cases, 0 differ. settings 418, dump 66, solve, simplex 197, meshcache 24, hess-reuse 51, content 591, curvature 159, arc 321,
+iterate 52: 0 fail.
+GUI routes (GUI not rebuilt, new engine): ide-port-metric-view 39/39, flow-models 269/269, second-order 344/344.
+
+FIX-728 (f228a11a): klein_area_all() (src/klein.c) takes tan(area/2) from the vertices, for value and gradient.
+method-check.py --only 16: 181 models, 0 fail; the klein-area models compare area and force with exact values for
+sides 0.3 to 1e-5 at three places, a large facet, and facets in space dimensions 3 and 4.

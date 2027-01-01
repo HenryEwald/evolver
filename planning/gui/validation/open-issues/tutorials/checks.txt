@@ -1,0 +1,66 @@
+Group 23, Tutorials. Task 42: FIX-478, FIX-491. Code at ef4213be, 2027-01-01.
+
+FIX-478 Cancelled Rename preview. The dialog sets its name with the signals blocked, after the step has started, so the
+watch kept the empty name as its base. If the field had the focus when the dialog closed, "angle" was judged a change.
+Whether the field gets the focus depends on the window system, hence the intermittent failure. The watch now takes the
+base again when the field gets the focus, unless the learner has typed there or a value is still being judged.
+  unit tutorialTargetWatch (new; sends the focus events itself): before the fix 7 of 8 checks failed in 3 of 3 runs
+  (an early version of the suite; two of the 7 were faults of the test's own popup case, since removed).
+  After it 8/8 in 3 of 3 runs: Rename preview, Enter, another window, a number field and an editable list filled by
+  code do not count; a typed name and an arrow's change do.
+  route tutorial-coach 194/194 in 4 of 4 runs at the same time.
+
+FIX-491 `g 5` typed in the console. isStepCommand() and isRunCommand() now ask classifyCommand(), so action steps, Try
+steps, predictions, challenges and the recorder agree. The Run button with the count at 1 is still a run.
+`g 0` and `go 0` count as neither: a challenge and a prediction took `g 0` for a step before.
+  unit tutorialChallenge 43/43 (7 failed before): 11 spellings of a step or a run, and 13 commands that are neither
+  (`g 0`, `G 5`, `g := 5`, `gogo`, `gg 5`, `m 5`, `r`, `{ g 5 }` and others).
+  Bundled lessons that wait for a step or a run (read, 15 places in 9 files): each asks for Step, Run or iterations,
+  and only `g`, `g 1` and `g n` are new for them. No unrelated command completes one.
+  route learn-maker 1178/1178, with a new check: `g 5` from the console is noted as a run.
+
+Regression: routes tutorial-practice 70, tutorial-exercise 64, tutorial-p5 61, tutorial-tube 61, tutorial-author 29,
+learn 1064, learn-own 80, learn-agent 41, learn-review 36, learn-walk-current 294, learn-walk-split 471,
+learn-walk-study 170, learn-walk-editor 166 and learn-walk-agent 142 pass. 508 unit suites: one check, in learnRecorder,
+expected the old rule for `g 10`; corrected, 26/26.
+Not passing:
+  learn-walk-problems 528/531 and learn-walk-evolve 486/489 with 11 route groups at the same time. Alone, layers,
+  channel and corner pass 164/164 twice, and select passes twice.
+  hessian-step (learn-walk-first) and hessian-opts (learn-walk-evolve) fail one check each, every time, also with the
+  parent's two source files: recorded as FIX-743.
+  learn-walk-design 203/205, the STEP import: recorded as FIX-742.
+
+
+Task 43: FIX-482, FIX-492, FIX-500. Code at df3e0762, 2027-01-01.
+
+FIX-482 Cut labels on the coach card. Two causes: the footer was one row, so buttons were pressed below the width of
+their labels when they did not fit; and a label changed after the layout kept the old width until a later event. The
+footer now wraps, the actions stay at the right end, and the layout is renewed with the card.
+  unit tutorialCardFooter (new): 14 footers with the longest labels of each step kind, at card widths 300, 360 and 420.
+  Before the fix 37 of 42 checks failed ("Reveal answer" had 48 px and needs 83); after it 42/42, at display scales
+  1, 1.25, 1.5 and 2.
+  The learn-walk routes now check every footer they show; none cuts a label. Picture converge-02-predict.png looked at:
+  Back, Hint, Reveal answer and Record prediction are whole.
+
+FIX-492 Show target for a command on another ribbon tab. The button was not found by the command it runs, so the card
+opened every panel and gave up. Show target now opens the ribbon tab and rings the button. A command that only a menu
+has is named by its menu ("How to reach it: Design menu > Save design As.").
+  route tutorial-coach 201/201, seven new checks: with the DESIGN tab open the card offers Show target, which opens
+  FLUID and rings Fluid setup; a click on it completes the step; the menu command says its menu. Picture looked at.
+  route learn-maker keeps the recorded Fluid setup step and plays it.
+
+FIX-500 Pattern of a goal's command. New field "Pattern of the command" under the outcome. The line below says whether
+it matches the recorded command, misses it, or has none to compare with. A pattern that is no regular expression or
+matches every command is not stored ("every" is judged on nine unrelated commands).
+  unit learnStepChoices 66/66: a wider dump pattern matches the recorded file and another one; 16 patterns that match
+  everything are refused; 7 patterns like those of the bundled lessons are accepted.
+  route learn-maker 1186/1186: typed, matched, missed, three refused, the step keeps the last usable one. Picture
+  looked at.
+
+Regression: 509 unit suites. Routes learn 1064, learn-own 80, learn-review 36, learn-agent 41, tutorial 62,
+tutorial-practice 70, tutorial-exercise 64, tutorial-author 29, tutorial-tube 61, tutorial-p5 61, control-help 60,
+workspace-navigation 181, workspace-visual 231, usability 70, learn-walk-current 294, -split 471, -study 170,
+-editor 166, -agent 142, -problems 600.
+Not passing: learn-walk-first 1110/1111 and learn-walk-evolve 532/533 (FIX-743), learn-walk-design 203/205 (FIX-742),
+agent-overlay 84/85: its last check compares the cursor position, which has no valid value on the separate desktop the
+route ran on (-433727157 was read); injected and hardware input were both 0. Not run on the parent commit.

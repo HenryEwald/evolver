@@ -193,8 +193,6 @@ extern int clip_coeff_global;
 extern REAL clip_coeff[MAXCLIPS][MAXCOORD+2];
 extern int clip_coeff_set_flag;
 
-extern REAL **vgev;  /* vector vol grads, for approx curvature */
-extern REAL **vgef;  /* form vol grads, for approx curvature */
 
 /* auxiliary structures needed to hold accumulated data for some
    squared curvature methods */
@@ -653,6 +651,7 @@ extern char volume_method_name[100];  /* for replacing default */
 extern char area_method_name[100];  /* for replacing default */
 extern char length_method_name[100];  /* for replacing default */
 extern int  length_method_number;  /* for replacing default */
+extern int  area_method_number;  /* the same for facets; -1 for strings */
 extern int dirichlet_flag;  /* to do area hessian with Dirichlet hessian */
 extern int sobolev_flag;  /* to do area hessian with Sobolev hessian */
 extern REAL **vproj_base; /* vertex projection matrix row pointers */
@@ -698,6 +697,7 @@ extern REAL **ritzvecs;
 
 // Bits for flags2 of struct global
 #define NO_DUMP_BIT  0x00000001
+#define VALUE_INPUT  0x00000002  /* see value_input_changed() */
 
 extern struct expnode torus_period_expr[MAXCOORD][MAXCOORD];
 extern struct expnode torus_display_period_expr[MAXCOORD][MAXCOORD];
@@ -739,6 +739,7 @@ extern struct cmdfile {
             int line;                /* for error reporting */
             int datafile_flag;       /* whether datafile    */
             int file_no;
+            int top_datafile;        /* the loaded datafile, not an include */
          } cmdfile_stack[NESTDEPTH],datafile_stack[NESTDEPTH];
 
 extern int datafile_flag;  /* 1 for datafile, 0 for command so expression
@@ -861,7 +862,6 @@ extern vertex_id comp_quant_vi; /* during calc_quant_hess */
 extern vertex_id comp_quant_vj; /* during calc_quant_hess */
 
 extern REAL *f_sums;  /* facet_knot_energy, for sums to all other vertices */
-extern REAL *bi_sums;  /* b_surface method, for sums to all other vertices */
 
 /*extern char yytext[];*/
 extern char *yytext;
@@ -911,7 +911,11 @@ extern THREAD_LOCAL int file_element;
 /* Before the evaluation of formulas for an element.  It must not write to
    memory that the threads share, since that takes longer than the element. */
 #define SET_FILE_ELEMENT(id) \
-  { if ( file_values_flag ) file_element = ordinal(get_original(id))+1; }
+  { if ( file_values_flag ) file_element = file_value_index(id); }
+/* Element number of id in a parameter file, 0 to 999; 0 for a number that a
+   file cannot hold. */
+#define file_value_index(id) \
+  ( (ordinal(get_original(id)) < 999) ? ordinal(get_original(id))+1 : 0 )
 extern REAL real_val;
 extern int attr_etype; /* for ATTRIBUTE parse */
 extern int subtype; /* for INDEXED_SUBTYPE parse */
@@ -993,6 +997,7 @@ struct extra { char name[ATTR_NAME_SIZE+1];
 #define READ_ONLY_ATTR   0x10
 #define VIRTUAL_ATTR     0x20
 #define INTERNAL_ATTR    0x40
+#define VALUE_INPUT_ATTR 0x80  /* see value_input_changed() */
 
 /* useful for debugging */
 extern struct extra *Extras[NUMELEMENTS];
@@ -2011,11 +2016,7 @@ extern REAL **bezier2invert[MAXLAGRANGE];
 extern REAL **bezier2revert[MAXLAGRANGE];
 extern REAL **bezier_refine_2d[MAXLAGRANGE];
 
-extern REAL **metric;  /* metric values at a point */
-extern REAL ***metric_partial; /* partial derivatives of metric */
-extern REAL **det_array;    /* tangent vector dot products */
 /*extern REAL **tang; */    /* tangents to surface at point */
-extern REAL euclidean_area;    /* euclidean area for conformal metrics */
 extern int klein_metric_flag;
 extern int metric_convert_flag; /* whether to do form-to-vector conversion */
 
@@ -2088,15 +2089,34 @@ typedef void SYM_WRAP();      /* points to user-defined wrap function */
 typedef WRAPTYPE SYM_COMP(); /* points to group composition function */
 typedef WRAPTYPE SYM_INV (); /* points to group inverse function      */
 typedef void SYM_FORM();      /* points to form pullback function      */
+typedef void SYM_HESS();      /* points to second derivative function  */
 #else
 typedef void SYM_WRAP(REAL*,REAL*,WRAPTYPE);
 typedef WRAPTYPE SYM_COMP(WRAPTYPE,WRAPTYPE);
 typedef WRAPTYPE SYM_INV (WRAPTYPE);
 typedef void SYM_FORM(REAL*,REAL*,REAL*,WRAPTYPE);
+typedef void SYM_HESS(REAL*,REAL (*)[MAXCOORD],REAL*,WRAPTYPE);
 #endif
+/* What these functions get and give.  Let F be the action of wrap, so that
+   (*sym_wrap)(x,y,wrap) sets y = F(x).
+
+   (*sym_form_pullback)(x,xform,yform,wrap):  the chain rule for gradients.
+     x      input: the stored point, before the wrap.  Never F(x).
+     yform  input: the gradient of a function E(y) at y = F(x).
+     xform  output: the gradient of E(F(x)) by x,
+              xform[i] = sum over k of yform[k]*dF_k/dx_i.
+   (*sym_form_hessian)(x,hess,yform,wrap):  what the curvature of F adds to
+     the second derivatives of E(F(x)).  x and yform as above.
+     hess   output: hess[i][j] = sum over k of yform[k]*d2F_k/dx_i dx_j.
+     sym_form_hessian is NULL if F is affine for every wrap of the group.
+
+   Inputs are not changed, and may not overlap the output.  Every wrap is
+   valid, with 0 for the identity.  The functions may be the first ones of
+   the group that are called, and worker threads call them, too. */
 extern SYM_WRAP *sym_wrap;
 extern int         sym_flags;
 extern SYM_FORM *sym_form_pullback;
+extern SYM_HESS *sym_form_hessian;
 extern SYM_INV  *sym_inverse;
 extern SYM_COMP *sym_compose;
 /* structure for registry.c */
@@ -2107,6 +2127,7 @@ struct sym_registry {
     SYM_COMP *compose; /* group composition function */
     SYM_INV  *inverse; /* group inverse function */
     SYM_FORM *pullback; /* form pullback function */
+    SYM_HESS *second;   /* second derivative function, NULL if affine */
     };
  extern struct sym_registry sym_register[]; /* actual in registry.c */
 /* flag bits */
@@ -2316,6 +2337,7 @@ extern int element_unlocks;
 #define TH_ADD_BLOCKS      27
 #define TH_VERTEX_LOOP     28
 #define TH_DUMP_TEXT       29
+#define TH_MEASURE         30
 
 #ifdef PTHREAD_LOG
 struct thread_event { /* for tracking thread events */
@@ -2393,6 +2415,8 @@ struct thread_data {  /* per thread data, pointed to by thread_data_key */
          int frame_spot; /* start of topmost frame */
 
          struct qinfo q_info;  /* quantity calculation data */
+         struct qinfo attr_q_info;  /* for instance_attribute(), which a method
+                                      may call for a length or area */
          struct quant_block *q_block;  /* see quantblk.c */
 
 #ifdef PTHREAD_LOG

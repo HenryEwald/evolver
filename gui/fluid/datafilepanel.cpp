@@ -186,6 +186,16 @@ void LineNumberGutter::paintEvent(QPaintEvent *event)
 }
 
 // Byte offsets of generatedRanges() become editor character positions.
+// Where the piece of text from `begin` ends: before a line break, so the next one starts with it.
+qsizetype pieceEnd(const QString &plain, qsizetype begin)
+{
+    constexpr qsizetype size = 60000;
+    if (plain.size() - begin <= size)
+        return plain.size();
+    const qsizetype at = plain.indexOf(QLatin1Char('\n'), begin + size);
+    return at < 0 ? plain.size() : at;
+}
+
 QVector<Fluid::LockedRange> lockedPositions(const QString &plain)
 {
     const QByteArray bytes = plain.toUtf8();
@@ -267,6 +277,11 @@ DatafilePanel::DatafilePanel(QWidget *parent)
         if (userTextEdited)
             userTextEdited(Fluid::readDesignFile(text()).userText);
     });
+    fill = new QTimer(this);
+    fill->setInterval(0);
+    connect(fill, &QTimer::timeout, this, [this] {
+        addPiece();
+    });
     // Every input path (keys, AltGr, IME, menus, drops) ends here: an edit
     // that changed a generated or design block is put back.
     connect(editor->document(), &QTextDocument::contentsChanged, this, [this] {
@@ -328,21 +343,69 @@ void DatafilePanel::setText(const QByteArray &fileText)
 void DatafilePanel::replaceText(const QString &plain)
 {
     accepted = plain;
-    if (plain != editor->toPlainText()) {
+    if (filling()) {
+        // The place kept from before the fill stays the one to go back to.
+        fill->stop();
+    } else if (plain == editor->toPlainText()) {
+        locked = lockedPositions(plain);
+        refreshSelections();
+        return;
+    } else {
         const QTextCursor before = editor->textCursor();
-        const int line = before.blockNumber();
-        const int column = before.positionInBlock();
-        const int scroll = editor->verticalScrollBar()->value();
-        settingText = true;
-        editor->setPlainText(plain);
-        settingText = false;
-        const QTextBlock block = editor->document()->findBlockByNumber(qMin(line, editor->document()->blockCount() - 1));
-        QTextCursor after(block);
-        after.setPosition(block.position() + qMin(column, block.length() - 1));
-        editor->setTextCursor(after);
-        editor->verticalScrollBar()->setValue(scroll);
+        keptLine = before.blockNumber();
+        keptColumn = before.positionInBlock();
+        keptScroll = editor->verticalScrollBar()->value();
     }
-    locked = lockedPositions(plain);
+    filled = pieceEnd(plain, 0);
+    settingText = true;
+    editor->setPlainText(plain.left(filled));
+    settingText = false;
+    if (filled < plain.size()) {
+        locked.clear();
+        editor->setReadOnly(true);
+        fill->start();
+        return;
+    }
+    finishText();
+}
+
+// FIX-508: a long text goes in piece by piece, so the window stays usable.
+// Until the last piece the editor is read-only, and text() is the whole text.
+void DatafilePanel::addPiece()
+{
+    const qsizetype end = pieceEnd(accepted, filled);
+    QTextCursor last(editor->document());
+    last.movePosition(QTextCursor::End);
+    settingText = true;
+    last.insertText(accepted.mid(filled, end - filled));
+    settingText = false;
+    filled = end;
+    if (filled == accepted.size()) {
+        fill->stop();
+        finishText();
+    }
+}
+
+void DatafilePanel::finishFilling()
+{
+    while (filling())
+        addPiece();
+}
+
+bool DatafilePanel::filling() const
+{
+    return fill->isActive();
+}
+
+void DatafilePanel::finishText()
+{
+    editor->setReadOnly(false);
+    const QTextBlock block = editor->document()->findBlockByNumber(qMin(keptLine, editor->document()->blockCount() - 1));
+    QTextCursor after(block);
+    after.setPosition(block.position() + qMin(keptColumn, block.length() - 1));
+    editor->setTextCursor(after);
+    editor->verticalScrollBar()->setValue(keptScroll);
+    locked = lockedPositions(accepted);
     refreshSelections();
 }
 
@@ -357,7 +420,7 @@ void DatafilePanel::flushPendingEdit()
 
 QByteArray DatafilePanel::text() const
 {
-    QByteArray bytes = editor->toPlainText().toUtf8();
+    QByteArray bytes = (filling() ? accepted : editor->toPlainText()).toUtf8();
     if (crlf)
         bytes.replace("\n", "\r\n");
     return bytes;
@@ -419,6 +482,8 @@ bool DatafilePanel::eventFilter(QObject *watched, QEvent *event)
     }
     if (event->type() != QEvent::KeyPress)
         return QWidget::eventFilter(watched, event);
+    // Typing starts on the whole text, and no key is lost.
+    finishFilling();
     const auto key = static_cast<QKeyEvent *>(event);
     // Undo and Redo reach Design Undo, after any typing burst is applied.
     if (key->matches(QKeySequence::Undo) || key->matches(QKeySequence::Redo)) {

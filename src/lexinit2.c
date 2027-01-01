@@ -26,8 +26,16 @@
 
 void torus_period_init()
 { int i;
+  static int period_dim;  /* dimension of the matrices */
 
-  if ( web.torus_period ) return;
+  if ( web.torus_period )
+  { if ( period_dim == SDIM ) return;
+    /* space_dimension came after symmetry_group "torus" */
+    free_matrix(web.torus_period);
+    free_matrix(web.inverse_periods);
+    free_matrix(web.inverse_periods_tr);
+  }
+  period_dim = SDIM;
 
   web.torus_period = dmatrix(0,SDIM-1,0,SDIM-1);
   web.inverse_periods = dmatrix(0,SDIM-1,0,SDIM-1);
@@ -200,19 +208,26 @@ void read_parameter()
       p->value.file.value_file = mycalloc(strlen(yytext)+1,1);
       strcpy(p->value.file.value_file,yytext);
       p->value.file.values = (REAL *)mycalloc(1000,sizeof(REAL));
+      /* A line holds an element number and its value; others are skipped. */
       while ( fgets(msg,msgmax,pfd) )
       {
 #ifdef FLOAT128
-        k = atoi(msg);
-        strtok(msg," \t");
-        val = atof(strtok(NULL," \t"));
+        char *num = strtok(msg," \t\r\n");
+        char *text = num ? strtok(NULL," \t\r\n") : NULL;
+        char *end,*vend;
+        if ( text == NULL ) continue;
+        k = (int)strtol(num,&end,10);
+        strtod(text,&vend);
+        if ( *end || vend == text ) continue;
+        val = atof(text);
 #elif defined(LONGDOUBLE)
-        sscanf(msg,"%d %Lf",&k,&val);
+        if ( sscanf(msg,"%d %Lf",&k,&val) != 2 ) continue;
 #else
-        sscanf(msg,"%d %lf",&k,&val);
+        if ( sscanf(msg,"%d %lf",&k,&val) != 2 ) continue;
 #endif
-        if ( k >= 1000 )
-        { kb_error(1677,"Too high element number in parameter file.\n",WARNING);
+        if ( k < 0 || k >= 1000 )
+        { kb_error(1677,"Element number in parameter file not 0 to 999.\n",
+              WARNING);
           break;
         }
         p->value.file.values[k] = val;
@@ -894,7 +909,7 @@ void read_surface_energy()
 */
 
 int read_method_instance()
-{ char mname[40];
+{ char mname[MNAMESIZE+1]; /* room to see that a name is too long */
   int mi = -1;
 
   tok = yylex(); /* name */
@@ -905,7 +920,8 @@ int read_method_instance()
   { mi = yylval.i;  /* redefinition or was forward */
   }
  
-  strncpy(mname,yytext,sizeof(mname));
+  strncpy(mname,yytext,MNAMESIZE);
+  mname[MNAMESIZE] = 0;
   tok = yylex();
   if ( tok == ';' ) /* forward definition */
   { verb_flag = 0;
@@ -1940,20 +1956,15 @@ void string_fixup()
 *
 */
 
+#define MAXPHASE 10000  /* keeps the tension table below 1 GB */
+
 void phase_initialize(char *phasename)
 {
   FILE *pfd;
   int i,j;         /* which phases */
+  int count;       /* from the first line */
   REAL value;
   char line[200];
-  int one = 1;
-
-  phase_flag = 1;
-
-  if ( web.representation == STRING )
-    F_PHASE_ATTR = add_attribute(FACET,"phase",INTEGER_TYPE,0,&one,0,NULL,MPI_NO_PROPAGATE);
-  else
-    B_PHASE_ATTR = add_attribute(BODY,"phase",INTEGER_TYPE,0,&one,0,NULL,MPI_NO_PROPAGATE);
 
   /* save  name */
   strncpy(phase_file_name,phasename,sizeof(phase_file_name));
@@ -1965,7 +1976,20 @@ void phase_initialize(char *phasename)
     return;
   }
 
-  fscanf(pfd,"%d",&phasemax);
+  if ( (fscanf(pfd,"%d",&count) != 1) || (count < 0) || (count > MAXPHASE) )
+  { fclose(pfd);
+    sprintf(errmsg,"Phase file %s must start with the number of phases, 0 to %d.\n",
+      phasename,MAXPHASE);
+    kb_error(5901,errmsg,DATAFILE_ERROR);
+    return;
+  }
+  if ( (F_PHASE_ATTR || B_PHASE_ATTR) && (count < phasemax) )
+  { fclose(pfd);  /* ADDLOAD: elements may have the higher phases */
+    kb_error(5902,"Phase file has fewer phases than the loaded surface.\n",DATAFILE_ERROR);
+    return;
+  }
+  phasemax = count;
+  phase_flag = 1;
   phase_data = dmatrix(0,phasemax,0,phasemax);
   for ( i = 0 ; i <= phasemax ; i++ )
      for ( j = 0 ; j <= phasemax ; j++ ) 
@@ -1973,16 +1997,11 @@ void phase_initialize(char *phasename)
   while ( fgets(line,sizeof(line),pfd) )
   { 
 #ifdef FLOAT128
-    char *c;
-    c = strtok(line," \t");
-    if ( !c ) continue;
-    i = atoi(c);
-    c = strtok(NULL," \t");
-    if ( !c ) continue;
-    j = atoi(c);
-    c = strtok(NULL," \t");
-    if ( !c ) continue;
-    value = atof(c);
+    int used = 0;
+    char *end = line;
+    if ( sscanf(line,"%d %d%n",&i,&j,&used) == 2 )
+      value = strtoflt128(line+used,&end);
+    if ( used && (end != line+used) )
 #elif defined(LONGDOUBLE)
     if ( sscanf(line,"%d %d %Lf",&i,&j,&value) == 3 ) 
 #else
@@ -1992,7 +2011,8 @@ void phase_initialize(char *phasename)
       { sprintf(errmsg,"Bad phase numbers: %d %d\n",i,j);
         kb_error(1747,errmsg,DATAFILE_ERROR);
       }
-      phase_data[i][j] = phase_data[j][i] = value;
+      else
+        phase_data[i][j] = phase_data[j][i] = value;
     }
   }
   fclose(pfd);
@@ -2202,54 +2222,28 @@ void read_transform_generators(int count /* number, if known from command */ )
   calc_view_transform_gens();
 } // end read_transform_generators()
 
-/***************************************************************************
+/****************************************************************************
 *
-* function: convert_to_quantities()
+* function: new_length_instance()
 *
-* purpose: convert numbered quantities, surface energies, and 
-*             constraint integrals to named quantities. 
-*             Used in everything_quantities mode.
+* purpose: Make a method instance for the length of edges, as the model
+*          and metric call for.  named: the user may have chosen the method.
+*
+* return:  instance number, -1 if the model has none
 */
-
-void convert_to_quantities()
-{
-  int gq;
-  int meth;
-  char inst_name[40];
-  char qname[100];
+static int new_length_instance(
+  char *inst_name,
+  int named
+)
+{ int meth;
   int i,j;
-  body_id b_id;
-  edge_id e_id; 
-  int q;
   char formula[1000];
   char *gformula;
 
-  if ( everything_quantities_flag ) return;
-
-  if ( web.wulff_flag && (web.dimension != 2) ) 
-     kb_error(1754,"Can't do wulff energy method for strings yet.\n",RECOVERABLE);
-
-#ifdef MPI_EVOLVER
-  if ( this_task == MASTER_TASK )
-  { mpi_convert_to_quantities();
-    outstring("Converting to all named quantities...");
-  }
-#else
-  outstring("Converting to all named quantities...");
-#endif
-
-  /* set up default length or area quantities */
-  if ( web.representation == STRING )
-  {  q = new_quantity("default_length",Q_ENERGY);
-     default_area_quant_num = q;
-  }
-  else q = new_quantity("default_length",Q_INFO);
-  GEN_QUANT(q)->flags |= DEFAULT_QUANTITY; 
-  
-  if ( length_method_name[0] )
+  if ( named && length_method_name[0] )
   { meth = find_method_instance(length_method_name);  /* user instance? */
     if ( meth < 0 )  /* try pre-defined method */
-    { meth = new_method_instance(length_method_name,"default_length_inst");
+    { meth = new_method_instance(length_method_name,inst_name);
       METH_INSTANCE(meth)->flags |= DEFAULT_INSTANCE;
     }
   }
@@ -2258,12 +2252,12 @@ void convert_to_quantities()
     meth = -1;
   }
   else if ( klein_metric_flag )
-  { meth = new_method_instance("klein_length","default_length_inst");
+  { meth = new_method_instance("klein_length",inst_name);
     METH_INSTANCE(meth)->flags |= DEFAULT_INSTANCE;
   }
   else if ( web.conformal_flag )
   {  int oldflag = datafile_flag;
-     meth = new_method_instance("edge_scalar_integral","default_length_inst");
+     meth = new_method_instance("edge_scalar_integral",inst_name);
      METH_INSTANCE(meth)->flags |= DEFAULT_INSTANCE;
      strcpy(formula,"density*sqrt(");
      gformula = print_express(&web.metric[0][0],'X');
@@ -2282,7 +2276,7 @@ void convert_to_quantities()
   }
   else if ( web.metric_flag )
   {  int oldflag = datafile_flag;
-     meth = new_method_instance("edge_general_integral","default_length_inst");
+     meth = new_method_instance("edge_general_integral",inst_name);
      METH_INSTANCE(meth)->flags |= DEFAULT_INSTANCE;
      strcpy(formula,"density*sqrt(");
      for ( i = 1 ; i <= SDIM ; i++ )
@@ -2306,14 +2300,88 @@ void convert_to_quantities()
      cmdptr = NULL; datafile_flag = oldflag;
   }
   else if ( web.representation == STRING )
-  { meth = new_method_instance("density_edge_length","default_length_inst");
+  { meth = new_method_instance("density_edge_length",inst_name);
     METH_INSTANCE(meth)->flags |= DEFAULT_INSTANCE;
   }
   else
-  { meth = new_method_instance("edge_length","default_length_inst");
+  { meth = new_method_instance("edge_length",inst_name);
     METH_INSTANCE(meth)->flags |= DEFAULT_INSTANCE;
   }
+  return meth;
+} // end new_length_instance()
+
+/****************************************************************************
+*
+* function: apply_edge_tension_quantity()
+*
+* purpose: In the soapfilm model, an edge with a tension adds its length
+*          times the tension to the energy.  With all quantities named,
+*          that is the quantity default_edge_tension, on those edges only.
+*/
+void apply_edge_tension_quantity(edge_id e_id)
+{ int q,meth;
+
+  if ( (web.representation != SOAPFILM) || !(get_eattr(e_id) & DENSITY) )
+    return;
+  q = find_quantity("default_edge_tension");
+  if ( q < 0 )
+  { q = new_quantity("default_edge_tension",Q_ENERGY);
+    GEN_QUANT(q)->flags |= DEFAULT_QUANTITY;
+    meth = new_length_instance("default_edge_tension_inst",0);
+    if ( meth < 0 ) return;
+    METH_INSTANCE(meth)->flags |= IMPLICIT_INSTANCE|USE_DENSITY;
+    attach_method_num(q,meth);
+  }
+  apply_method_num(e_id,GEN_QUANT(q)->meth_inst[0]);
+} // end apply_edge_tension_quantity()
+
+/***************************************************************************
+*
+* function: convert_to_quantities()
+*
+* purpose: convert numbered quantities, surface energies, and
+*             constraint integrals to named quantities.
+*             Used in everything_quantities mode.
+*/
+
+void convert_to_quantities()
+{
+  int gq;
+  int meth;
+  char inst_name[40];
+  char qname[100];
+  int i,j;
+  body_id b_id;
+  edge_id e_id;
+  int q;
+  char formula[1000];
+  char *gformula;
+
+  if ( everything_quantities_flag ) return;
+
+  if ( web.wulff_flag && (web.dimension != 2) )
+     kb_error(1754,"Can't do wulff energy method for strings yet.\n",RECOVERABLE);
+
+#ifdef MPI_EVOLVER
+  if ( this_task == MASTER_TASK )
+  { mpi_convert_to_quantities();
+    outstring("Converting to all named quantities...");
+  }
+#else
+  outstring("Converting to all named quantities...");
+#endif
+
+  /* set up default length or area quantities */
+  if ( web.representation == STRING )
+  {  q = new_quantity("default_length",Q_ENERGY);
+     default_area_quant_num = q;
+  }
+  else q = new_quantity("default_length",Q_INFO);
+  GEN_QUANT(q)->flags |= DEFAULT_QUANTITY;
+
+  meth = new_length_instance("default_length_inst",1);
   length_method_number = meth;
+  area_method_number = -1;  /* strings have none */
   if ( meth >= 0 )
   {
     METH_INSTANCE(meth)->flags |= IMPLICIT_INSTANCE;
@@ -2371,11 +2439,15 @@ void convert_to_quantities()
      { meth = new_method_instance("density_facet_area","default_area_inst");
        METH_INSTANCE(meth)->flags |= DEFAULT_INSTANCE;
      }
+     area_method_number = meth;
      METH_INSTANCE(meth)->flags |= IMPLICIT_INSTANCE;
      METH_INSTANCE(meth)->flags |= USE_DENSITY;
      attach_method_num(q,meth);
      apply_method_num(NULLID,meth);  /* global method */
   }
+
+  /* edges of a film with a tension */
+  FOR_ALL_EDGES(e_id) apply_edge_tension_quantity(e_id);
 
   /* constraint energy integrals */
   for ( i = 0 ; i < web.maxcon ; i++ )

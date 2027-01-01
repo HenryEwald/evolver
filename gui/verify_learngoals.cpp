@@ -12,6 +12,7 @@
 #include "tutorial/player.h"
 #include "verifycapture.h"
 
+#include <QScrollArea>
 #include <QAbstractButton>
 #include <QAction>
 #include <QComboBox>
@@ -139,6 +140,13 @@ void verifyLearnGoals(Shell &shell, Engine &engine, const QDir &out, const std::
     click("makerTryRemove", 1);
     check(draft.step(maker->step()).value("try").toObject().value("criteria").toArray().size() == 1, "it can be removed");
 
+    // FIX-491: the console's short spelling is a run too.
+    maker->watchOutcomes(true);
+    send("g 5");
+    check(maker->goals.seen == QStringList({"engine.commandSucceeded\tg 5", "engine.runSucceeded\tg 5"}), "g 5 in the console counts as a run: " + maker->goals.seen.join(", "));
+    maker->watchOutcomes(false);
+    maker->goals.seen.clear();
+
     // Outcomes: only what is seen while Test or Record watches.
     send("g 1");
     check(maker->goals.seen.isEmpty(), "nothing is noted before Test or Record starts");
@@ -163,6 +171,25 @@ void verifyLearnGoals(Shell &shell, Engine &engine, const QDir &out, const std::
     draft.undoStack()->undo();
     QTest::qWait(40);
     check(criterion(1).value("event") == "engine.commandSucceeded" && box("makerTryOutcome")->currentText() == "\"go 5\" finished", "Undo takes the choice back");
+    // FIX-500: a pattern for more than the recorded command.
+    const auto found = [&] { auto l = qobject_cast<QLabel *>(find("makerTryFound")); return l ? l->text() : QString(); };
+    check(found() == "Matches the recorded command: go 5", "the pattern field says what it matches: " + found());
+    type("makerTryPattern", "^go [0-9]+$");
+    check(criterion(1).value("command") == "^go [0-9]+$" && found() == "Matches the recorded command: go 5", "a wider pattern is kept: " + text(criterion(1)) + ", " + found());
+    for (QWidget *w = find("makerTryFound"), *up = w; up; up = up->parentWidget())
+        if (auto *scroll = qobject_cast<QScrollArea *>(up)) scroll->ensureWidgetVisible(w, 0, 120);
+    QTest::qWait(50);
+    Verify::captureWindow(&shell, out, "maker-goal-pattern");
+    type("makerTryPattern", "^go 7$");
+    check(criterion(1).value("command") == "^go 7$" && found() == "Does not match the recorded command: go 5", "one that misses it says so: " + found());
+    for (const char *p : {".*", "go (", ""}) {
+        if (auto line = qobject_cast<QLineEdit *>(find("makerTryPattern"))) { line->setFocus(); line->selectAll(); line->insert(p); emit line->textEdited(p); }
+        check(criterion(1).value("command") == "^go 7$" && found().startsWith("Not used. "), QString("\"%1\" is refused: ").arg(p) + found());
+    }
+    type("makerTryPattern", "^go [0-9]+$");
+    check(found() == "Matches the recorded command: go 5", "the recorded command is still known: " + found());
+    maker->form()->focusField("try.criteria[1].command");
+    check(shell.focusWidget() == find("makerTryPattern"), "a problem with the pattern leads to its field");
     maker->form()->focusField("try.criteria[1].label");
     check(shell.focusWidget() == find("makerTryName", 1), "a problem in Check leads to its field");
     lookAtForm(shell, out, check, "try", "try.goal");

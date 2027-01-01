@@ -668,3 +668,133 @@ int mark_recalc_expr(struct expnode *ex)
 
   return count;
 } /* end mark_recalc_expr() */
+
+/*************************************************************************
+*
+* When a stored value is current (D-304): body volumes, named quantities and
+* method instances keep the global_timestamp of the pass that computed them.
+* Every change that can change such a value raises global_timestamp, so a
+* value is current if nothing raised it since.  Drawing the surface raises it
+* too, for the graphics, but changes no value; display_tick() remembers that.
+*/
+static long quiet_from,quiet_to;  /* only drawing between these */
+
+/* Tells the graphics that there is a new surface to draw. */
+void display_tick()
+{ if ( quiet_to != global_timestamp ) quiet_from = global_timestamp;
+  quiet_to = graph_timestamp = ++global_timestamp;
+} /* end display_tick() */
+
+int value_current(long stamp)
+{ return (stamp >= global_timestamp) ||
+     ((quiet_to == global_timestamp) && (stamp >= quiet_from));
+} /* end value_current() */
+
+/* The classic pass computes every body.  With named quantities a volume is
+   the value of the quantity of the body. */
+int body_volume_current(body_id b_id)
+{ if ( everything_quantities_flag )
+    return value_current(GEN_QUANT(get_body_volquant(b_id))->timestamp);
+  return value_current(fixed_volume_timestamp) ||
+         value_current(info_volume_timestamp);
+} /* end body_volume_current() */
+
+/*************************************************************************
+*
+* functions: value_input_changed(), value_attr_changed()
+*
+* purpose: Called after a command assigned a variable or an element
+*          attribute.  Raises global_timestamp if a method instance, or an
+*          integrand of a constraint or boundary, reads it.
+*          forget_value_inputs() is called when these may have changed.
+*/
+static int value_inputs_known;
+
+void forget_value_inputs()
+{ value_inputs_known = 0;
+} /* end forget_value_inputs() */
+
+static void mark_value_expr(struct expnode *,int);
+
+static void mark_value_attr(int type, int num, int depth)
+{ struct extra *ext = EXTRAS(type) + num;
+  ext->flags |= VALUE_INPUT_ATTR;
+  if ( ext->flags & FUNCTION_ATTR ) mark_value_expr(&ext->code,depth+1);
+} /* end mark_value_attr() */
+
+static void mark_value_expr(struct expnode *ex, int depth)
+{ struct treenode *node;
+
+  if ( ex == NULL || ex->start == NULL || depth > 10 ) return;
+  for ( node = ex->start ; node <= ex->root ; node++ )
+    switch ( node->type )
+    { case PUSHGLOBAL_NODE:
+      case PUSH_PERM_GLOBAL_NODE:
+        if ( (node->op1.name_id & ~GLOBMASK) != LOCALVAR )
+          globals(node->op1.name_id)->flags2 |= VALUE_INPUT;
+        break;
+      case FUNCTION_CALL_NODE:
+        mark_value_expr(&globals(node->op1.name_id)->value.proc,depth+1);
+        break;
+      case GET_EXTRA_ATTR_NODE:
+        mark_value_attr(node->op2.eltype,node->op3.extranum,depth);
+        break;
+      case ATTRIB_LVALUE_NODE:  /* element of an array attribute */
+        mark_value_attr(name_eltype(node->op2.name_id),
+                        node->op2.name_id & GLOBMASK,depth);
+        break;
+    }
+} /* end mark_value_expr() */
+
+static void mark_value_inputs()
+{ int i,j,k;
+
+  for ( i = 0 ; i < web.global_count ; i++ )
+    globals(i)->flags2 &= ~VALUE_INPUT;
+  for ( i = 0 ; i < NUMELEMENTS ; i++ )
+    for ( j = 0 ; j < web.skel[i].extra_count ; j++ )
+      EXTRAS(i)[j].flags &= ~VALUE_INPUT_ATTR;
+
+  for ( k = LOW_INST ; k < meth_inst_count ; k++ )
+  { struct method_instance *mi = METH_INSTANCE(k);
+    if ( mi->flags & Q_DELETED ) continue;
+    for ( i = 0 ; i < MAXMEXPR ; i++ ) mark_value_expr(mi->expr[i],0);
+    if ( mi->flags & ELEMENT_MODULUS_FLAG )
+      EXTRAS(mi->type)[mi->elmodulus].flags |= VALUE_INPUT_ATTR;
+  }
+  for ( i = 0 ; i < web.maxcon ; i++ )
+  { struct constraint *con = get_constraint(i);
+    if ( !(con->attr & IN_USE) ) continue;
+    for ( j = 0 ; j < SDIM ; j++ )
+    { if ( con->attr & CON_ENERGY ) mark_value_expr(con->envect[j],0);
+      if ( con->attr & CON_CONTENT ) mark_value_expr(con->convect[j],0);
+    }
+  }
+  for ( i = 0 ; i < web.bdrymax ; i++ )
+  { struct boundary *b = web.boundaries + i;
+    if ( !(b->attr & IN_USE) ) continue;
+    for ( j = 0 ; j < SDIM ; j++ )
+    { if ( b->attr & CON_ENERGY ) mark_value_expr(b->envect[j],0);
+      if ( b->attr & CON_CONTENT ) mark_value_expr(b->convect[j],0);
+    }
+  }
+  value_inputs_known = 1;
+} /* end mark_value_inputs() */
+
+void value_attr_changed(int type, int num)
+{ if ( !value_inputs_known ) mark_value_inputs();
+  if ( EXTRAS(type)[num].flags & VALUE_INPUT_ATTR ) global_timestamp++;
+} /* end value_attr_changed() */
+
+void value_input_changed(int name_id)
+{ switch ( name_id & GTYPEMASK )
+  { case ATTRIBNAME:
+      value_attr_changed(name_eltype(name_id),name_id & GLOBMASK);
+      break;
+    case EPHGLOBAL:
+    case PERMGLOBAL:
+      if ( !value_inputs_known ) mark_value_inputs();
+      if ( globals(name_id)->flags2 & VALUE_INPUT ) global_timestamp++;
+      break;
+  }
+} /* end value_input_changed() */

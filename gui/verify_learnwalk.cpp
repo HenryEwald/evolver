@@ -17,6 +17,7 @@
 #include "help/controllocator.h"
 #include "verify_learnwalk.h"
 #include "appsettings.h"
+#include "commandhistory.h"
 #include "assist/agentdrive.h"
 #include "assist/chatqueue.h"
 #include "automation.h"
@@ -31,6 +32,7 @@
 #include "learn/index.h"
 #include "mcp/discovery.h"
 #include "mcp/toolregistry.h"
+#include "modelhistory.h"
 #include "researchpanel.h"
 #include "shell.h"
 #include "tutorial/card.h"
@@ -47,6 +49,7 @@
 #include <QDir>
 #include <QDockWidget>
 #include <QElapsedTimer>
+#include "cad/importjob.h"
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
@@ -163,7 +166,27 @@ public:
         while (!condition() && t.elapsed() < limit) QTest::qWait(20);
         return condition();
     }
-    bool settled() const { return engine.ready && !engine.busy() && engine.inputContext().isEmpty() && engine.haveState; }
+    // FIX-501, FIX-511: the engine is also ready between two commands that
+    // History sends (the load and the replay of a Redo, the dump after a
+    // command), so History has to be at rest too, and for a while.
+    bool settled() const
+    {
+        const auto *history = shell.modelHistory;
+        return engine.ready && !engine.busy() && engine.inputContext().isEmpty() && engine.haveState
+               && !(history && (history->settling() || history->locked()));
+    }
+    // Settled for 150 ms, with an end for every command sent from `first` on.
+    bool finished(int first, int limit)
+    {
+        QElapsedTimer quiet;
+        return wait([&] {
+            bool still = settled();
+            for (int i = first; still && i < shell.historyRecords.size(); ++i) still = shell.historyRecords[i].outcome != "sent";
+            if (!still) quiet.invalidate();
+            else if (!quiet.isValid()) quiet.start();
+            return still && quiet.elapsed() >= 150;
+        }, limit);
+    }
 
     void play(const QString &id);
     void playTest(const QString &name, const QList<QJsonObject> &steps);
@@ -219,6 +242,15 @@ private:
     bool step(int index, const QJsonObject &entry);
 };
 
+// FIX-482: every button of the card's footer is as wide as its label.
+static QString cutLabels(QWidget *card)
+{
+    QStringList cut;
+    for (auto *b : card->findChildren<QPushButton *>())
+        if (b->isVisible() && b->parentWidget()->objectName() == "tutorialCardFooter" && b->width() < b->sizeHint().width()) cut << b->text();
+    return cut.join(", ");
+}
+
 // The target is on screen, and the card beside it.
 void Walk::present(const QString &name, const QString &target)
 {
@@ -240,6 +272,7 @@ void Walk::present(const QString &name, const QString &target)
     // in its corner and says so. It may hide a small part of it at most.
     const double share = ring.isEmpty() ? 0 : double(covered.width()) * covered.height() / (double(ring.width()) * ring.height());
     const bool clear = covered.isEmpty() || (player->cardPlacement().overlaps && share <= 0.35);
+    if (const QString cut = cutLabels(card); !cut.isEmpty()) check(false, name + ": the card cuts off " + cut);
     check(still && shell.rect().contains(at) && clear,
           QString("%1: the card is in the window and off its target (card %2, target %3)").arg(name, area(at), area(ring))
               + (covered.isEmpty() ? QString() : QString(", over %1% of a target too large to avoid").arg(100 * share, 0, 'f', 0)));
@@ -393,6 +426,8 @@ void Walk::expect(const QString &name, QJsonObject values)
             return readPlace(place, &text) && (place.startsWith("field:") ? text == wanted : text.contains(wanted));
         }, 20000);
         if (t.elapsed() > 1000) note(QString("%1 took %2 s").arg(place).arg(t.elapsed() / 1000.0, 0, 'f', 1));
+        if (place.startsWith("field:stlExport_selection"))
+            if (auto *c = StlExportController::of(&shell)) note(QString("Export STL read %1 pages in %2 ms").arg(c->pagesRead()).arg(c->readMilliseconds()));
         if (ok && place.startsWith("label:")) note(place + " measured " + text.left(300));
         check(ok, QString("%1: %2 holds \"%3\"").arg(name, place, wanted) + (ok ? QString() : ", but reads \"" + text.left(200) + "\""));
     }
@@ -658,6 +693,7 @@ bool Walk::operate(int index, const QJsonObject &op, QString *why)
         return there;
     }
     eventMark = events.size();
+    const int records = shell.historyRecords.size();   // what this operation sends
     bool ok = false;
     if (op.contains("agent")) {
         ok = actAsAgent(op, why);
@@ -924,6 +960,9 @@ bool Walk::operate(int index, const QJsonObject &op, QString *why)
             input->clear();
             QTest::keyClicks(input, practicePath(op.value("console").toString()));
             QTest::keyClick(input, Qt::Key_Return);
+            // A line that is not sent stays in the input (FIX-511).
+            ok = input->text().isEmpty();
+            if (!ok) *why = "the console did not send the command";
         } else {
             *why = "the console input is not on screen";
         }
@@ -948,8 +987,14 @@ bool Walk::operate(int index, const QJsonObject &op, QString *why)
     QTest::qWait(60);
     QElapsedTimer ran;
     ran.start();
-    if (ok && !wait([&] { return settled(); }, EngineLimit)) {
+    if (ok && !finished(records, EngineLimit)) {
         *why = "the engine did not finish";
+        ok = false;
+    }
+    // FIX-511: one line in the console is one command to the lesson. History's
+    // own dump after it must not count as another one.
+    if (const int told = int(events.mid(eventMark).count("engine.commandSucceeded")); ok && op.contains("console") && told > 1) {
+        *why = QString("the lesson counted %1 commands for one line").arg(told);
         ok = false;
     }
     if (ran.elapsed() > 200) note(QString("the engine ran for %1 s after it").arg(ran.elapsed() / 1000.0, 0, 'f', 1));
@@ -1044,6 +1089,11 @@ void Walk::play(const QString &name)
     QJsonParseError fault;
     const QJsonObject walk = file.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(file.readAll(), &fault).object() : QJsonObject();
     if (!check(walk.value("lesson").toString() == id, id + ": the walk file " + file.fileName() + " is readable")) return;
+    // The STEP helper is an optional component (FIX-742).
+    if (walk.value("needs").toString() == "evolver-cadimport" && Cad::cadHelperPath().isEmpty()) {
+        log << "SKIP " << id << ": evolver-cadimport is not beside evolver-gui; EVOLVER_CADIMPORT can name it\n";
+        return;
+    }
     const auto *entry = Learn::bundled().find(id);
     // A lesson only the harness uses lies beside its walk file.
     const QString path = entry ? entry->path : QDir::current().absoluteFilePath(walkFolder + id + ".lesson.json");
@@ -1136,6 +1186,7 @@ int walkLessons(Shell &shell, Engine &engine, const QString &directory, const QS
     shell.buildEditorWorkspace();
     if (!shell.tutorial || !shell.tutorial->card() || !shell.editorWorkspace) { log << "FAIL no tutorial player\nRESULT FAIL\n"; return 1; }
     const Tutorial::PresentationScope presentation("coach");
+    shell.setProperty("historyStepDelay", 500);   // FIX-501, FIX-511: slow History
     Walk walk(shell, engine, out, log);
     walk.check(Walk::wait([&] { return walk.settled(); }, EngineLimit), "real engine ready with the start model");
     shell.resize(1600, 960);
@@ -1155,7 +1206,12 @@ int walkLessons(Shell &shell, Engine &engine, const QString &directory, const QS
     const QStringList only = qEnvironmentVariable("EVOLVER_WALK_ONLY").split(',', Qt::SkipEmptyParts);
     int played = 0;
     for (const auto &id : ids)
-        if (only.isEmpty() || only.contains(id)) { walk.play(id); ++played; }
+        if (only.isEmpty() || only.contains(id)) {
+            walk.play(id);
+            ++played;
+            // FIX-746: without an engine every later lesson would wait for it in vain.
+            if (!walk.check(!engine.failed, id + ": the engine still runs")) break;
+        }
     walk.check(played > 0, QString("%1 of %2 lessons played").arg(played).arg(ids.size()));
     log << (walk.passed ? "RESULT PASS\n" : "RESULT FAIL\n");
     return walk.passed ? 0 : 1;

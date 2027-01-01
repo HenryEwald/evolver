@@ -103,10 +103,12 @@ public:
 
 protected:
     void hideEvent(QHideEvent *event) override;
+    void changeEvent(QEvent *event) override;
     bool eventFilter(QObject *watched,QEvent *event) override;
 
 private:
     void build();
+    void recolour();
     void applyTabOrder();   // Task 31
     void showPage();
     void applyFilter(bool reselect=false);
@@ -127,6 +129,7 @@ private:
     QLineEdit *search=nullptr;
     QToolButton *modifiedChip=nullptr,*engineChip=nullptr,*restartChip=nullptr;
     QFrame *restartBanner=nullptr;
+    bool recolourQueued=false;
     QLabel *restartBannerText=nullptr;
     QPushButton *restartNowButton=nullptr;
     QStringList restartDismissed;     // keys waiting when Later was pressed

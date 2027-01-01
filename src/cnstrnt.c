@@ -628,7 +628,7 @@ void calc_constr_force_e(edge_id e_id)
   REAL green[MAXCOORD];
   REAL green_deriv[MAXCOORD][MAXCOORD];
   int j,sign;
-  REAL midpt[MAXCOORD];
+  REAL midpt[MAXPARTIALS+1];
   REAL grad;
   vertex_id headv,tailv;
   conmap_t *conmap;
@@ -664,6 +664,7 @@ void calc_constr_force_e(edge_id e_id)
     {
       for ( i = 0 ; i < SDIM ; i++ )
         midpt[i] = gauss1Dpt[m]*hcoord[i] + (1 - gauss1Dpt[m])*tcoord[i];
+      midpt[POINT_NUMBER] = m;  /* for vertex attributes */
       for ( i = 0 ; i < SDIM ; i++ )
         eval_all(constr->envect[i],midpt,SDIM,&green[i],green_deriv[i],e_id);
       for ( i = 0 ; i < SDIM ; i++ )
@@ -722,7 +723,7 @@ void calc_constr_energy_e(edge_id e_id)
   REAL side[MAXCOORD];
   REAL green[MAXCOORD];
   int sign;
-  REAL midpt[MAXCOORD];
+  REAL midpt[MAXPARTIALS+1];
   vertex_id headv,tailv;
   conmap_t *conmap;
 
@@ -754,6 +755,7 @@ void calc_constr_energy_e(edge_id e_id)
     for ( k = 0 ; k < gauss1D_num ; k++ )
     { for ( i = 0 ; i < SDIM ; i++ )
         midpt[i] = gauss1Dpt[k]*hcoord[i] + (1 - gauss1Dpt[k])*tcoord[i];
+      midpt[POINT_NUMBER] = k;  /* for vertex attributes */
       if ( constr->attr & CON_ENERGY )
       { for ( i = 0 ; i < SDIM ; i++ )
           green[i] = eval(constr->envect[i],midpt,e_id,NULL); 
@@ -877,6 +879,7 @@ void edge_formulas(
       eb->pt[k] = eb->x[k];
       for ( i = 0 ; i < SDIM ; i++ )
         eb->x[k][i] = a*hcoord[i] + (1 - a)*tcoord[i];
+      eb->x[k][POINT_NUMBER] = m + k;  /* for vertex attributes */
     }
   }
   point_formulas(ex,eb->pt,e_id,&eb->g,SDIM,order,m-first,n);
@@ -1049,7 +1052,7 @@ void constr_edge_energy_q(edge_id e_id)
   REAL green[MAXCOORD];
   conmap_t *conmap;
   int sign;
-  REAL gpt[MAXCOORD];
+  REAL gpt[MAXPARTIALS+1];
           
   SET_FILE_ELEMENT(e_id);
   conmap = get_e_constraint_map(e_id);
@@ -1070,7 +1073,8 @@ void constr_edge_energy_q(edge_id e_id)
      
   /* calculate tangents at integration points and accumulate */
   for ( i = 0 ; i < EDGE_INTERP ; i++ )
-  { for ( j = 0 ; j < SDIM ; j ++ )
+  { gpt[POINT_NUMBER] = -1 - i;  /* for vertex attributes */
+    for ( j = 0 ; j < SDIM ; j ++ )
     { etang[j] = 0.0;
       gpt[j] = 0.0;
       for ( k = 0 ; k < EDGE_CTRL ; k++ )
@@ -1116,7 +1120,7 @@ void constr_edge_force_q(edge_id e_id)
   REAL green_deriv[MAXCOORD][MAXCOORD];
   conmap_t *conmap;
   int sign;
-  REAL gpt[MAXCOORD];
+  REAL gpt[MAXPARTIALS+1];
   REAL *force[EDGE_CTRL];
           
   SET_FILE_ELEMENT(e_id);
@@ -1138,7 +1142,8 @@ void constr_edge_force_q(edge_id e_id)
              
   /* calculate tangents at integration points and accumulate */
   for ( i = 0 ; i < EDGE_INTERP ; i++ )
-  { for ( j = 0 ; j < SDIM ; j ++ )
+  { gpt[POINT_NUMBER] = -1 - i;  /* for vertex attributes */
+    for ( j = 0 ; j < SDIM ; j ++ )
     { etang[j] = 0.0;
       gpt[j] = 0.0;
       for ( k = 0 ; k < EDGE_CTRL ; k++ )
@@ -1190,7 +1195,7 @@ void constr_edge_content_q(edge_id e_id)
   REAL green[MAXCOORD];
   conmap_t * conmap;
   int sign;
-  REAL gpt[MAXCOORD];
+  REAL gpt[MAXPARTIALS+1];
   body_id b_id;
   facet_id f_id;
   facetedge_id fe_id;
@@ -1224,7 +1229,8 @@ void constr_edge_content_q(edge_id e_id)
     /* calculate tangents at integration points and accumulate */
     content = 0.0;
     for ( i = 0 ; i < EDGE_INTERP ; i++ )
-    { for ( n = 0 ; n < SDIM ; n++ )
+    { gpt[POINT_NUMBER] = -1 - i;  /* for vertex attributes */
+      for ( n = 0 ; n < SDIM ; n++ )
       { etang[n] = 0.0;
         gpt[n] = 0.0;
         for ( k = 0 ; k < EDGE_CTRL ; k++ )
@@ -1329,7 +1335,7 @@ void constr_vol_grad_q(edge_id e_id)
   REAL grad[EDGE_CTRL][MAXCOORD];
   conmap_t * conmap;
   int sign;
-  REAL gpt[MAXCOORD];
+  REAL gpt[MAXPARTIALS+1];
   int min_rank,max_rank;
 
   SET_FILE_ELEMENT(e_id);
@@ -1357,7 +1363,8 @@ void constr_vol_grad_q(edge_id e_id)
 
     memset((char *)grad,0,sizeof(grad));
     for ( i = 0 ; i < EDGE_INTERP ; i++ )
-    { REAL tangdot[MAXCOORD];
+    { gpt[POINT_NUMBER] = -1 - i;  /* for vertex attributes */
+      REAL tangdot[MAXCOORD];
 
       /* calculate coords and tangents at integration point */
       for ( n = 0 ; n < SDIM ; n++ )

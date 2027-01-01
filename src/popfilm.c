@@ -37,18 +37,54 @@ static int vfcomp(
 
 int popfilm()
 {
-  int popped = 0;
+  int popped = edgepop_film();
 
-  if ( web.counts_reported & edge_pop_count_bit )
-    web.edge_pop_count = 0;
-  popped = edgepop_film();
+  sprintf(msg,"Edges popped: %d\n",web.edge_pop_count); outstring(msg);
   web.counts_reported |= edge_pop_count_bit;
-  sprintf(msg,"Edges popped: %d\n",popped); outstring(msg);
 
-  popped = verpop_film();
-  
-  return popped;
+  return popped + verpop_film();
 } // end popfilm()
+
+/********************************************************************
+*
+*  Function: count_pops()
+*
+*  Purpose:  Add to vertex_pop_count or edge_pop_count, which starts
+*            again at 0 if it has been reported.
+*/
+
+void count_pops(
+  int count_bit,  /* vertex_pop_count_bit or edge_pop_count_bit */
+  int popped
+)
+{ int *count = (count_bit == edge_pop_count_bit) ? &web.edge_pop_count
+                                                 : &web.vertex_pop_count;
+
+  if ( web.counts_reported & count_bit )
+  { *count = 0;
+    web.counts_reported &= ~count_bit;
+  }
+  *count += popped;
+} // end count_pops()
+
+/********************************************************************
+*
+*  Function: immediate_pop()
+*
+*  Purpose:  The pass when autopop goes on: vertices in the string
+*            model, else edges.  Prints the number popped and returns it.
+*/
+
+int immediate_pop()
+{ int strings = (web.representation == STRING);
+  int popped = strings ? verpop_str() : edgepop_film();
+
+  sprintf(msg,"Number of %s popped: %d\n",strings ? "vertices" : "edges",popped);
+  outstring(msg);
+  web.counts_reported |= strings ? vertex_pop_count_bit : edge_pop_count_bit;
+
+  return popped;
+} // end immediate_pop()
 
 
 /********************************************************************
@@ -58,6 +94,7 @@ int popfilm()
 *  Purpose:  Reconfigure all edges with more than 3 facets into
 *                triple edges.  Also does two or more facets with 
 *                common edge on boundary or constraint.
+*                Counts them in edge_pop_count.
 */
 
 int edgepop_film()
@@ -70,9 +107,12 @@ int edgepop_film()
      pop-worthy.
    */
 
+  count_pops(edge_pop_count_bit,0);
   e_id = NULLEDGE;
   FOR_ALL_EDGES(e_id)
-  { popped += pop_one_edge(e_id);
+  { int n = pop_one_edge(e_id);
+    count_pops(edge_pop_count_bit,n);
+    popped += n;
   }
 
   return popped;
@@ -98,11 +138,11 @@ int vertex_degfree(vertex_id v_id)
   if ( vattr & FIXED ) degfree = 0;
   else if ( vattr & BOUNDARY )
   { vbdry = get_boundary(v_id);
-    if ( (vbdry->attr & NONWALL) )
+    if ( !(vbdry->attr & NONWALL) )
       degfree = vbdry->pcount;
   }
   else if ( vattr & CONSTRAINT )
-  { vmap = get_e_constraint_map(v_id);
+  { vmap = get_v_constraint_map(v_id);
     for ( i = 1; i <= (int)vmap[0] ; i++ )
      if (!((get_constraint(vmap[i])->attr)&(NONPOSITIVE|NONNEGATIVE|NONWALL)))
       degfree--;
@@ -131,7 +171,7 @@ int edge_degfree(edge_id e_id)
   if ( eattr & FIXED ) degfree = 0;
   else if ( eattr & BOUNDARY )
   { ebdry = get_edge_boundary(e_id);
-    if ( (ebdry->attr & NONWALL) )
+    if ( !(ebdry->attr & NONWALL) )
       degfree = ebdry->pcount;
   }
   else if ( eattr & CONSTRAINT )
@@ -164,7 +204,7 @@ int facet_degfree(facet_id f_id)
   if ( fattr & FIXED ) degfree = 0;
   else if ( fattr & BOUNDARY )
   { fbdry = get_facet_boundary(f_id);
-    if ( (fbdry->attr & NONWALL) )
+    if ( !(fbdry->attr & NONWALL) )
       degfree = fbdry->pcount;
   }
   else if ( fattr & CONSTRAINT )
@@ -179,6 +219,68 @@ int facet_degfree(facet_id f_id)
 
 /********************************************************************
 *
+*  Function: wide_wedge()
+*
+*  Purpose:  See if a facet and the next one around their edge are more
+*            than 90 degrees apart.
+*/
+
+static int wide_wedge(facetedge_id fe)
+{ REAL normal[MAXCOORD];
+  REAL normala[MAXCOORD];
+
+  get_facet_normal(get_fe_facet(fe),normal);
+  get_facet_normal(get_fe_facet(get_next_facet(fe)),normala);
+  return SDIM_dot(normal,normala) < 0;
+} // end wide_wedge()
+
+/********************************************************************
+*
+*  Function: wedge_side()
+*
+*  Purpose:  Of the two facetedges of a two-facet edge, find the one whose
+*            wedge with the previous facet is less than 180 degrees.  The
+*            wall is on the other side.
+*/
+
+static facetedge_id wedge_side(facetedge_id fe)
+{ REAL side[MAXCOORD],sidea[MAXCOORD],sideb[MAXCOORD];
+
+  get_fe_side(fe,side);
+  get_fe_side(get_next_edge(get_prev_facet(fe)),sidea);
+  get_fe_side(get_next_edge(fe),sideb);
+  return triple_prod(side,sidea,sideb) < 0 ? get_next_facet(fe) : fe;
+} // end wedge_side()
+
+/********************************************************************
+*
+*  Function: same_walls()
+*
+*  Purpose:  See if two facets have the same boundary and constraints, so
+*            that they can come off their edge as a wedge.
+*/
+
+static int same_walls(facet_id f1,facet_id f2)
+{
+  if ( get_facet_boundary(f1) != get_facet_boundary(f2) )
+    return 0;
+  if ( (get_fattr(f1) & CONSTRAINT) || (get_fattr(f2) & CONSTRAINT) )
+  { conmap_t *map1 = get_f_constraint_map(f1);
+    conmap_t *map2 = get_f_constraint_map(f2);
+    conmap_t ii,jj,found;
+    found = 0;
+    for ( ii = 1 ; ii <= map1[0] ; ii++ )
+    { for ( jj = 1; jj <= map2[0] ; jj++ )
+        if ( map1[ii] == map2[jj] ) found++;
+    }
+    if ( (found != map1[0]) || ( found != map2[0]) )
+      return 0;
+  }
+  return 1;
+} // end same_walls()
+
+/********************************************************************
+*
 *  Function: pop_one_edge()
 *
 *  Purpose:  Try popping one edge.  Tests for more than 3 facets.
@@ -186,12 +288,18 @@ int facet_degfree(facet_id f_id)
 *                common edge on boundary or constraint.
 */
 
-REAL new_displacement[MAXCOORD]; /* one normal of splittin wedge */
+/* direction in which the wedge of the present pop leaves its edge; zero for
+   a disjoin, whose new vertices start at the old ones */
+REAL new_displacement[MAXCOORD];
+
+/* a wedge must be better than the ones before it by more than roundoff, so
+   that equal wedges are taken in ring order in every coordinate frame */
+#define WEDGE_TOLERANCE 1e-10
 
 int pop_one_edge(edge_id e_id)
 {
   int facet_count = 0;
-  facetedge_id fe_id,fe,key_fe=NULLID,new_key;
+  facetedge_id fe_id,fe,next_fe,key_fe=NULLID,new_key;
   REAL side[MAXCOORD],sideA[MAXCOORD],sideB[MAXCOORD];
   REAL normA,normB,normalA[MAXCOORD],normalB[MAXCOORD];
   REAL maxcos,newcos;
@@ -200,11 +308,12 @@ int pop_one_edge(edge_id e_id)
   facetedge_id first_fe;
   ATTR eattr = get_eattr(e_id);
   facet_id f1,f2;
-  ATTR attr1,attr2;
   int i,k;
   REAL midnormal[MAXCOORD];
   int popped = 0;
   int degfree;  /* degrees of freedom of edge */
+  int wire;  /* whether edge to pop next cannot move */
+  int pair;  /* whether to pull two films off a wall or wire as a Y */
   int fdegfree,next_fdegfree;
   int popattr = -1;  /* in case of kraynikpop */
   int kraynikwedge; /* whether current wedge has kraynik preference */
@@ -268,57 +377,53 @@ int pop_one_edge(edge_id e_id)
     }
   }
 
-  if ( !foundwedge )
+  if ( foundwedge )
+  { for ( k = 0 ; k < SDIM ; k++ )
+      new_displacement[k] = 0.0;
+  }
+  else
   {
     /* find narrowest wedge to pull out */
     get_edge_side(e_id,side);
-    maxcos = -2.0;    /* for finding minimum angle between facets */
+    maxcos = -1e30;    /* for finding minimum angle between facets */
 
     /* find first facet normal */
-    fe = get_edge_fe(e_id);
+    fe = next_fe = get_edge_fe(e_id);
     get_fe_side(get_next_edge(fe),sideA);
     cross_prod(side,sideA,normalA);
     normA = sqrt(SDIM_dot(normalA,normalA));
     next_fdegfree = fdegfree = facet_degfree(get_fe_facet(fe));
     for ( i = 0 ; i < facet_count ; i++ )
-    { facetedge_id next_fe;
-
+    {
+      if ( i > 0 )
+      { /* go on to the next wedge, also from one that did not fit */
+        normA = normB;
+        memcpy((char *)normalA,(char *)normalB,sizeof(normalA));
+        fe = next_fe;
+      }
       next_fe = get_next_facet(fe);
       fdegfree = next_fdegfree;
       next_fdegfree = facet_degfree(get_fe_facet(next_fe));
+
+      /* get normal */
+      get_fe_side(get_next_edge(next_fe),sideB);
+      cross_prod(side,sideB,normalB);
+      normB = sqrt(SDIM_dot(normalB,normalB));
 
       /* test wedge for compatibility */
       if ( fdegfree < 3 ) continue;
       if ( next_fdegfree < 3 ) continue;
       f1 = get_fe_facet(fe);
       f2 = get_fe_facet(next_fe);
-      attr1 = get_fattr(f1);
-      attr2 = get_fattr(f2);
-      if ( get_facet_boundary(f1) != get_facet_boundary(f2) )
-        continue;
-      if ( (attr1 & CONSTRAINT) || (attr2 & CONSTRAINT) )
-      { conmap_t *map1 = get_f_constraint_map(f1);
-        conmap_t *map2 = get_f_constraint_map(f2);
-        conmap_t ii,jj,found;
-        found = 0;
-        for ( ii = 1 ; ii <= map1[0] ; ii++ )
-        { for ( jj = 1; jj <= map2[0] ; jj++ )
-            if ( map1[ii] == map2[jj] ) found++;
-        }
-        if ( (found != map1[0]) || ( found != map2[0]) )
-          continue;
-      }
+      if ( !same_walls(f1,f2) ) continue;
       if ( (facet_count <= 3) &&
          ((fdegfree <= degfree)||(next_fdegfree <= degfree) ) )
         continue;  /* fake wall */
 
-      /* get normal */
-      get_fe_side(get_next_edge(next_fe),sideB);
-      cross_prod(side,sideB,normalB);
-      normB = sqrt(SDIM_dot(normalB,normalB));
       newcos = SDIM_dot(normalA,normalB)/normA/normB;
 
-      /* If phases in effect, can estimate force */
+      /* If phases in effect, can estimate force: the pull of the two
+         facets on their edge, less that of the proposed interface */
       if ( phase_flag )
       { REAL tensionA = get_facet_density(f1);
         REAL tensionB = get_facet_density(f2);
@@ -330,8 +435,8 @@ int pop_one_edge(edge_id e_id)
         tensionC = phase_data[ii][jj];
         for ( k = 0, sum = 0.0 ; k < SDIM ; k++ )
         { REAL term = 
-             (tensionA*normalA[0]/normA + tensionB*normalB[0]/normB);
-          sum += term;
+             (tensionA*normalA[k]/normA + tensionB*normalB[k]/normB);
+          sum += term*term;
         }
         force1 = sqrt(sum);
         newcos = force1 - tensionC;
@@ -343,7 +448,7 @@ int pop_one_edge(edge_id e_id)
       }
       else kraynikwedge = 0;
 
-      if ( ((newcos > maxcos) && (kraynikwedge >= foundkraynik))
+      if ( ((newcos > maxcos + WEDGE_TOLERANCE) && (kraynikwedge >= foundkraynik))
                || (kraynikwedge > foundkraynik) )
       { key_fe = next_fe;
         maxcos = newcos;
@@ -352,14 +457,9 @@ int pop_one_edge(edge_id e_id)
         cross_prod(midnormal,side,new_displacement);
       }
       if ( kraynikwedge ) foundkraynik = 1;
-
-      /* set up for next angle */
-      normA = normB;
-      memcpy((char *)normalA,(char *)normalB,sizeof(normalA));
-      fe = next_fe;
     }
     /* now a little check just to make sure things happened as planned */
-    if ( (facet_count >= 4) && (maxcos < 0.0) && !foundkraynik )
+    if ( (facet_count >= 4) && (maxcos < -WEDGE_TOLERANCE) && !foundkraynik )
     { sprintf(errmsg,
       "Can't find poppable pair of facets on poppable edge %s.\n",
           ELNAME(e_id));
@@ -371,26 +471,17 @@ int pop_one_edge(edge_id e_id)
   /* check boundary and constraint compatibility of wedge */
   /* test to see if we really want to do this pop */
   f1 = get_fe_facet(key_fe);
-  f2 = get_fe_facet(get_next_edge(key_fe));
-  attr1 = get_fattr(f1);
-  attr2 = get_fattr(f2);
-  if ( (attr1 & FIXED) || (attr2 & FIXED) )
+  f2 = get_fe_facet(get_prev_facet(key_fe));  /* other side of the wedge */
+  if ( (get_fattr(f1) & FIXED) || (get_fattr(f2) & FIXED) )
      return 0; 
-  if ( get_facet_boundary(f1) != get_facet_boundary(f2) ) 
+  if ( !same_walls(f1,f2) )
      return 0;
-  if ( (attr1 & CONSTRAINT) || (attr2 & CONSTRAINT) )
-  { conmap_t *map1 = get_e_constraint_map(f1);
-    conmap_t *map2 = get_e_constraint_map(f2);
-    conmap_t ii,jj,found;
-    found = 0;
-    for ( ii = 1 ; ii <= map1[0] ; ii++ )
-    { 
-      for ( jj = 1; jj <= map2[0] ; jj++ )
-        if ( map1[ii] == map2[jj] ) found++;
-    }
-    if ( (found != map1[0]) || ( found != map2[0]) )
-      return 0;
-  }
+
+  /* Two films part along a wall, or come off a wall or wire as a Y if they
+     are less than 90 degrees apart. */
+  pair = (facet_count == 2) && !wide_wedge(key_fe);
+  if ( (facet_count == 2) && !pair && (degfree != 2) )
+    return 0;
 
   if ( verbose_flag )
   { sprintf(msg,"Popping edge %s\n",ELNAME(e_id));
@@ -405,12 +496,19 @@ int pop_one_edge(edge_id e_id)
     popped = two_split(key_fe,this_septum_flag);
     if ( popped ) return popped;  /* else do Y pull-out */
   }
+  if ( (facet_count == 2) && !pair )
+  { /* the ends cannot part, but a new middle vertex can */
+    edge_refine(e_id);
+    return pop_one_edge(e_id);
+  }
+  if ( pair ) key_fe = wedge_side(key_fe);
 
   /* try propagating split forward */
   new_key = key_fe;
-  while ( try_prop(&new_key,key_fe,this_septum_flag) ) 
+  wire = (degfree == 0);
+  while ( try_prop(&new_key,key_fe,this_septum_flag,&wire,pair) )
   { didsplit = 1;
-    if ( verbose_flag )
+    if ( verbose_flag && valid_id(new_key) )
     { sprintf(msg," Propagating pop to edge %s\n",ELNAME(get_fe_edge(new_key)));
       outstring(msg);
     }
@@ -419,10 +517,11 @@ int pop_one_edge(edge_id e_id)
 
   /* try propagating split backward */
   new_key = inverse_id(get_prev_facet(key_fe));
-  while ( try_prop(&new_key,inverse_id(get_prev_facet(key_fe)),this_septum_flag) ) 
+  wire = (degfree == 0);
+  while ( try_prop(&new_key,inverse_id(get_prev_facet(key_fe)),this_septum_flag,&wire,pair) )
   { didsplit = 1;
-    if ( verbose_flag )
-    { sprintf(msg," Propagating pop to edge %s\n",ELNAME(get_fe_edge(key_fe)));
+    if ( verbose_flag && valid_id(new_key) )
+    { sprintf(msg," Propagating pop to edge %s\n",ELNAME(get_fe_edge(new_key)));
       outstring(msg);
     }
     popped++;
@@ -447,7 +546,8 @@ int pop_one_edge(edge_id e_id)
 *                If it can, it does.  If split can be propagated
 *                further, it returns the next edge to try in *pass_key.
 *                If the vertex was split, it returns 1, else 0.
-*                Does not split FIXED vertices. Or BOUNDARY vertices.
+*                Does not split vertices that are fixed or pinned by
+*                constraints, except to pull a wedge off a wire.
 *                Wedge to be split off consists of *pass_key facet and
 *                previous facet.
 */
@@ -455,7 +555,9 @@ int pop_one_edge(edge_id e_id)
 int try_prop(
   facetedge_id *pass_key,
   facetedge_id  start_key, /* to check for complete loop */
-  int this_septum_flag /* whether to put septum between popped edges */
+  int this_septum_flag, /* whether to put septum between popped edges */
+  int *wire,  /* whether edge of *pass_key could not move before the pop */
+  int pair  /* whether the wedge is all there was at the first edge */
 )
 {
   int splitflag=0;
@@ -464,12 +566,17 @@ int try_prop(
   facetedge_id flip_fe;
   facetedge_id new_key=0;
   facetedge_id key_fe = *pass_key;
-  edge_id e_id = get_fe_edge(key_fe);
+  edge_id e_id;
   edge_id next_e=0;
+  int next_wire = 0;
 
-  if ( !valid_id(*pass_key) ) return 0;
+  if ( !valid_id(key_fe) ) return 0;  /* the last split ended the pop */
+  e_id = get_fe_edge(key_fe);
 
-  /* if ( get_vattr(get_fe_headv(key_fe)) & FIXED ) return 0; */
+  /* A vertex that cannot move keeps its films.  An edge that cannot move
+     either is a wire: there the wedge comes off and the wire stays. */
+  if ( (vertex_degfree(get_fe_headv(key_fe)) == 0) && !*wire )
+    return 0;
 
   /* don't even try if valence is already <= 3 */
   /*if ( get_edge_valence(e_id) <= 3 ) return 0; */
@@ -560,21 +667,125 @@ int try_prop(
     facetedge_id fec = get_next_facet(feb);
     facetedge_id fed = get_next_facet(fec);
     if ( equal_id(fec,new_key) )
-    { /* can't split further */
-      splitflag = 0;
+    { /* can't split further, except to pull two films off along a wall */
+      if ( !pair || wide_wedge(new_key) )
+        splitflag = 0;
     }
     else if ( equal_id(fed,new_key) )
     { /* already triple edge; split and stop */
       propflag = 0;
     }
   } 
-  if ( splitflag ) versplit(key_fe,new_key,this_septum_flag);
+  if ( valid_id(new_key) )  /* versplit() releases the edge */
+    next_wire = (edge_degfree(get_fe_edge(new_key)) == 0);
+  if ( splitflag ) versplit(key_fe,new_key,this_septum_flag,*wire);
 
   if ( !propflag ) new_key = NULLFACETEDGE;
   *pass_key = new_key;
+  *wire = next_wire;
 
   return splitflag;
 } /* end try_prop */
+
+/**********************************************************************
+*
+*  Function: release_edge()
+*
+*  Purpose:  Fix up attributes of an edge pulled off a wall or wire with a
+*            wedge: it has the constraints of the wedge's facets only, and
+*            no energy or content of the wall. Call fixup_edge_content_meths()
+*            when the facets are linked.
+*/
+
+static void release_edge(edge_id e_id, facet_id f_id)
+{
+  if ( everything_quantities_flag && (get_eattr(e_id) & BOUNDARY) )
+  { struct boundary *bdry = get_edge_boundary(e_id);
+    if ( bdry->attr & CON_ENERGY )
+      unapply_method(e_id,bdry->energy_method);
+  }
+  set_edge_boundary_num(e_id,0);
+  unset_e_all_constraints(e_id);
+  unset_attr(e_id,FIXED|BOUNDARY|NEGBOUNDARY|BDRY_ENERGY|BDRY_CONTENT);
+  set_e_conmap(e_id,get_f_constraint_map(f_id));
+} // end release_edge()
+
+/**********************************************************************
+*
+*  Functions: note_walls(), release_vertex()
+*
+*  Purpose:  A vertex that moves off with released edges leaves the walls and
+*            boundaries that none of its edges is on any more. note_walls()
+*            lists, before the split, what the edges of the old vertex are on,
+*            so a constraint of the vertex alone stays. One-sided and NONWALL
+*            constraints stay too.
+*/
+
+#define MAXWALLS (2*MAXCONPER)
+struct walls { int count; conmap_t con[MAXWALLS]; int bdry; };
+
+static void note_walls(vertex_id v_id, struct walls *w)
+{ edge_id e_id,start_e;
+  int i,k;
+
+  w->count = w->bdry = 0;
+  e_id = start_e = get_vertex_edge(v_id);
+  do
+  { conmap_t *map = get_e_constraint_map(e_id);
+    for ( i = 1 ; i <= (int)map[0] ; i++ )
+    { for ( k = 0 ; k < w->count ; k++ )
+        if ( w->con[k] == (map[i] & CONMASK) ) break;
+      if ( (k == w->count) && (w->count < MAXWALLS) )
+        w->con[w->count++] = map[i] & CONMASK;
+    }
+    if ( (get_eattr(e_id) & BOUNDARY) && (get_vattr(v_id) & BOUNDARY)
+           && (get_edge_boundary_num(e_id) == get_vertex_boundary_num(v_id)) )
+      w->bdry = 1;
+    e_id = get_next_tail_edge(e_id);
+  } while ( !equal_id(e_id,start_e) );
+} // end note_walls()
+
+static void release_vertex(
+  vertex_id v_id,
+  edge_id septum,  /* new edge from the old vertex, or NULLID */
+  struct walls *w
+)
+{ edge_id e_id,start_e;
+  int i,used,bdry;
+
+  for ( i = 0 ; i < w->count ; i++ )
+  { int c = w->con[i];
+    if ( !v_on_constraint(v_id,c) ) continue;
+    if ( get_constraint(c)->attr & (NONPOSITIVE|NONNEGATIVE|NONWALL) )
+      continue;
+    used = 0;
+    e_id = start_e = get_vertex_edge(v_id);
+    do
+    { if ( !equal_element(e_id,septum) && e_on_constraint(e_id,c) ) used = 1;
+      e_id = get_next_tail_edge(e_id);
+    } while ( !equal_id(e_id,start_e) );
+    if ( used ) continue;
+    unset_v_constraint_map(v_id,c);
+    if ( valid_id(septum) ) unset_e_constraint_map(septum,c);
+  }
+
+  if ( !w->bdry || !(get_vattr(v_id) & BOUNDARY) ) return;
+  bdry = get_vertex_boundary_num(v_id);
+  if ( get_boundary(v_id)->attr & NONWALL ) return;
+  e_id = start_e = get_vertex_edge(v_id);
+  do
+  { if ( !equal_element(e_id,septum) && (get_eattr(e_id) & BOUNDARY)
+           && (get_edge_boundary_num(e_id) == bdry) )
+      return;
+    e_id = get_next_tail_edge(e_id);
+  } while ( !equal_id(e_id,start_e) );
+  set_vertex_boundary_num(v_id,0);
+  unset_attr(v_id,BOUNDARY);
+  if ( valid_id(septum) )
+  { set_edge_boundary_num(septum,0);
+    unset_attr(septum,BOUNDARY);
+  }
+} // end release_vertex()
 
 /**********************************************************************
 *
@@ -592,7 +803,8 @@ int try_prop(
 void versplit(
   facetedge_id fe_a,  // split vertex at head; wedge with prev facet
   facetedge_id fe_b,  // split vertex at tail; wedge with prev facet
-  int this_septum_flag
+  int this_septum_flag,
+  int wire  // edge of fe_a comes off a wire, which stays at the old vertex
 )
 {
   vertex_id old_v = get_fe_headv(fe_a);
@@ -610,13 +822,18 @@ void versplit(
   REAL *x;
   facetedge_id fe,first_fe;
   int valence = get_edge_valence(old_a);
-  conmap_t *vmap,*emap,*fmap;
+  int valence_b = 0;
+  conmap_t *vmap;
+  struct walls walls;
+
+  note_walls(old_v,&walls);
 
   /* create a new vertex, which will be split away with wedge */
   new_v = dup_vertex(old_v);
   x = get_coord(new_v);
   for ( i = 0 ; i < SDIM ; i++ )
      x[i] += 0.01*new_displacement[i];
+  if ( wire ) unset_attr(new_v,FIXED);
   
   if ( this_septum_flag )
   { /* create new edge between vertices */
@@ -630,44 +847,23 @@ void versplit(
   }
   
   /* create new edges split off from wedge */
-  if ( !equal_id(get_prev_facet(fe_aa),fe_a) )
+  if ( this_septum_flag || !equal_id(get_prev_facet(fe_aa),fe_a) )
   {
     new_a = dup_edge(old_a);
     insert_vertex_edge(get_edge_tailv(old_a),new_a);
     insert_vertex_edge(old_v,inverse_id(new_a));
   }  
 
-  /* fix up attributes of old edge, in case pulling off wall */
-  unset_attr(old_a,FIXED);
-  set_edge_boundary_num(old_a,0);
-  unset_attr(old_a,BOUNDARY); 
-  fmap = get_f_constraint_map(get_fe_facet(fe_a));
-  emap = get_e_constraint_map(old_a);
-  for ( i = 1 ; i <= (int)fmap[0] ; i++ )
-    emap[i] = fmap[i]; 
-  for ( ; i <= (int)emap[0] ; i++ ) emap[i] = 0;
-  emap[0] = fmap[0];
-  if ( emap[0] == 0 ) unset_attr(old_a,CONSTRAINT);
-  else set_attr(old_a,CONSTRAINT);
+  release_edge(old_a,get_fe_facet(fe_a));
 
   if ( valid_id(fe_b) )
   { old_b = get_fe_edge(fe_b);
     fe_bb = get_prev_facet(fe_b);
+    valence_b = get_edge_valence(old_b);
     new_b = dup_edge(old_b);
     insert_vertex_edge(old_v,new_b);
     insert_vertex_edge(get_edge_headv(old_b),inverse_id(new_b));
-    /* fix up attributes of old edge, in case pulling off wall */
-    unset_attr(old_b,FIXED);
-    set_edge_boundary_num(old_b,0);
-    unset_attr(old_b,BOUNDARY); 
-    fmap = get_f_constraint_map(get_fe_facet(fe_b));
-    emap = get_e_constraint_map(old_b);
-    for ( i = 1 ; i <= (int)fmap[0] ; i++ )
-      emap[i] = fmap[i]; 
-    for ( ; i <= (int)emap[0] ; i++ ) emap[i] = 0;
-    emap[0] = fmap[0];
-    if ( emap[0] == 0 ) unset_attr(old_b,CONSTRAINT);
-    else set_attr(old_b,CONSTRAINT);
+    release_edge(old_b,get_fe_facet(fe_b));
   }
  
   /* reset edge endpoints coming into new_v */
@@ -809,8 +1005,14 @@ void versplit(
       set_prev_facet(fe_b_old,inverse_id(fe_bb));
   
       /* facet B new edge */
-      set_next_facet(fe_b_new,get_next_facet(fe_b));
-      set_prev_facet(fe_b_new,get_prev_facet(fe_bb));
+      if ( valence_b >= 3 )
+      { set_next_facet(fe_b_new,get_next_facet(fe_b));
+        set_prev_facet(fe_b_new,get_prev_facet(fe_bb));
+      }
+      else
+      { set_next_facet(fe_b_new,fe_b_new);
+        set_prev_facet(fe_b_new,fe_b_new);
+      }
   
       /* reset old links */
       set_next_facet(get_prev_facet(fe_b_old),fe_b_old);
@@ -826,14 +1028,13 @@ void versplit(
       } while ( valid_id(fe) && !equal_id(fe,first_fe) );
     }
   
-    /* set new facet bodies */
-    fe = get_next_facet(fe_a_new);
-    b_id = get_facet_body(get_fe_facet(fe));
+    /* set new facet bodies: those outside the wedge.  The next facet around
+       the new edge can be across the wall. */
+    b_id = get_facet_body(inverse_id(get_fe_facet(fe_a)));
     set_facet_body(inverse_id(new_fa),b_id);
     if ( valid_id(fe_b) )
        set_facet_body(inverse_id(new_fb),b_id);
-    fe = inverse_id(get_prev_facet(fe_a_new));
-    b_id = get_facet_body(get_fe_facet(fe));
+    b_id = get_facet_body(get_fe_facet(fe_aa));
     set_facet_body(new_fa,b_id);
     if ( valid_id(fe_b) )
        set_facet_body(new_fb,b_id);
@@ -888,7 +1089,79 @@ void versplit(
       set_edge_fe(new_b,fe_b_next);
     }
   }
+
+  /* the content of a wall goes by the facets now at each edge */
+  fixup_edge_content_meths(old_a);
+  if ( valid_id(new_a) ) fixup_edge_content_meths(new_a);
+  if ( valid_id(new_e) ) fixup_edge_content_meths(new_e);
+  if ( valid_id(fe_b) )
+  { fixup_edge_content_meths(old_b);
+    fixup_edge_content_meths(new_b);
+  }
+  release_vertex(new_v,new_e,&walls);
 } // end versplit()
+
+/***************************************************************************
+*
+* function: trace_wall()
+*
+* purpose: List the wall edges ahead that part together with the first one:
+*          each has two free facets and two degrees of freedom, and the two
+*          films reach the next edge without meeting others.
+*
+* return:  Whether the vertex at the far end can part too.  Sets *loop if the
+*          edges come back to the first one.
+*/
+
+static int trace_wall(
+  facetedge_id key_fe,  /* starting edge; goes on from its head */
+  facetedge_id **list,  /* temp_calloc() list of edges, starting with key_fe */
+  int *count,
+  int *loop
+)
+{ facetedge_id fe = key_fe;
+  facetedge_id fe_aa,fe_aaa;
+  int max = 16;
+
+  *list = (facetedge_id*)temp_calloc(max,sizeof(facetedge_id));
+  *count = 0;
+  *loop = 0;
+  for (;;)
+  { int degfree;
+
+    if ( *count >= max )
+    { max *= 2;
+      *list = (facetedge_id*)temp_realloc((char*)*list,max*sizeof(facetedge_id));
+    }
+    (*list)[(*count)++] = fe;
+
+    if ( vertex_degfree(get_fe_headv(fe)) == 0 )
+      return 0;
+
+    /* find next wall edge forward; fe_aaa and fe_aa start at the vertex */
+    fe_aaa = inverse_id(fe);
+    do
+    { fe_aa = inverse_id(get_prev_edge(fe_aaa));
+      fe_aaa = get_next_facet(fe_aa);
+      degfree = edge_degfree(get_fe_edge(fe_aa));
+      if ( !equal_id(fe_aa,get_next_facet(fe_aaa))  )
+        return 0;  /* run into valence more than 2 */
+      if ( equal_id(fe_aa,fe_aaa) )
+        return degfree >= 2;  /* valence 1, could still split head */
+    } while ( degfree == 3 );
+
+    if ( degfree != 2 )
+      return 0;  /* edge cannot leave its place */
+    if ( (facet_degfree(get_fe_facet(fe_aa)) != 3)
+             || (facet_degfree(get_fe_facet(fe_aaa)) != 3) )
+      return 0;  /* next wall edge keeps both films */
+    if ( equal_element(get_fe_edge(fe_aa),get_fe_edge(key_fe)) )
+    { *loop = equal_id(fe_aa,key_fe);
+      return *loop;
+    }
+    fe = fe_aa;
+  }
+} // end trace_wall()
 
 /***************************************************************************
 *
@@ -908,176 +1181,61 @@ int two_split(
   int this_septum_flag /* no septum not implemented yet */
 )
 {
-  facetedge_id headsplitlist[10];
-  int headsplitcount = 0;
-  int headsplitflag = 0; /* whether to split end vertex */
-  facetedge_id tailsplitlist[10];
-  int tailsplitcount = 0;
-  int tailsplitflag = 0; /* 7hether to split end vertex */
-  facetedge_id fe_a,fe_aa,fe_aaa;
-  int stopflag;
-  int popped = 0;
+  facetedge_id *headlist,*taillist=NULL,*splitlist;
+  int headcount,tailcount = 1;
+  int headsplitflag,tailsplitflag; /* whether to split end vertices */
+  int loop,tail_loop;
   int splitcount;
   int i;
 
   /* See how far potential split can be traced in each direction,
      checking that Y split is not more suitable all the way.
    */
+  headsplitflag = trace_wall(key_fe,&headlist,&headcount,&loop);
+  if ( loop )
+  { /* the first and last edges share a vertex, which parts once */
+    headsplitflag = 0;
+    tailsplitflag = 1;
+  }
+  else
+    tailsplitflag = trace_wall(inverse_id(key_fe),&taillist,&tailcount,&tail_loop);
 
-  /* Try forward */
-  fe_a = key_fe;
-  headsplitflag = 1;
-  for (stopflag=0;!stopflag;)
-  { int head_degfree;
-    int aa_degfree;
-
-    headsplitlist[headsplitcount++] = fe_a;
-
-    /* test head vertex */
-    head_degfree = vertex_degfree(get_fe_headv(fe_a));
-    if ( head_degfree == 0 )
-    { /* can't split */
-      headsplitflag = 0;
-      break;
-    }
-  
-    /* find next wall edge forward */
-    fe_aaa = inverse_id(fe_a);
-    do 
-    { 
-      fe_aa = inverse_id(get_next_edge(fe_aaa));
-      fe_aaa = get_next_facet(fe_aa);
-      if ( !equal_id(fe_aa,get_next_facet(fe_aaa))  )
-      { /* run into valence more than 2, can't split head */
-        stopflag = 1;
-        headsplitflag = 0;
-        break;
-      }
-      if ( equal_id(fe_aa,fe_aaa) )
-      { /* valence 1, could still split head */
-        aa_degfree = edge_degfree(get_fe_edge(fe_aa));
-        if ( aa_degfree < 2 ) headsplitflag = 0;
-        else headsplitflag = 1;
-        stopflag = 1;
-        break;
-      }
-      /* now have valence 2 */
-      aa_degfree = edge_degfree(get_fe_edge(fe_aa));
-      if ( aa_degfree == 2 )
-      { /* back to wall */
-        if ( (facet_degfree(get_fe_facet(fe_aa)) != 3)
-             || (facet_degfree(get_fe_facet(get_next_facet(fe_aa))) != 3) )
-           stopflag = 1;
-        break;
-      }
-      else if ( aa_degfree != 3 )
-      { /* end of the line  */
-        stopflag = 1;
-      }
-      
-    } while ( aa_degfree == 3 );
-  
-    fe_a = fe_aa;
-  } /* end of going forward */
-
-  /* go backward */
-  fe_a = inverse_id(key_fe);
-  tailsplitflag = 1;
-  for (stopflag=0;!stopflag;)
-  { int tail_degfree;
-    int aa_degfree;
-
-    tailsplitlist[tailsplitcount++] = fe_a;
-
-    /* test tail vertex */
-    tail_degfree = vertex_degfree(get_fe_headv(fe_a));
-    if ( tail_degfree == 0 )
-    { /* can't split */
-      tailsplitflag = 0;
-      break;
-    }
-  
-    /* find next wall edge forward */
-    fe_aaa = inverse_id(fe_a);
-    do 
-    { fe_aa = inverse_id(get_next_edge(fe_aaa));
-      fe_aaa = get_next_facet(fe_aa);
-      if ( !equal_id(fe_aa,get_next_facet(fe_aaa))  )
-      { /* run into valence more than 2, can't split tail */
-        stopflag = 1;
-        tailsplitflag = 0;
-        break;
-      }
-      if ( equal_id(fe_aa,fe_aaa) )
-      { /* valence 1, could still split tail */
-        aa_degfree = edge_degfree(get_fe_edge(fe_aa));
-        if ( aa_degfree < 2 ) tailsplitflag = 0;
-        else tailsplitflag = 1;
-        stopflag = 1;
-        break;
-      }
-      /* now have valence 2 */
-      aa_degfree = edge_degfree(get_fe_edge(fe_aa));
-      if ( aa_degfree == 2 )
-      { /* back to wall */
-        if ( (facet_degfree(get_fe_facet(fe_aa)) != 3)
-             || (facet_degfree(get_fe_facet(get_next_facet(fe_aa))) != 3) )
-           stopflag = 1;
-        break;
-      }
-      else if ( aa_degfree != 3 )
-      { /* end of the line  */
-        stopflag = 1;
-      }
-      
-    } while ( aa_degfree == 3 );
-  
-    fe_a = fe_aa;
-  } /* end of going backward */
-
-  /* split things */
-
-  splitcount = headsplitcount + tailsplitcount - 1;
-  if ( (splitcount == 1) && !headsplitflag && !tailsplitflag )
-    return 0;
-
-  /* now get into one list for splitting */
-  for ( i = headsplitcount-1 ; i >= 0 ; i-- )
-   headsplitlist[i+tailsplitcount-1] = headsplitlist[i];
-  for ( i = 1 ; i < tailsplitcount ; i++ )
-   headsplitlist[tailsplitcount-i] = inverse_id(tailsplitlist[i]);
+  /* Now get into one list in order along the wall.  Both lists start with
+     key_fe. */
+  splitcount = headcount + tailcount - 1;
+  splitlist = (facetedge_id*)temp_calloc(splitcount,sizeof(facetedge_id));
+  for ( i = 1 ; i < tailcount ; i++ )
+    splitlist[tailcount-1-i] = inverse_id(taillist[i]);
+  for ( i = 0 ; i < headcount ; i++ )
+    splitlist[tailcount-1+i] = headlist[i];
+  temp_free((char*)headlist);
+  if ( taillist ) temp_free((char*)taillist);
 
   /* Test to see if all edges have their facets less than 90 degrees
      apart, in which case we don't split, but let Y pull-out happen. 
    */
   for ( i = 0 ; i < splitcount ; i++ )
-  { facetedge_id fe = headsplitlist[i];
-    facetedge_id fe_a = get_next_facet(fe);
-    REAL normal[MAXCOORD];
-    REAL normala[MAXCOORD];
-    get_facet_normal(get_fe_facet(fe),normal);
-    get_facet_normal(get_fe_facet(fe_a),normala);
-    if ( SDIM_dot(normal,normala) < 0 )
-      break;  /* too wide */
+    if ( wide_wedge(splitlist[i]) )
+      break;
+  if ( (i == splitcount) ||
+       ((splitcount == 1) && !headsplitflag && !tailsplitflag) )
+  { temp_free((char*)splitlist);
+    return 0;
   }
-  if ( i == splitcount ) return 0;
-  
 
   /* split new edge off with facetedges in list */
   for ( i = 0 ; i < splitcount ; i++ )
-  { facetedge_id fe,fe_b,fe_c;
-    edge_id new_e,old_e;
- 
-    fe = headsplitlist[i];
-    old_e = get_fe_edge(fe);
-    new_e = dup_edge(old_e);
+  { facetedge_id fe = splitlist[i];
+    facetedge_id fe_a = get_next_facet(fe);
+    edge_id old_e = get_fe_edge(fe);
+    edge_id new_e = dup_edge(old_e);
+
     if ( verbose_flag )
     { sprintf(msg,"Popping valence 2 edge %s on a constraint.\n",ELNAME(old_e));
       outstring(msg);
     }
     insert_vertex_edge(get_edge_tailv(old_e),new_e);
     insert_vertex_edge(get_edge_headv(old_e),inverse_id(new_e));
-    fe_a = get_next_facet(fe);
     set_fe_edge(fe,new_e);
     set_edge_fe(new_e,fe);
     set_edge_fe(old_e,fe_a);
@@ -1085,10 +1243,17 @@ int two_split(
     set_prev_facet(fe,fe);
     set_next_facet(fe_a,fe_a);
     set_prev_facet(fe_a,fe_a);
+    fixup_edge_content_meths(old_e);
+    fixup_edge_content_meths(new_e);
+  }
 
+  /* then the vertices, when no edge still joins the films there */
+  for ( i = 0 ; i < splitcount ; i++ )
+  { facetedge_id fe = splitlist[i];
+    facetedge_id fe_b,fe_c;
 
     if ( (i > 0) || tailsplitflag )
-    { vertex_id old_tail = get_edge_tailv(old_e);
+    { vertex_id old_tail = get_fe_tailv(fe);
       vertex_id new_tail = dup_vertex(old_tail);
       fe_b = fe;
       fe_c = NULLID;
@@ -1107,7 +1272,7 @@ int two_split(
     }
 
     if ( (i == splitcount-1) && headsplitflag )
-    { vertex_id old_head = get_edge_headv(old_e);
+    { vertex_id old_head = get_fe_headv(fe);
       vertex_id new_head = dup_vertex(old_head);
       fe_b = fe;
       fe_c = NULLID;
@@ -1125,10 +1290,9 @@ int two_split(
       }
     }
   }
+  temp_free((char*)splitlist);
 
-  popped = splitcount;
-
-  return popped;
+  return splitcount;
 } // end two_split()
 
 /**********************************************************************
@@ -1156,14 +1320,17 @@ int two_split(
 *
 *  Purpose:  Pop vertices with non-minimal tangent cones.  Assumes
 *                all edges are at most triple edges.
+*                Counts them in vertex_pop_count.
 */
 
 int verpop_film()
 {
   int popcount = 0;
 
+  count_pops(vertex_pop_count_bit,0);
   while ( find_vertex_to_pop() )
   { popcount++;
+    count_pops(vertex_pop_count_bit,1);
   }
 
   return popcount;
@@ -1270,7 +1437,10 @@ int pop_given_vertex(vertex_id v_id)
   struct cone_info cinfo;
 
   if ( !valid_id(get_vertex_edge(v_id)) )
-  { if ( !(get_vattr(v_id) & FIXED) )
+  { /* An interior control point has no edge, but its facet lists it. */
+    if ( (get_vattr(v_id) & Q_MIDFACET) && valid_element(get_vertex_facet(v_id)) )
+      return 0;
+    if ( !(get_vattr(v_id) & FIXED) )
     { if ( verbose_flag )
       { sprintf(msg,"Dissolving bare vertex %s\n",ELNAME(v_id));
         outstring(msg);
@@ -1285,7 +1455,10 @@ int pop_given_vertex(vertex_id v_id)
   con_hits = v_hit_constraint_count(v_id);
   if ( con_hits ) 
     return pop_constrained_vertex(v_id);
-   
+
+  start_fe = get_vertex_first_facet(v_id);
+  if ( !valid_id(start_fe) )
+    return 0;  /* only bare edges here */
 
   /* Allocate list, with room for each facet thrice */
   maxcount = 3*web.skel[FACET].count;
@@ -1293,10 +1466,7 @@ int pop_given_vertex(vertex_id v_id)
 
   /* create unsorted list */
   count = 0;
-  start_fe = get_vertex_first_facet(v_id);
   loop_fe = start_fe;
-  if ( !valid_id(loop_fe) )
-    return 0;
   do
   { f_id = get_fe_facet(loop_fe);
     vflist[count].f_id = f_id;

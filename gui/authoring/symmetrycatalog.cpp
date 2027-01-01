@@ -14,8 +14,8 @@ const QList<SymmetryGroupInfo> &symmetryGroups()
                                                      "(Klein model)"},
         {"dodecahedron",{"NEED_FORM_UNWRAPPING"},{},false,"3-dimensional hyperbolic quotient space with a "
                                                            "dodecahedral fundamental region"},
-        {"xyz",{"HAS_FIXED_PTS","NEED_FORM_UNWRAPPING"},{},false,"orientation-preserving subgroup of the "
-                                                                  "cube point group"},
+        {"xyz",{"HAS_FIXED_PTS","NEED_FORM_UNWRAPPING"},{},false,"cyclic permutations of x, y, z; a wrap is a "
+                                                                  "power of (x,y,z) -> (z,x,y)"},
         {"rotate",{"HAS_FIXED_PTS","NEED_FORM_UNWRAPPING"},
          {{"rotation_order","4","order n of the cyclic group"},
           {"generator_power","1","rotation angle is 2 pi generator_power / rotation_order"}},false,

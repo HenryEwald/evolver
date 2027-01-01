@@ -151,6 +151,10 @@ int verifyStlExport(Shell &shell, Engine &, const QString &directory)
     check(s.generation == shell.engine->stateGeneration && s.revision == shell.engine->stateRevision,
           "read identity equals the published generation and revision");
     check(s.bodies == QStringList{"1"}, "bodies found: " + s.bodies.join(","));
+    // FIX-480: a read takes several pages; none of them may refresh the whole window.
+    check(Verify::settled(shell, *shell.engine) && clickRead() && c->pagesRead() >= 2 && c->refreshesWhileReading() == 0,
+          QString("a read of %1 pages refreshes the window %2 times").arg(c->pagesRead()).arg(c->refreshesWhileReading()));
+    note(QString("read took %1 ms").arg(c->readMilliseconds()));
     check(c->options().selection == StlExport::Selection::Body && c->options().body == "1", "a new model defaults to its first body");
     check(selectText("Body 1") && c->options().selection == StlExport::Selection::Body && c->options().body == "1", "Body 1 selected");
     const auto &d = c->plan().d;

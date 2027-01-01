@@ -731,6 +731,9 @@
                       },
                       "prescribed_pressure": {
                         "type": "boolean"
+                      },
+                      "stale": {
+                        "type": "boolean"
                       }
                     },
                     "additionalProperties": true

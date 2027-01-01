@@ -629,6 +629,8 @@ void Viewport::setCameraMode(CameraMode mode)
         loadedCamera=camera;
     } else {localCamera=camera;localPresentation=presentation;presentation=enginePresentation;camera=engineCamera;loadedCamera=published;}
     cameraMode=mode;previewing=false;deferredEngineView=false;
+    // Section planes are refused in the Design view, so the control follows the mode.
+    notifySection();
     navigationActions[8]->setChecked(presentation.perspective);
     sceneDirty=true;
     updateSketchScale();

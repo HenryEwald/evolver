@@ -18,6 +18,7 @@ public:
     QByteArray text() const;
     void setDiagnostics(const QList<Authoring::SourceDiagnostic> &);
     void highlightLines(int first, int last);                   // 0-based, inclusive
+    void finishFilling();                                       // puts the rest of a long text in at once
     void flushPendingEdit();                                    // applies a typing burst still in its pause
     std::function<void(const QByteArray &userText)> userTextEdited;
     std::function<void(int line)> caretLine;
@@ -40,6 +41,12 @@ private:
     int highlightLast = -1;
     QString accepted;                                           // the last text whose blocks were intact
     void replaceText(const QString &plain);
+    QTimer *fill = nullptr;                                     // runs while a long text goes in piece by piece
+    qsizetype filled = 0;
+    int keptLine = 0, keptColumn = 0, keptScroll = 0;
+    bool filling() const;
+    void addPiece();
+    void finishText();
     void refuse();
     void refreshSelections();
 };

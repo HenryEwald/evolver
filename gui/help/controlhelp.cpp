@@ -7,6 +7,7 @@
 #include <QJsonParseError>
 #include <QSet>
 #include <QtDebug>
+#include <QRegularExpression>
 
 namespace Help {
 namespace {
@@ -180,6 +181,12 @@ const Entry *findByObject(const QString &objectOrActionId)
     for (const Entry &e : catalog())
         if (e.object == objectOrActionId) return &e;
     return nullptr;
+}
+
+QString opens(const Entry &e)
+{
+    static const QRegularExpression way("^(?:Press|Choose) [^.]+ to open the ([A-Z][\\w -]* (?:dialog|window|form|tab))\\.(?: |$)");
+    return way.match(e.how).captured(1);
 }
 
 QJsonObject toJson(const Entry &e)

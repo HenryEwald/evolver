@@ -1,0 +1,124 @@
+Group 5, film popping: topology. Task 7: FIX-613, 614, 620, 624. Engine sources at 682881bb, 2026-12-31.
+
+py -3 scripts/pop-check.py <evolver>
+build-native/bin: 32 checks, 0 failed
+build-baseline: 32 checks, 24 failed; the controls with free ends pass
+AddressSanitizer build (WSL): 32 checks, 0 failed; reports only path_open (FIX-700)
+
+Failing cases of the baseline:
+FIX-613 one facet constrained
+FIX-614 both ends fixed
+FIX-614 five films, fixed head
+FIX-614 fixed head
+FIX-614 fixed head, disjoin
+FIX-614 fixed tail
+FIX-614 fixed tail, disjoin
+FIX-614 pinned head
+FIX-614 pinned tail
+FIX-614 refined, fixed ends
+FIX-614 wire
+FIX-614 wire of two edges
+FIX-614 wire of two edges, four films
+FIX-614 wire, fixed outer edges
+FIX-620 both ends pinned
+FIX-620 pinned head, first film at 160
+FIX-620 pinned head, first film at 20
+FIX-620 pinned tail, first film at 160
+FIX-620 pinned tail, first film at 20
+FIX-624 both ends fixed
+FIX-624 fixed edge at the head, film 2, first film at 160
+FIX-624 fixed edge at the head, film 2, first film at 20
+FIX-624 fixed edge at the tail, film 2, first film at 160
+FIX-624 fixed edge at the tail, film 2, first film at 20
+
+Other checks on the new build:
+meshcache-check: 24 of 24 cases, 217 steps. smoke, threaded-hessian, test_real_engine: pass.
+Same output as the baseline, with pops: cube, octa (three command lists), 100grain, popstr, mound, twointor.
+
+New entries, one model each:
+FIX-708, three films on z = 0, pop edges[1], g 3: edge 1 is off constraint 1, its vertices 6 and 7 are on it. The baseline
+also has 4 vertices on the constraint after the pop.
+FIX-709, the same films on a two-parameter boundary: no pop; with NONWALL "Edges popped: 2". Same on the baseline.
+
+GUI routes were not run: no GUI source changed. They belong to the close of the group (task 8).
+
+Task 8: FIX-617, 618, 621, 622. Engine sources at 1820924c, 2026-12-31.
+
+py -3 scripts/pop-check.py <evolver>
+build-native/bin: 101 checks, 0 failed
+build-baseline: 101 checks, 90 failed; of the new cases these pass: "FIX-618 five constraints" and "FIX-622 2 wall edges, from edge 1" (2)
+AddressSanitizer build (WSL): 101 checks, 0 failed; reports only path_open (FIX-700)
+
+FIX-618 in gdb, four facets on constraint 4 (NONWALL) and nothing else constrained, pop edges[1], value of nullcon at exit:
+baseline {1, 4}, new build {0, 0}
+
+Other checks on the new build: meshcache-check, smoke, threaded-hessian, test_real_engine pass.
+Same output as the baseline, with pops: cube, octa, 100grain, popstr, mound, twointor, phase.
+
+GUI routes at 1820924c, close of the group: mesh 101/101, merge-rebody 185/185, element-orientation 306/306.
+
+Group 6a, choice of edge and wedge. Task 9: FIX-610, 611, 612. Engine sources at 048dbf65, 2026-12-31.
+
+py -3 scripts/pop-check.py <evolver>
+build-native/bin: 163 checks, 0 failed (62 new; nine films, each popped again in five turned frames)
+build-baseline, new cases: FIX-610 18 of 45 failed, FIX-611 7 of 11, FIX-612 5 of 6
+AddressSanitizer build (WSL): 163 checks, 0 failed; reports only path_open (FIX-700)
+
+In the FIX-612 cases, "disjoin at one end, first pop" fails on the baseline because of FIX-614 (split at a fixed vertex).
+
+Samples with pops, build-baseline and build-native/bin with the same commands: all of fe/*.fe with three command lists
+(pop at once, after r and g 5, after r, g 20 and t 0.1; O, o, more g) and the commands of octa, cat, popstr, 100grain
+and phase. 104 runs, 10 with pops, whole output the same in all 104, so there is no difference to explain. No sample
+pops an edge with phases, a facet that cannot come off or pop_disjoin.
+Vertices, edges, facets, energy (12 digits) at the end, the same before and after the change:
+octa, r, g 5             45 144 100  23.0809257428   edges popped 6, vertices 1
+octa, at once            33 120 88   23.0986145361   edges popped 6, vertices 1
+octa, r, g 20, t 0.1     45 144 100  23.034038313    edges popped 6, vertices 1
+octa, gogo               34 123 90   22.627416998    edges popped 6 and 2, vertices 1, 1 and 1
+cat, gogo                50 120 72   13.6883491262   vertices popped 1
+popstr, r, g 5           10 9 0      2.73604674824   vertices popped 1
+popstr, at once          6 5 0       2.73205080757   vertices popped 1
+popstr, r, g 20, t 0.1   10 9 0      2.73234509921   vertices popped 1
+popstr, gogo             6 5 0       2.73205080757   vertices popped 1
+100grain, r, g 20, t 0.1 3302 3368 66  17.3795061255 vertices popped 93
+
+smoke, threaded-hessian, test_real_engine: pass. GUI routes were not run: no GUI source changed. They belong to the
+close of the group (task 10).
+
+Group 6b, counters, wall energy and memory. Task 10: FIX-615, 616, 619, 626. Engine sources at f0af59ff, 2026-12-31.
+
+py -3 scripts/pop-check.py <evolver>
+build-native/bin: 204 checks, 0 failed (41 new)
+build-baseline, new cases: FIX-615 7 of 11 failed, FIX-616 4 of 9, FIX-619 13 of 20, FIX-626 1 of 1. Six of the FIX-619 failures
+are pops that do not end there (FIX-620, FIX-621), one of the FIX-615 failures is a crash of the baseline.
+AddressSanitizer build (WSL): 203 checks, 0 failed (FIX-626 is measured on Windows only); reports only path_open (FIX-700)
+
+Counters, edges and vertices, baseline -> now (the edge count equals the new vertices of the edge pass):
+four films, o              0 0 -> 2 0      four films, autopop on   0 2 -> 2 0
+octa, o                    0 1 -> 6 1      octa, autopop on         0 6 -> 6 0
+octa, pop edges[13]; O     5 0 -> 6 0      octa, pop edges[13]; o   1 1 -> 6 1
+four films, datafile start 0 0 -> 2 0      crossing strings, datafile start  0 0 -> 0 1
+two pairs of triple points, m 0.001, g 10   0 0 -> 0 2
+The GUI (mesh panel) and the bridge publish the same two counters.
+
+Energy after the pop and in a fresh load of the dump, wall energy on z = 0, everything as quantities:
+four films   baseline 12.5027355718 and 5.50273557178, now equal
+three films  baseline 12.0027355718 and 5.00273557178, now equal
+boundary     baseline 11 and 5 (also without quantities), now equal
+
+Samples, build-baseline against build-native/bin, 104 runs: 102 the same. 100grain.fe (autopop in the datafile) has the same mesh
+and energy and prints "Vertices popped: 1" at the end of the g commands that popped.
+
+iterate-check 46/46, meshcache-check 24/24, smoke, threaded-hessian, test_real_engine: pass.
+GUI routes at f0af59ff: mesh 101/101, merge-rebody 185/185, element-orientation 306/306, topology-toggles 770/770,
+topology-settings 275/275, ide-port-evolution-settings 16/16 (its expected line is now "Number of edges popped").
+
+New entry FIX-710: octa.fe, autopop on, r, m 0.02, g 7. WARNING 1311 for facet 197, ERROR 1299, 399 facetedges out of 398.
+Same on the baseline.
+
+FIX-708, 709 fixed in 5d844338; FIX-710 in 2b1fb1ff (checks: pop-check 208/208, simplex-check 213/213).
+FIX-708 versplit(): the new vertex keeps the wall constraints and boundaries that one of its edges still has, and
+one-sided and NONWALL constraints, and constraints that no edge of the old vertex had.
+FIX-709 vertex_degfree(), edge_degfree(), facet_degfree(): a boundary is a wall unless it is NONWALL.
+FIX-710 autopop_pop() skips freed facets; the line counts the edges deleted, and a second line the facets deleted.
+octa.fe, autopop on, r, m 0.02, g 6, C, g 1, C: no warning or error, both checks complete.

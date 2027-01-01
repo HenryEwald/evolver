@@ -23,6 +23,10 @@ QVariant published(const Spec &,const QJsonObject &state);
 // text, character for character, is already set at published precision.
 bool samePublished(const QString &text,const QString &published);
 
+// Whether the engine already has what the action would set. `optimize` also
+// sets the scale mode, so its bound alone does not decide (FIX-486).
+bool alreadySet(const QString &actionId,const QString &text,const QString &published,const QJsonObject &state);
+
 // The text a value contributes to the action's parameter: on/off for a Bool,
 // otherwise the value as typed.
 QString valueText(const Spec &,const QVariant &value);

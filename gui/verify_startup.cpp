@@ -299,7 +299,8 @@ int verifyStartupOptions(Shell &shell,Engine &,const QString &,const QString &di
     const auto baseEnergy=energy(base,"STARTUP");
     // The step search tries the scale limit itself (FIX-262), so the fourth step after r ends at scale 0.400695,
     // nearer the minimum at 0.398 than the former 0.400918, and at a lower energy. The last step differs with it.
-    check(baseEnergy=="STARTUP 4.9074906159670109",
+    // One residual scale in every pass (FIX-518 to 521) changed the path again: the former value was 4.9074906159670109.
+    check(baseEnergy=="STARTUP 4.907498402414987",
           "baseline: g 5; r; g 5 gives "+baseEnergy);
 
     auto fromFile=runCase("-f command file",[&] { dialog->commandFile->setText(evolve); },

@@ -33,7 +33,6 @@
   },
   "modules": [
     "apply",
-    "rim",
     "solve",
     "short",
     "settle",
@@ -54,34 +53,6 @@
         "Apply and open Evolve is at the right end of the Design ribbon."
       ],
       "success": "The engine holds the drop and its rim."
-    },
-    "rim": {
-      "workspace": "Evolve",
-      "kind": "try",
-      "title": "Hold the rim still",
-      "text": "The rim keeps its vertices on a circle, but they can still slide along it and bunch up during a long run. Type this line in the console and press Enter to fix them:\n\nfix vertex where on_boundary 1; fix edge where on_boundary 1",
-      "target": "evolve.consoleInput",
-      "solution": "fix vertex where on_boundary 1; fix edge where on_boundary 1",
-      "hints": [
-        "Ctrl+L goes to the console.",
-        "Show me types the line for you."
-      ],
-      "manual": {
-        "page": "commands.htm#fix",
-        "label": "the fix command"
-      },
-      "try": {
-        "goal": "A rim that cannot move.",
-        "criteria": [
-          {
-            "label": "Rim fixed",
-            "event": "engine.commandSucceeded",
-            "command": "fix\\s+vert\\w*\\s+where\\s+on_boundary\\s+1\\s*;\\s*fix\\s+edges?\\s+where\\s+on_boundary\\s+1",
-            "wrong": "The line has not run on this step yet. Type all of it: it fixes the vertices and the edges of the rim."
-          }
-        ]
-      },
-      "success": "The rim is fixed. Vertices that a refinement adds to it will be fixed too."
     },
     "solve": {
       "workspace": "Evolve",

@@ -198,6 +198,45 @@ QString addFacetPage(Source &source, const QJsonObject &page)
     return {};
 }
 
+QJsonObject ElementWalk::query() const
+{
+    constexpr int idsPerQuery = 64, offsetLimit = 200;   // the engine's own limits
+    if (!base) return {{"type", kind}, {"offset", QString::number(next)}, {"limit", QString::number(offsetLimit)}};
+    QJsonArray ids;
+    for (int k = 0; k < idsPerQuery; ++k) ids.append(QString::number(base + quint64(next + k)));
+    return {{"type", kind}, {"ids", ids}};
+}
+
+bool ElementWalk::take(const QJsonObject &page)
+{
+    const auto elements = page.value("elements").toArray();
+    bool pastEnd = false, ok = false;
+    for (const auto &value : elements) {
+        const auto e = value.toObject();
+        pastEnd |= e.value("out_of_range").toBool();
+        found += e.value("valid").toBool();
+    }
+    const bool more = page.value("more").toBool();
+    const qint64 index = page.value("next_offset").toString().toLongLong(&ok);
+    const qint64 before = next;
+    if (page.value("by_id").toBool()) {
+        next += elements.size();
+        finished = pastEnd || found >= page.value("total").toString().toLongLong();
+        return next > before;
+    }
+    finished = !more;
+    if (finished) return true;
+    if (!ok || index <= before) return false;
+    next = index;
+    // A packed ID is the type, a valid bit and the index, so the others follow from one.
+    const auto last = elements.isEmpty() ? QJsonObject() : elements.last().toObject();
+    bool idOk = false, ordinalOk = false;
+    const quint64 id = last.value("id").toString().toULongLong(&idOk);
+    const quint64 ordinal = last.value("ordinal").toString().toULongLong(&ordinalOk);
+    if (idOk && ordinalOk && ordinal >= 1 && id >= ordinal) base = id - (ordinal - 1);
+    return true;
+}
+
 QString unsupported(const Source &source)
 {
     const QString rep = source.representation.toLower();

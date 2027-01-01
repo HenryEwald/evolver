@@ -1,0 +1,28 @@
+Group 8, gravity quantities and method moduli. Task 12: FIX-513 to 517. Engine sources at e8a97b50, 2026-12-31.
+
+py -3 scripts/method-check.py <evolver>
+build-native/bin: 12 models, 0 fail (all of value, force, hessian, modulus, convert, symmetry, reload, threads)
+build-baseline, --only 8: 6 models, 6 fail
+FIX-516 info_only-shares-method: matrix entry (2z, 2z) 13.77895359, differences of the force give 1.722369198 (factor 8)
+        energies-share-method is the control: two energies of modulus 1 and 7 still count 8, hessian passes on both builds
+FIX-517 instance-modulus-zero: value after modulus := 0 is 6.79500661765, expected 0
+FIX-513 full_gravity (inline): value 0, expected 0.138775; the same instance declared by name crashes (0xC0000005)
+FIX-514 full_gravity-instance (G = 3, modulus 0.5, info_only): crashes on load
+FIX-515 named-gravity: energy 0.0231291666667 by name, 0.0462583333333 inline (density 2). The same on the new build:
+        blocked on a decision, so the model keeps fails='convert' and is not in the default run
+
+full_gravity_method in fe/mound.fe after convert_to_quantities, G = 5, g 4, against gravity_quant and an instance with
+modulus 0.5 (values: full, half, built-in):
+linear       1.12842823641  0.564214118204  1.12842823641
+quadratic    1.28928672308  0.644643361538  1.28928672308
+lagrange 3   1.61680681939  0.808403409696  1.61680681939
+with G 0 all three are 0.
+
+Gravity samples, build-baseline against build-native/bin, -p1, energies to 15 digits: the 10 files of fe/ with a density
+(addload_example, channel-ellipse, channel-stadium-sector, channel-stadium, column, mound, qmound, slidestr, sphere, tankex),
+each with g 5 r g 5; the quadratic model; convert_to_quantities; G 2 and G 0; hessian_seek. 50 runs, 0 differ.
+After g 5 r g 5: mound 3.90248994300289, qmound 4.18530293980483, column 10.6657071688078, sphere 2.72009202600538
+
+hessian-check (baseline against new) 104 cases, 0 differ. dump-check 66, settings-check 418, element-check 48,
+iterate-check 46, meshcache-check 24, content-check 591, hess-reuse-check 51, solve-check: all pass.
+smoke, threaded-hessian, test_real_engine: pass. GUI routes were not run: no GUI source changed.

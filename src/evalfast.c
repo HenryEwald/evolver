@@ -94,13 +94,14 @@ enum { EF_CONST, EF_COORD,
        EF_LT, EF_LE, EF_EQ, EF_NE, EF_NOT, EF_AND, EF_OR, EF_SELECT,
        EF_MAX, EF_MIN, EF_ABS, EF_SQRT, EF_EXP, EF_LOG,
        EF_SIN, EF_COS, EF_TAN, EF_ASIN, EF_ACOS, EF_ATAN, EF_ATAN2,
-       EF_TANH, EF_ASINH, EF_ACOSH, EF_ATANH,
+       EF_SINH, EF_COSH, EF_TANH, EF_ASINH, EF_ACOSH, EF_ATANH,
        /* in tapes with derivatives */
        EF_ASIN_D, EF_ACOS_D, EF_ACOSH_D,
        /* inverse, but 0 for 0: there sqrt has derivative 0 and a quotient fails */
        EF_INV_D,
-       /* derivatives of abs, tanh and asinh */
-       EF_ABS_DX, EF_TANH_DX, EF_ASINH_DX,
+       /* derivatives of abs, tanh, asinh and acosh */
+       EF_ABS_DX, EF_TANH_DX, EF_ASINH_DX, EF_ACOSH_DX,
+       EF_ATAN2_DX, /* a/(a^2+b^2), for the derivatives of atan2 */
        EF_ONE_SQR,  /* 1-a^2, for the derivatives of asin, acos and atanh */
        EF_SQRT_D2   /* fails for every negative number, as in eval_second() */
      };
@@ -143,7 +144,9 @@ struct ef_value
   int root,slope;
 };
 
-#define EF_MAXPARAMS (2*MAXCOORD)
+#define EF_MAXPARAMS MAXPARTIALS
+/* Room for the results of MAXCOORD formulas of 2*MAXCOORD arguments. */
+#define EF_MAXOUT (MAXCOORD*(1+2*MAXCOORD+4*MAXCOORD*MAXCOORD))
 struct ef_build
 { int count;
   int full;      /* too many values */
@@ -274,20 +277,31 @@ static EF_INLINE REAL ef_apply(
       if ( a == 0.0 && b <= 0.0 ) return EF_NAN;
       return atan2(a,b);
 
+    case EF_SINH: return sinh(a);
+    case EF_COSH: return cosh(a);
     case EF_TANH: return tanh(a);
     case EF_ASINH: return real_asinh(a);
     case EF_ACOSH:
-      return a < 1.0 ? EF_NAN : 2*log(sqrt(a+1) + sqrt(a-1)) - log(2.0);
+      return a < 1.0 ? EF_NAN : real_acosh(a);
     case EF_ATANH: return fabs(a) >= 1.0 ? EF_NAN : atanh(a);
 
     case EF_ASIN_D: return fabs(a) >= 1.0 ? EF_NAN : asin(a);
     case EF_ACOS_D: return fabs(a) >= 1.0 ? EF_NAN : acos(a);
     case EF_ACOSH_D:
-      return a <= 1.0 ? EF_NAN : 2*log(sqrt(a+1) + sqrt(a-1)) - log(2.0);
+      return a <= 1.0 ? EF_NAN : real_acosh(a);
     case EF_INV_D: return a == 0.0 ? 0.0 : 1/a;
     case EF_ABS_DX: return a < 0.0 ? -1.0 : 1.0;
     case EF_TANH_DX: { REAL y = 1/cosh(a); return y*y; }
     case EF_ASINH_DX: return 1/hypot(1.0,a);
+    case EF_ACOSH_DX: return acosh_slope(a);
+    case EF_ATAN2_DX:  /* fails when it is too small to be accurate */
+    { REAL scale = atan2_scale(a,b), y;
+      if ( a == 0.0 && b != 0.0 ) return 0.0;
+      a /= scale;
+      b /= scale;
+      y = a/(a*a + b*b)/scale;
+      return fabs(y) < 1e-290 ? EF_NAN : y;
+    }
     case EF_ONE_SQR: return (1 - a)*(1 + a);
     case EF_SQRT_D2: return a < 0.0 ? EF_NAN : sqrt(a);
   }
@@ -343,6 +357,7 @@ static int ef_new(
     case EF_ADD: case EF_SUB: case EF_MUL:
       v->safe = w->v[a].safe && w->v[b].safe; break;
     case EF_NEG: case EF_INTPOW: case EF_SIN: case EF_COS: case EF_EXP:
+    case EF_SINH: case EF_COSH:
       v->safe = w->v[a].safe; break;
     default: v->safe = 0;
   }
@@ -367,7 +382,7 @@ static int ef_operands(
     case EF_SELECT: case EF_POW_DX: case EF_POW_DY:
     case EF_POW_XX: case EF_POW_XY: case EF_POW_YY: return 3;
     case EF_NEG: case EF_INV: case EF_NOT: return 1;
-    case EF_ATAN2: return 2;
+    case EF_ATAN2: case EF_ATAN2_DX: return 2;
   }
   return op >= EF_ABS ? 1 : 2;
 } /* end ef_operands() */
@@ -591,13 +606,8 @@ static int ef_formula(
       case ACOS_NODE: EF_UNARY(EF_ACOS);
       case ATAN_NODE: EF_UNARY(EF_ATAN);
       case ATAN2_NODE: EF_BINARY(EF_ATAN2);
-      case SINH_NODE:
-      case COSH_NODE: /* as in eval(), so the two can share the exponentials */
-        a = ef_op(w,EF_EXP,stack[top],0,0);
-        b = ef_op(w,EF_EXP,ef_op(w,EF_NEG,stack[top],0,0),0,0);
-        a = ef_op(w,node->type == SINH_NODE ? EF_SUB : EF_ADD,a,b,0);
-        stack[top] = ef_op(w,EF_MUL,a,ef_const(w,0.5),0);
-        break;
+      case SINH_NODE: EF_UNARY(EF_SINH);
+      case COSH_NODE: EF_UNARY(EF_COSH);
       case TANH_NODE: EF_UNARY(EF_TANH);
       case ASINH_NODE: EF_UNARY(EF_ASINH);
       case ACOSH_NODE: EF_UNARY(EF_ACOSH);
@@ -685,7 +695,10 @@ static int ef_dmul_checked(
 { REAL c;
   int p = ef_split(w,a,&c);
 
-  if ( p < 0 || IS_CONST(b) ) return ef_dmul(w,a,b);
+  if ( p >= 0 && IS_CONST(b) &&
+       (fabs(w->v[b].real) < 1e-100 || fabs(w->v[b].real) > 1e100) )
+    ;  /* such a constant is checked like a value */
+  else if ( p < 0 || IS_CONST(b) ) return ef_dmul(w,a,b);
   return ef_dmul(w,ef_const(w,c),ef_op(w,EF_MUL_D,p,b,0));
 } /* end ef_dmul_checked() */
 
@@ -873,10 +886,26 @@ static void ef_gradient(
       return;
     case EF_ATAN2:
       if ( w->v[a].root < 0 && w->v[b].root < 0 ) return;
-      f = ef_op(w,EF_ADD,ef_op(w,EF_MUL,b,b,0),ef_op(w,EF_MUL,a,a,0),0);
-      ef_chain(w,i,a,ef_op(w,EF_DIV,b,f,0),
-          b,ef_dmul(w,minus,ef_op(w,EF_DIV,a,f,0)));
+      f = ef_op(w,EF_ATAN2_DX,b,a,0);
+      k = ef_op(w,EF_ATAN2_DX,a,b,0);
+      if ( w->v[a].root >= 0 ) f = ef_dmul_checked(w,f,w->v[a].slope);
+      if ( w->v[b].root >= 0 ) k = ef_dmul_checked(w,k,w->v[b].slope);
+      ef_join(w,i,-1,a,f,b,ef_dmul(w,minus,k));
       return;
+    case EF_ATAN2_DX:
+    { /* With k = b/(a^2+b^2) the partials are k^2-i^2 and -2*i*k.  The slopes
+         are multiplied in first: the squares can be out of range alone. */
+      int fa = one, fb = one;
+      k = ef_op(w,EF_ATAN2_DX,b,a,0);
+      if ( w->v[a].root >= 0 )
+        fa = ef_dmul_checked(w,ef_dmul(w,ef_op(w,EF_SUB,k,i,0),w->v[a].slope),
+                 ef_op(w,EF_ADD,k,i,0));
+      if ( w->v[b].root >= 0 )
+        fb = ef_dmul(w,ef_const(w,-2.0),
+                 ef_dmul_checked(w,ef_dmul(w,i,w->v[b].slope),k));
+      ef_join(w,i,-1,a,fa,b,fb);
+      return;
+    }
 
     case EF_SELECT:
       ef_join(w,i,a,b,w->v[b].slope,c,w->v[c].slope);
@@ -933,21 +962,23 @@ static void ef_gradient(
       f = ef_op(w,EF_INV,f,0,0);
       if ( op == EF_ACOS_D ) f = ef_dmul(w,minus,f);
       break;
+    case EF_SINH: f = ef_op(w,EF_COSH,a,0,0); break;
+    case EF_COSH: f = ef_op(w,EF_SINH,a,0,0); break;
     case EF_TANH: f = ef_op(w,EF_TANH_DX,a,0,0); break;
     case EF_ASINH: f = ef_op(w,EF_ASINH_DX,a,0,0); break;
     case EF_ONE_SQR: f = ef_dmul(w,ef_const(w,-2.0),a); break;
     case EF_TANH_DX:
       f = ef_dmul(w,ef_const(w,-2.0),ef_dmul(w,ef_op(w,EF_TANH,a,0,0),i));
       break;
-    case EF_ASINH_DX:
-      /* a first: for a large a the cube alone would underflow */
-      f = ef_op(w,EF_MUL,ef_op(w,EF_MUL,ef_op(w,EF_MUL,a,i,0),i,0),i,0);
-      f = ef_dmul(w,minus,f);
-      break;
     case EF_ACOSH_D:
-      f = ef_op(w,EF_SUB,ef_op(w,EF_MUL,a,a,0),one,0);
-      f = ef_op(w,EF_INV,ef_op(w,EF_SQRT,f,0,0),0,0);
+      f = ef_op(w,EF_ACOSH_DX,a,0,0);
       break;
+    case EF_ASINH_DX:
+    case EF_ACOSH_DX:  /* -a*i^3 */
+      f = ef_dmul(w,ef_dmul(w,a,i),ef_dmul(w,i,w->v[a].slope));
+      f = ef_dmul_checked(w,f,i);
+      ef_link(w,i,w->v[a].root,ef_dmul(w,minus,f));
+      return;
     default: /* no rule: refuse the formula */
       w->full = 1;
       return;
@@ -1074,8 +1105,11 @@ int ef_compile(
   *t = NULL;
   ef_refused_node = 0;
   if ( n < 1 || pcount < 0 || order < 0 || order > EF_MAXORDER ) return 0;
-  /* This is also the limit of eval_second(), error 1009. */
+  /* This is also the limit of eval_all() and eval_second(), errors 7009, 1009. */
   if ( order > 0 && pcount > EF_MAXPARAMS ) return 0;
+  /* Only single formulas have more arguments than this; see EF_MAXOUT. */
+  if ( order > 0 && pcount > 2*MAXCOORD &&
+       (n > 1 || 1+pcount+pcount*pcount > EF_MAXOUT) ) return 0;
 
   /* Blocks that a reload does not free, so that the owner always can. */
   w = (struct ef_build *)my_list_calloc(1,sizeof(struct ef_build),ETERNAL_BLOCK);
@@ -2236,7 +2270,6 @@ int ef_eval_block(
 *            at one point, and ef_run_many() must have the bits of ef_run().
 */
 
-#define EF_MAXOUT (MAXCOORD*(1+EF_MAXPARAMS+EF_MAXPARAMS*EF_MAXPARAMS))
 #define EF_COPIES 3
 
 static void ef_compare(
@@ -2260,8 +2293,8 @@ static void ef_compare(
                          order > 1 ? row+n+slopes : NULL);
   }
   if ( n > 1 )
-  { REAL f[EF_COPIES*MAXCOORD], df[EF_COPIES*MAXCOORD*EF_MAXPARAMS];
-    REAL d2f[EF_COPIES*MAXCOORD*EF_MAXPARAMS*EF_MAXPARAMS];
+  { REAL f[EF_COPIES*MAXCOORD], df[EF_COPIES*MAXCOORD*2*MAXCOORD];
+    REAL d2f[EF_COPIES*MAXCOORD*4*MAXCOORD*MAXCOORD];
     REAL *copies[EF_COPIES];
     int same;
     for ( k = 0 ; k < EF_COPIES ; k++ ) copies[k] = x;

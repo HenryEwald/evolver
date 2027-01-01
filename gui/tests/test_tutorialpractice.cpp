@@ -247,6 +247,22 @@ UNIT_SUITE(tutorialChallenge)
             "a partial refine is not a whole-mesh refine");
     u.check(classifyCommand("console", "load \"cube.fe\"").event == "model.loaded", "load is a model load");
 
+    // FIX-491: every kind of step takes the console's spelling of a run.
+    struct Typed { const char *origin, *command; bool step, run; };
+    for (const Typed &t : {Typed{"Console", "g 5", false, true}, {"Console", " g 5 ; ", false, true}, {"Console", "go 5", false, true}, {"Console", "'g' 5", false, true},
+                           {"Console", "g", true, false}, {"Console", "g 1", true, false}, {"Console", "go 1", true, false}, {"Console", "'g'", true, false},
+                           {"Step", "go 1", true, false}, {"Run", "go 10", false, true}, {"Run", "go 1", true, true},
+                           // None of these iterates, or not only that: no lesson may take them for a run.
+                           {"Console", "g 0", false, false}, {"Console", "go 0", false, false}, {"Console", "G 5", false, false}, {"Console", "G 0", false, false},
+                           {"Console", "g := 5", false, false}, {"Console", "gogo", false, false}, {"Console", "gg 5", false, false}, {"Console", "g5x", false, false},
+                           {"Console", "print 5", false, false}, {"Console", "r", false, false}, {"Console", "{ g 5 }", false, false},
+                           {"Console", "m 5", false, false}, {"Console", "load \"g 5\"", false, false}})
+        u.check(isStepCommand(t.origin, t.command) == t.step && isRunCommand(t.origin, t.command) == t.run,
+                QString("%1 from %2: step %3, run %4").arg(t.command, t.origin).arg(t.step).arg(t.run));
+    u.check(outcomesOf("g 5") == QStringList({"engine.commandSucceeded\tg 5", "engine.runSucceeded\tg 5"}), "a Try step counts g 5: " + outcomesOf("g 5").join(", "));
+    u.check(outcomesOf("g") == QStringList({"engine.commandSucceeded\tg", "engine.stepSucceeded\tg"}), "and g as a step: " + outcomesOf("g").join(", "));
+    u.check(classifyCommand("console", "g 0").event == "engine.commandSucceeded", "g 0 iterates nothing, for a challenge too");
+
     errs.clear();
     parseChallenge(QJsonDocument::fromJson(R"({"operations": [{"event": "engine.refineSucceeded", "iterations": 3}, "design.x", 4]})").object(), error);
     const QString all = errs.join("\n");

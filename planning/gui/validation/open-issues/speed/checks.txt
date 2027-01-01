@@ -1,0 +1,46 @@
+Group 21b: slow opening of a fine design (FIX-508) and slow STL export (FIX-480)
+GUI only. Measured alone on 2027-01-01, Release build.
+
+FIX-508, first part: template 10, oil_depth 0.6, mesh length 0.15, 7374 facets
+  stage                                   before      after (a2e1c6fd)
+  generate the study                      3160 ms     490 ms
+  draw the datafile text                  32098 ms    341 ms
+  design checks                           0 to 1 ms   not changed
+Causes: each text line was compared with every element; each shared vertex, edge and facet was searched in the whole model.
+Same result: text, model and scene digests of 21 designs (all templates, three finer meshes) are equal before and after.
+Checks: unit suites fineDesign (work count: at most 5 steps per text line) and textOwners.
+
+FIX-480: tutorial export-solid, gas in a tank, 408 facets when reported
+  Selection filled after Show target      before 7.9 s, 225 pages
+  after dfd7cf07, from the route log:
+     Export STL read 54 pages in 1414 ms
+Causes: an offset page holds about three elements, because parameters and quantities fill the message first;
+each page was published as a new state and refreshed the whole window.
+Now: pages go to the panel alone and name element IDs, for which the engine keeps room. The panel shows progress and what it waits for.
+Same files: 12 STL files of stl-export and the file of export-solid are byte-equal to those of the earlier build.
+Checks: unit suite stlElementWalk (pages counted, freed slots); stl-export: a read refreshes the window 0 times.
+
+Runs on dfd7cf07: all 510 unit suites pass. Routes pass: stl-export 148/148, learn-walk-split (export-solid) 59/59,
+design-datafile 80/80, ide-binding-latency 2/2, fluid-multiphase 71/71, selection 101/101, sequence 129/129, fluid-core 102/102.
+
+
+FIX-508, closed by f7210c18 and d939aa10. Same design, measured alone with route design-preparation (interface thread only):
+  step                                     longest block
+  before (a2e1c6fd)                        about 830 ms (generate and draw, both on the interface thread)
+  open                                     73 ms (drawn whole after 1.4 s)
+  show the mesh preview                    84 ms
+  change twice while it prepares           110 ms
+  Generate at once after a change          100 ms
+  Datafile dock, whole text                55 ms (one 147 ms insert before)
+  Save at once after a change              171 ms: not the preparation, but the write, its checks and a full redraw
+Now: the generator, the mesh preview, the composed file and the datafile drawing run on background threads
+(gui/fluid/latestjob.h, designpreparation.cpp). The newest design wins and an older result is dropped. The status line and
+the Mesh dock say that the design is prepared. Generate, Save and Apply wait for it while the event loop goes on.
+Same result: route design-preparation compares drawing, text, mesh and saved file with the work done at once.
+Checks: unit suite latestJob; route design-preparation (34 checks; it fails at a block of 250 ms, so a busy PC does not fail it).
+
+Runs: all 510 unit suites pass on f7210c18. Routes pass: design-datafile 80/80, fluid-results 220/220 (4 of 4 runs), visual-fixes 511/511,
+design-save-follow, design-layout, design-workspace, design-commands, design-modify, design-booleans, fluid-core, fluid-multiphase,
+fluid-templates, fluid-physics, fluid-walls, fluid-sweep, limit-search, tank-family, cad-body, cad-import, cad-convert, ide-session.
+Not passing, and not from this change: sketch-tools at scale 2 (baseline failure); learn-walk-design 203/205, where the STEP import
+shows no size (the same two checks fail on the parent commit 5bc7a9b2).

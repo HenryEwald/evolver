@@ -889,6 +889,8 @@ static REAL eval_nodes (
         tree_copy(&g->value.proc, node+node->op2.jumpsize);
         g->value.proc.start[2].type = FUNCTION_START_NODE;
         strcpy(g->value.proc.name, g->name);
+        forget_value_inputs();
+        global_timestamp++;  /* formulas may call it */
         g->attr.procstuff.proc_timestamp = proc_timestamp++;
         locals_copy(&(g->value.proc.locals),node->op5.locals);
         node += node->op2.jumpsize; /* skip over procedure */
@@ -1165,25 +1167,13 @@ static REAL eval_nodes (
          n = 0;
          if ( id_type(q_id) == EDGE )
          { n = pop_one_edge(q_id); 
-           if ( web.counts_reported & edge_pop_count_bit )
-           { web.edge_pop_count = 0; 
-             web.counts_reported &= ~edge_pop_count_bit;
-           }
-           if ( n )
-           { web.edge_pop_count += n; 
-             web.counts_changed |= edge_pop_count_bit;
-           }
+           count_pops(edge_pop_count_bit,n);
+           if ( n ) web.counts_changed |= edge_pop_count_bit;
          }
          else if ( id_type(q_id) == VERTEX )
          { n = pop_given_vertex(q_id); 
-           if ( web.counts_reported & vertex_pop_count_bit )
-           { web.vertex_pop_count = 0; 
-             web.counts_reported &= ~vertex_pop_count_bit;
-           }
-           if ( n )
-           { web.vertex_pop_count += n; 
-             web.counts_changed |= vertex_pop_count_bit;
-           }
+           count_pops(vertex_pop_count_bit,n);
+           if ( n ) web.counts_changed |= vertex_pop_count_bit;
          }
          else 
          { sprintf(errmsg,"Only vertices and edges poppable.\n");
@@ -1794,15 +1784,18 @@ static REAL eval_nodes (
          *stacktop = (stacktop[0] < stacktop[1]) ? stacktop[0] : stacktop[1];
         break;
 
+      /* a wrap is a 32-bit code, and negative for some groups; by way of an
+         unsigned type, -1 would be 4294967295 where long has 64 bits */
+      #define WRAP_CODE(x) ((WRAPTYPE)(int)(long long)(x))
       case WRAP_COMPOSE_NODE:
           stacktop--;
           if ( sym_compose )
-          *stacktop = (REAL)(*sym_compose)((unsigned int)stacktop[0],(unsigned int)stacktop[1]);
+          *stacktop = (REAL)(*sym_compose)(WRAP_CODE(stacktop[0]),WRAP_CODE(stacktop[1]));
           break;
 
       case WRAP_INVERSE_NODE:
           if ( sym_compose )
-          *stacktop = (REAL)(*sym_inverse)((unsigned int)stacktop[0]);
+          *stacktop = (REAL)(*sym_inverse)(WRAP_CODE(stacktop[0]));
            break;
 
       case ATAN2_NODE:
@@ -1860,11 +1853,11 @@ static REAL eval_nodes (
         break;
 
       case SINH_NODE:
-         *stacktop = (exp(*stacktop)-exp(-*stacktop))/2;
+         *stacktop = sinh(*stacktop);
         break;
 
       case COSH_NODE:
-         *stacktop = (exp(*stacktop)+exp(-*stacktop))/2;
+         *stacktop = cosh(*stacktop);
         break;
 
       case TANH_NODE:
@@ -1885,7 +1878,7 @@ static REAL eval_nodes (
                  file_names[node->file_no],node->line_no);
            kb_error(2557,errmsg,RECOVERABLE);
          }
-         *stacktop = 2*log(sqrt(*stacktop+1) + sqrt(*stacktop - 1)) - log(2.0);
+         *stacktop = real_acosh(*stacktop);
          break;
 
       case ATANH_NODE:
@@ -2593,13 +2586,13 @@ static REAL eval_nodes (
          if ( id_type(id) != node->op2.eltype )
          { if ( (id_type(id)==EDGE) && (node->op2.eltype==VERTEX) && params )
            { ext = EXTRAS(VERTEX) + n;
-             *++stacktop = interp_edge_attribute(id,ext,spot,(int)params[2*SDIM]);
+             *++stacktop = interp_edge_attribute(id,ext,spot,(int)params[POINT_NUMBER]);
              break;
            }
            else 
            if ( (id_type(id)==FACET) && (node->op2.eltype==VERTEX) && params )
            { ext = EXTRAS(VERTEX) + n;
-             *++stacktop = interp_facet_attribute(id,ext,spot,(int)params[2*SDIM]);
+             *++stacktop = interp_facet_attribute(id,ext,spot,(int)params[POINT_NUMBER]);
              break;
            }
            else 
@@ -4103,6 +4096,11 @@ static REAL eval_nodes (
 
       case UNSET_DENSITY_NODE:
         unset_attr(q_id,DENSITY);
+        if ( everything_quantities_flag && (id_type(q_id) == EDGE) &&
+             (web.representation == SOAPFILM) )
+        { int q = find_quantity("default_edge_tension");
+          if ( q >= 0 ) unapply_method(q_id,GEN_QUANT(q)->meth_inst[0]);
+        }
         /* go back to next element generator */
         node += node->op1.skipsize - 1;  /* back to start of loop */
         break;
@@ -4147,7 +4145,10 @@ static REAL eval_nodes (
       { REAL density = *(stacktop--);
          if ( density != 1.0 ) set_attr(q_id,DENSITY);
          switch ( node->op2.eltype )
-            { case EDGE: set_edge_density(q_id,density); break;
+            { case EDGE: set_edge_density(q_id,density);
+                 if ( everything_quantities_flag )
+                   apply_edge_tension_quantity(q_id);
+                 break;
               case FACET: set_facet_density(q_id,density); break;
               case BODY: set_body_density(q_id,density); break;
             }
@@ -4524,6 +4525,7 @@ static REAL eval_nodes (
         }
         if ( g->flags & RECALC_PARAMETER )
             recalc_flag = 1;
+        else value_input_changed(node->op2.name_id);
         if ( node->flags & DONT_RESIZE_FLAG )  // for modifying view_matrix before 's'
             dont_resize_flag = 1;
 
@@ -4922,6 +4924,7 @@ adfadf:
               
           if ( node->flags & RECALC_FLAG )
             recalc_flag = 1;
+          else value_input_changed(node->op2.name_id);
           if ( node->flags & DONT_RESIZE_FLAG )  // for modifying view_matrix before 's'
             dont_resize_flag = 1;
 
@@ -5021,6 +5024,7 @@ adfadf:
 
            if ( node->flags & RECALC_FLAG )
              recalc_flag = 1;
+           else value_input_changed(node->op2.name_id);
            if ( node->flags & DONT_RESIZE_FLAG )  // for modifying view_matrix before 's'
              dont_resize_flag = 1;
 
@@ -5057,6 +5061,7 @@ adfadf:
 
            if ( node->flags & RECALC_FLAG )
              recalc_flag = 1;
+           else value_input_changed(node->op2.name_id);
            if ( node->flags & DONT_RESIZE_FLAG )  // for modifying view_matrix before 's'
              dont_resize_flag = 1;
 
@@ -5247,6 +5252,7 @@ adfadf:
 
           if ( node->flags & RECALC_FLAG )
             recalc_flag = 1;
+          else value_input_changed(node->op2.name_id);
           if ( node->flags & DONT_RESIZE_FLAG )  // for modifying view_matrix before 's'
              dont_resize_flag = 1;
 
@@ -5366,6 +5372,7 @@ adfadf:
  
           if ( node->flags & RECALC_FLAG )
             recalc_flag = 1;
+          else value_input_changed(node->op2.name_id);
           if ( node->flags & DONT_RESIZE_FLAG )  // for modifying view_matrix before 's'
             dont_resize_flag = 1;
 
@@ -5513,6 +5520,7 @@ adfadf:
        
          if ( node->flags & RECALC_FLAG )
            recalc_flag = 1;
+         else value_input_changed(node->op2.name_id);
          if ( node->flags & DONT_RESIZE_FLAG )  // for modifying view_matrix before 's'
            dont_resize_flag = 1;
        
@@ -5658,6 +5666,7 @@ adfadf:
        
          if ( node->flags & RECALC_FLAG )
            recalc_flag = 1;
+         else value_input_changed(node->op2.name_id);
           if ( node->flags & DONT_RESIZE_FLAG )  // for modifying view_matrix before 's'
             dont_resize_flag = 1;
 
@@ -5792,6 +5801,7 @@ adfadf:
        
          if ( node->flags & RECALC_FLAG )
            recalc_flag = 1;
+         else value_input_changed(node->op2.name_id);
          if ( node->flags & DONT_RESIZE_FLAG )  // for modifying view_matrix before 's'
             dont_resize_flag = 1;
 
@@ -5973,6 +5983,7 @@ adfadf:
 
           if ( node->flags & RECALC_FLAG )
             recalc_flag = 1;
+          else value_input_changed(node->op2.name_id);
           if ( node->flags & DONT_RESIZE_FLAG )  // for modifying view_matrix before 's'
             dont_resize_flag = 1;
      
@@ -6183,6 +6194,7 @@ adfadf:
 
          if ( node->flags & RECALC_FLAG )
            recalc_flag = 1;
+         else value_input_changed(node->op2.name_id);
          if ( node->flags & DONT_RESIZE_FLAG )  // for modifying view_matrix before 's'
            dont_resize_flag = 1;
 
@@ -6242,6 +6254,7 @@ adfadf:
          }
          if ( g->flags & RECALC_PARAMETER )
             recalc_flag = 1;
+         else value_input_changed(node->op1.name_id);
 
        }
        break;
@@ -6269,6 +6282,7 @@ adfadf:
          }
          if ( g->flags & RECALC_PARAMETER )
             recalc_flag = 1;
+         else value_input_changed(node->op1.name_id);
        }
        break;
 
@@ -6283,6 +6297,7 @@ adfadf:
          *x = *(stacktop--); 
          if ( g->flags & RECALC_PARAMETER )
             recalc_flag = 1;
+         else value_input_changed(node->op1.name_id);
        }
        break;
 
@@ -6390,7 +6405,11 @@ the_exit:
        flush_counts();
 
     if ( recalc_flag && autorecalc_flag ) recalc();
-    else if ( update_display_flag ) update_display();
+    else
+    { if ( recalc_flag && !calc_quant_flag )
+        global_timestamp++;  /* stored values are old */
+      if ( update_display_flag ) update_display();
+    }
   }
   PROF_EVAL_END(ex_original);
   iterate_flag = old_flag; 
@@ -6433,6 +6452,7 @@ REAL eval (
 )
 { REAL value;
 
+  if ( valid_id(self_id) ) SET_FILE_ELEMENT(self_id);
   if ( EF_HAS_ENTRY(ex,params) )
   { if ( ef_eval(ex,params,0,0,&value,NULL,NULL) ) return value;
     if ( perf_enabled ) perf_formula_begin(PERF_TREE_WALKS);

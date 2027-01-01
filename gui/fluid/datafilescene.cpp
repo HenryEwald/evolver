@@ -9,6 +9,7 @@
 #include "datafiledoc.h"
 #include "generator.h"
 #include <QMap>
+#include <algorithm>
 namespace Fluid {
 namespace {
 QString counted(qsizetype n, const QString &singular, const QString &plural)
@@ -28,6 +29,8 @@ void importProblems(DatafileScene &result, const QString &why, const QList<Autho
 
 void mapLines(DatafileScene &result, const QByteArray &text, const Authoring::EditorDocument &document)
 {
+    QVector<qsizetype> offsets;   // the first visible byte of each line that has one
+    QVector<int> lines;
     qsizetype start = 0;
     int line = 0;
     while (start <= text.size()) {
@@ -37,20 +40,25 @@ void mapLines(DatafileScene &result, const QByteArray &text, const Authoring::Ed
         qsizetype at = start;
         while (at < end && (text[at] == ' ' || text[at] == '\t' || text[at] == '\r'))
             ++at;
-        QString owner;
-        if (at < end)
-            owner = document.ownerAt(at);
-        if (owner == "the header")
-            owner.clear();
-        result.lineOwners << owner;
-        if (!owner.isEmpty()) {
-            if (!result.ownerLines.contains(owner))
-                result.ownerLines[owner] = qMakePair(line, line);
-            else
-                result.ownerLines[owner].second = line;
+        if (at < end) {
+            offsets << at;
+            lines << line;
         }
         start = end + 1;
         ++line;
+    }
+    result.lineOwners.resize(line);
+    const auto owners = document.ownersAt(offsets, &result.ownerSteps);
+    for (int i = 0; i < lines.size(); ++i) {
+        const auto &owner = owners[i];
+        if (owner == "the header")
+            continue;
+        result.lineOwners[lines[i]] = owner;
+        const auto known = result.ownerLines.find(owner);
+        if (known == result.ownerLines.end())
+            result.ownerLines.insert(owner, qMakePair(lines[i], lines[i]));
+        else
+            known->second = lines[i];
     }
 }
 
@@ -193,6 +201,23 @@ void scaleDatafileScene(DatafileScene &d, double scale)
     }
 }
 
+void listOwners(DatafileScene &d)
+{
+    static const QStringList kinds={"parameter ","constraint ","boundary ","quantity ","method instance ","header array "};
+    QVector<QPair<int,QString>> declared;
+    for(auto it=d.ownerLines.cbegin();it!=d.ownerLines.cend();++it)
+        for(const auto &kind:kinds)
+            if(it.key().startsWith(kind))
+                declared<<qMakePair(it.value().first,it.key());
+    std::sort(declared.begin(),declared.end());
+    d.declared.clear();
+    for(const auto &entry:declared)
+        d.declared<<entry.second;
+    QStringList owners=d.ownerLines.keys();
+    owners.sort();
+    d.treeSignature=d.summary+owners;
+}
+
 const GeneratedText *GeneratedCache::find(const QString &designHash) const
 {
     if (has && held == designHash)
@@ -219,10 +244,12 @@ const GeneratedText &GeneratedCache::get(const QString &designHash, const std::f
 // Moved from designpanel.cpp so the unit suite can test what Save writes.
 GeneratedText generatedTextFor(const FluidDesign &design)
 {
+    return design.features.isEmpty()?GeneratedText():generatedTextOf(generate(design));
+}
+
+GeneratedText generatedTextOf(const GeneratedStudy &study)
+{
     GeneratedText result;
-    if(design.features.isEmpty())
-        return result;
-    const auto study=generate(design);
     result.errors=study.errors;result.warnings=study.warnings;
     if(study.errors.isEmpty()) {
         result.text=emitDatafile(study);

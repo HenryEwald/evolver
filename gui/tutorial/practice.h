@@ -103,8 +103,8 @@ bool challengeDone(const ChallengeDef &, const ChallengeProgress &);
 // "Refine", "console", ...).
 Observed classifyCommand(const QString &origin, const QString &command);
 
-// Toolbar, menu and keyboard equivalents of Step and Run count, as does the
-// console's own spelling of the same registry command (actions.cpp evolve.go).
+// What an action step and a try step count: the same as classifyCommand, so
+// "g 5" typed in the console is a run and "g" a step (FIX-491).
 bool isStepCommand(const QString &origin, const QString &command);
 bool isRunCommand(const QString &origin, const QString &command);
 bool isLoadCommand(const QString &origin, const QString &command);

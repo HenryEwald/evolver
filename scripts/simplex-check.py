@@ -1,4 +1,5 @@
-"""Check the simplex model: its facet reader, and reverse_orientation on vertex lists.
+"""Check the simplex model: its facet reader, reverse_orientation on vertex lists,
+and the control points of a new order. The film cases also pop control points.
 
 py -3 scripts/simplex-check.py <evolver CLI>
 
@@ -277,6 +278,147 @@ def sample():
     return all(good), (good, results)
 
 
+# Raising and lowering the order (FIX-627, FIX-628) and popping control points (FIX-625).
+# Two triangles share the side 2 3. The corners are on the unit sphere, and 2 and 3 on z = 0 too. Vertex 5 is alone.
+RULES = """constraint 1
+formula: SQUARES = 1
+constraint 2
+formula: z = 0
+constraint 3 nonnegative
+formula: z + 0.5
+"""
+SPHERE, PLANE = (lambda x: sum(c*c for c in x) - 1), (lambda x: x[2])
+SPOTS = {2: {1: '0 0 1', 2: '1 0 0', 3: '0 1 0', 4: '0 0 -1', 5: '3 3 3'},
+         3: {1: '0 0 1 0', 2: '1 0 0 0', 3: '0 1 0 0', 4: '0 0 0 1', 5: '0 0 -1 0', 6: '0 0 0 -1', 7: '3 3 3 3'}}
+SIDES = {2: {1: (1, 2, 3), 2: (3, 2, 4)}, 3: {1: (1, 2, 3, 4), 2: (3, 2, 4, 5)}}
+
+
+def pair(dim, corner=None, facet=None, side=None, swap=False, film=False):
+    """The two facets, listed in either order. side: {corners: attributes} of edge elements (all sides of a film)."""
+    corner, facet, side = corner or {}, facet or {}, side or {}
+    out = [f'simplex_representation\nspace_dimension {dim + 1}\nsurface_dimension {dim}'] if not film else []
+    out += [RULES.replace('SQUARES', ' + '.join(f'{c}^2' for c in 'xyzw'[:dim + 1])), 'vertices'] + [f'{v} {x} {corner.get(v, "")}' for v, x in SPOTS[dim].items()]
+    faces = {f: ' '.join(map(str, v)) for f, v in SIDES[dim].items()}
+    if film:
+        lines = [(1, 2), (2, 3), (3, 1), (2, 4), (4, 3)]
+        faces = {1: '1 2 3', 2: '-2 4 5'}
+    else:
+        lines = list(side)
+    if lines:
+        out += ['edges'] + [f'{i} {" ".join(map(str, e))} {side.get(e, "")}' for i, e in enumerate(lines, 1)]
+    order = (2, 1) if swap else (1, 2)
+    return '\n'.join(out + ['faces'] + [f'{i} {faces[f]} {facet.get(f, "")}' for i, f in enumerate(order, 1)] + [''])
+
+
+def limits(text):
+    """(fixed, constraints) of an element of a dump."""
+    found = re.search(r'constraints?\s+((?:-?\d+[\s,]*)+)', text)
+    return 'fixed' in text, frozenset(map(int, re.findall(r'\d+', found[1]))) if found else frozenset()
+
+
+def spots(path, size):
+    """Vertices of a dump as {id: (coordinates, fixed, constraints)}."""
+    body = re.search(r'(?ms)^vertices\b[^\n]*\n(.*?)^(?:edges|faces)', re.sub(r'/\*.*?\*/', '', path.read_text()))[1]
+    out = {}
+    for line in body.splitlines():
+        word = line.split()
+        if word:
+            out[int(word[0])] = (tuple(map(float, word[1:size + 1])), *limits(' '.join(word[size + 1:])))
+    return out
+
+
+def orders(name, dim, steps, want, film=False, **model):
+    """Change the order in steps, then compare each control point with a rule: it is fixed if one of its elements or
+    all contributing corners are, and on the constraints of its elements and those common to these corners. In a film
+    the corners do not count: the points of an edge are those of the edge element. want: fixed points and points on
+    constraint 1, 2 and 3 of the last order, without the corners. Both facet orders give the same points."""
+    def check():
+        folder, seen, good, report = fresh(name), [], [], []
+        for swap in (False, True):
+            (folder/f'm{swap:d}.fe').write_text(pair(dim, swap=swap, film=film, **model))
+            code, out = run(folder, f'm{swap:d}.fe', [*(f'lagrange {n}' for n in steps), f'dump "a{swap:d}.dmp"', 'C'])
+            path, n = folder/f'a{swap:d}.dmp', steps[-1]
+            at = spots(path, dim + 1)
+            rule, ends_of = {}, set()
+            for section, d in (('edges', dim - 1), ('faces', dim)):
+                for listed, rest in rows(path, section).values():
+                    if 'vertices' in rest:
+                        listed = list(map(int, re.search(r'vertices\s+((?:\d+\s+)+)', rest + ' ')[1].split()))
+                    grid = dict(zip(points(d, n), listed))
+                    good.append(len(grid) == len(listed))
+                    ends = [grid[tuple(n*(i == j) for i in range(d + 1))] for j in range(d + 1)]
+                    held, walls = limits(rest)
+                    for p, v in grid.items():
+                        on = [e for e, x in zip(ends, p) if x]
+                        if len(on) == 1:
+                            ends_of.add(v)
+                            continue
+                        if film and section == 'faces' and min(p) == 0:
+                            continue
+                        fixed, have = rule.get(v, (False, frozenset()))
+                        if not film:
+                            fixed |= all(at[e][1] for e in on)
+                            have |= frozenset.intersection(*(at[e][2] for e in on))
+                        rule[v] = fixed | held, have | walls
+            inner = set(at) - ends_of - set(SPOTS[dim])  # and nothing is left of the order before
+            wrong = [(v, at[v], rule.get(v)) for v in inner | set(rule) if at[v][1:] != rule.get(v)]
+            off = [(v, x) for v, (x, _, c) in at.items() if (1 in c and abs(SPHERE(x)) > 1e-10) or
+                   (2 in c and abs(PLANE(x)) > 1e-10) or (3 in c and x[2] < -.5 - 1e-10)]
+            count = [sum(at[v][1] for v in inner), *(sum(c in at[v][2] for v in inner) for c in (1, 2, 3))]
+            good += [code == 0, 'ERROR' not in out and 'WARNING' not in out and 'nternal' not in out,
+                     out.count('Checks completed.') == 1, not wrong, not off, count == want]
+            report += [count, wrong[:3], off[:3], re.findall(r'(?:ERROR|WARNING).*', out)[:3]]
+            seen.append(sorted((tuple(round(c, 9) + 0. for c in x), f, sorted(c)) for x, f, c in at.values()))
+        good.append(seen[0] == seen[1])
+        return all(good), (good, want, report)
+    return check
+
+
+def counts(name, model, before, after, exact=True):
+    """The commands 'after' give the same vertices, area and C report in a session and from a dump made first."""
+    def check():
+        folder = fresh(name)
+        (folder/'m.fe').write_text(model)
+        say = ['printf "@n=%d\\n@a=%.15g\\n",count(vertex,1),total_area', 'C']
+        code, whole = run(folder, 'm.fe', [*before, 'dump "a.dmp"', *after, 'recalc', *say])
+        again, loaded = run(folder, 'a.dmp', [*after, 'recalc', *say])
+        n, a = (live(whole, k) for k in 'na')
+        good = [code == again == 0, len(n) == 1, live(loaded, 'n') == n, len(a) == 1,
+                near(a, live(loaded, 'a'), 1, 1e-12 if exact else 1e-6), 'ERROR' not in whole + loaded,
+                set(re.findall(r'Vertex (\d+) has no edges', whole + loaded)) <= {'5'}]
+        return all(good), (good, n, live(loaded, 'n'), a, live(loaded, 'a'), loaded[-400:])
+    return check
+
+
+def dissolved(name, model, commands):
+    """dissolve vertices takes the two vertices on nothing, 5 and 9, and no other."""
+    def check():
+        folder = fresh(name)
+        (folder/'m.fe').write_text(model)
+        say = 'printf "@n=%d\\n",count(vertex,1)'
+        code, out = run(folder, 'm.fe', [*commands, say, 'dissolve vertices', say, 'dissolve vertices', say])
+        n = live(out, 'n')
+        good = [code == 0, len(n) == 3 and n[0] - n[1] == 2 and n[1] == n[2], 'ERROR' not in out]
+        return all(good), (good, n, out[-300:])
+    return check
+
+
+def popped(name, order, which, model, gone, film=True):
+    """Pop leaves control points alone and still takes a vertex on nothing. The dump of the result loads."""
+    def check():
+        folder = fresh(name)
+        (folder/'m.fe').write_text(model)
+        say = 'printf "@n=%d\\n@m=%d\\n@a=%.15g\\n",count(vertex,1),sum(vertex,mid_facet),total_area'
+        code, out = run(folder, 'm.fe', [f'lagrange {order}', say, f'pop vertices {which}', 'recalc', say, 'dump "a.dmp"'])
+        n, m, a = (live(out, k) for k in 'nma')
+        again, text = run(folder, 'a.dmp', [say]) if film else (0, out)
+        good = [code == again == 0, len(n) == 2 and n[0] - n[1] == gone, len(set(m)) == 1 and (not film or m[0] > 0),
+                abs(a[0] - a[-1]) < 1e-12, not film or live(text, 'n') == n[1:], not film or live(text, 'm') == m[1:],
+                'ERROR' not in text]
+        return all(good), (good, n, m, a, live(text, 'n'), text[-300:])
+    return check
+
+
 cases = {'simplex3.fe': sample, 'undefined vertex, Lagrange facet': crash,
          # The first divergence is 3*z + 2*y, and its integral over the solid 5/24. In four dimensions the determinant
          # has the sides before the field, which is minus the outward flux. There the rule averages the corners: exact
@@ -294,6 +436,71 @@ for title, model, dim in (('triangles', TETRA, 2), ('tetrahedra', CELL, 3)):
         cases[f'edges, {name}'] = edges(f'edges, {name}', dim, order or 1)
 for order in (2, 3, 4):
     cases[f'reader, soap film, order {order}'] = reader(f'reader, film {order}', FILM, order, film=True)
+
+
+# The side 2 3 has n - 1 points inside at order n, a triangle (n - 1)(n - 2)/2, a tetrahedron (n - 1)(n - 2)(n - 3)/6.
+ends = lambda text, *v: {k: text for k in v}
+CHANGES = {
+    'free': ({}, lambda s, t: [0, 0, 0, 0]),
+    'one fixed corner': ({'corner': ends('fixed', 2)}, lambda s, t: [0, 0, 0, 0]),
+    'two fixed corners': ({'corner': ends('fixed', 2, 3)}, lambda s, t: [s, 0, 0, 0]),
+    'one fixed facet': ({'corner': ends('fixed', 2, 3), 'facet': {1: 'fixed'}}, lambda s, t: [3*s + t, 0, 0, 0]),
+    'one fixed facet, free corners': ({'facet': {1: 'fixed'}}, lambda s, t: [3*s + t, 0, 0, 0]),
+    'one constraint': ({'corner': ends('constraint 1', 2, 3)}, lambda s, t: [0, s, 0, 0]),
+    'one constraint, fixed': ({'corner': ends('constraint 1 fixed', 2, 3)}, lambda s, t: [s, s, 0, 0]),
+    'two constraints': ({'corner': ends('constraints 1 2', 2, 3)}, lambda s, t: [0, s, s, 0]),
+    'one of two in common': ({'corner': {2: 'constraints 1 2', 3: 'constraint 1'}}, lambda s, t: [0, s, 0, 0]),
+    'none in common': ({'corner': {2: 'constraint 2', 3: 'constraint 1'}}, lambda s, t: [0, 0, 0, 0]),
+    'one-sided': ({'corner': ends('constraints 1 3', 2, 3)}, lambda s, t: [0, s, 0, s]),
+    'one facet on the sphere': ({'facet': {1: 'constraint 1'}}, lambda s, t: [0, 3*s + t, 0, 0]),
+    'facet and corners': ({'corner': ends('constraint 2', 2, 3), 'facet': {1: 'constraint 1'}},
+                          lambda s, t: [0, 3*s + t, s, 0]),
+    'fixed edge': ({'side': {(2, 3): 'fixed'}}, lambda s, t: [s, 0, 0, 0]),
+    'edge on two constraints': ({'side': {(3, 2): 'constraints 1 2'}}, lambda s, t: [0, s, s, 0]),
+}
+for steps in ((2,), (3,), (4,), (2, 4), (4, 2), (3, 1, 3)):
+    n = steps[-1]
+    for title, (model, want) in CHANGES.items():
+        name = f'order {" ".join(map(str, steps))}, {title}'
+        cases[name] = orders(name, 2, steps, want(n - 1, (n - 1)*(n - 2)//2), **model)
+    for title, model, want in (
+            ('free', {}, [0, 0, 0, 0]),
+            ('fixed corners', {'corner': ends('fixed', 2, 3)}, [0, 0, 0, 0]),
+            ('fixed facet and edge', {'facet': {1: 'fixed'}, 'side': {(2, 3): 'fixed'}},
+             [n - 1 + (n - 1)*(n - 2)//2, 0, 0, 0]),
+            ('edge on two constraints', {'side': {(2, 3): 'constraints 1 2'}}, [0, n - 1, n - 1, 0]),
+            ('facet on the sphere', {'facet': {1: 'constraint 1'}}, [0, (n - 1)*(n - 2)//2, 0, 0])):
+        name = f'film, order {" ".join(map(str, steps))}, {title}'
+        cases[name] = orders(name, 2, steps, want, film=True, **model)
+    # The tetrahedra share the triangle 2 3 4. An edge element is a triangle; 1 2 6 is no side of a facet.
+    s, t = n - 1, (n - 1)*(n - 2)//2
+    for title, model, want in (
+            ('one constraint', {'corner': ends('constraint 1', 2, 3, 4)}, [0, 3*s + t, 0, 0]),
+            ('fixed facet', {'facet': {1: 'fixed'}}, [6*s + 4*t + (n - 1)*(n - 2)*(n - 3)//6, 0, 0, 0]),
+            ('fixed corners', {'corner': ends('fixed', 2, 3, 4)}, [3*s + t, 0, 0, 0]),
+            ('fixed edge', {'side': {(2, 3, 4): 'fixed'}}, [3*s + t, 0, 0, 0]),
+            ('edge alone', {'corner': ends('fixed', 1, 2, 6), 'side': {(1, 2, 6): 'constraint 1'}},
+             [3*s + t, 3*s + t, 0, 0])):
+        name = f'tetrahedra, order {" ".join(map(str, steps))}, {title}'
+        cases[name] = orders(name, 3, steps, want, **model)
+for order in (3, 4):
+    for which in ('', 'where mid_facet', 'where mid_edge'):
+        name = f'pop, film, order {order}, {which or "all"}'
+        cases[name] = popped(name, order, which, pair(2, film=True), 0 if which else 1)
+STRING = 'string\nspace_dimension 2\nvertices\n1 0 0\n2 1 0\n3 2 1\n4 5 5\nedges\n1 1 2\n2 2 3\n'
+cases['pop, string'] = popped('pop, string', 3, '', STRING, 1, film=False)
+BARE = pair(2).replace('vertices\n', 'vertices\n9 5 5 5\n', 1)
+for title, steps in (('linear', []), ('refined', ['r']), ('order 3', ['lagrange 3']),
+                     ('after a deleted order', ['lagrange 3', 'lagrange 1'])):
+    cases[f'dissolve, simplex {title}'] = dissolved(f'dissolve, simplex {title}', BARE, steps)
+for old, new in ((2, 3), (2, 1), (3, 2)):
+    for kind, model in (('simplex', pair(2)), ('tetrahedra', pair(3)), ('film', pair(2, film=True))):
+        name = f'reload, {kind}, order {old} to {new}'
+        cases[name] = counts(name, model, [f'lagrange {old}'], [f'lagrange {new}'])
+SHORT = STRING.replace('4 5 5\n', '')
+for order in (1, 2, 4):
+    name = f'reload, plane string, order {order}'
+    cases[name] = counts(name, SHORT, [f'lagrange {order}'], [])
 
 
 def attempt(name):

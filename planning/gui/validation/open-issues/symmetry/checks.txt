@@ -1,0 +1,55 @@
+Group 18, first part. Task 29: FIX-580, 582, 583, 586, 587, 588 and 589 (composition of wraps). Engine sources at 0ded9c4d, 2026-12-31.
+scripts/symmetry-check.py: 132 cases, 3 s. New: 0 fail. Baseline: 46 fail. Linux build, where long has 64 bits: 0 fail.
+Each of the 11 groups of src/registry.c (torus in 2, 3 and 4 dimensions, 9 rotation orders, 3 screws): 3 x 60 random a, b, c. The composed wrap
+  moves a point as c, b and a in turn do, (ab)c and a(bc) have one code, a wrap and its inverse give 0 in both orders, edges get the same wrap, and
+  the image under one wrap is that of the manual (not for dodecahedron, which has no formula there). genus2: all 49 x 49 products against its matrices.
+  torus, genus2, xyz, rotate, flip_rotate, central_symmetry and screw_symmetry, which have no entry for composition, were right on the baseline.
+
+FIX-580: wraps 4096 and 31*4096 give 0 in both orders (baseline 16384 in one), 0 with 4*4096 keeps four periods. Facets with these wraps close.
+FIX-582: 1 with 8 gives 12, and (1,2,3) goes to (-3,1,2). The point group part of cubelat is the same routine.
+FIX-583: facets with wraps 1,129,0 and 129,1,0 and 0,1,129 load without WARNING 2000; 1,0,0 and 1,1,0 and 1,9,129 still give it.
+  Products of more than five generators give WARNING 5912 and 0 (baseline: a wrong code, and a line on the output only for some of them).
+  Only pairs are reduced. Other relations of the group are not: two codes can still be the same element.
+FIX-586: orders 0, 0.5, -4, -1, 4.5 and 1e300 give ERROR 5913, in the datafile and after a change, which puts the order in use back. Baseline: exit
+  code 0xC0000094 (division by zero) for 0 and 0.5 in the datafile. An order declared in the datafile now takes effect when it is changed, as the
+  default one did. Other groups may have a variable of this name with any value.
+FIX-587: torus with a free vertex 1: wrap_vertex(1,1) moves it by one period, in the string, linear and quadratic models. Baseline: never ends.
+  A connected vertex still changes the wraps of its edges, and the total length stays.
+FIX-588, 589: doc/model.htm. xyz code 1 takes (x,y,z) to (z,x,y), 2 the reverse; screw_height is 4 without a declaration, and 1 if set to 1. Both tested.
+  The text for xyz in the datafile editor (gui/authoring/symmetrycatalog.cpp) had the same mistake and is corrected.
+Also: wrap_compose and wrap_inverse read negative wraps as signed numbers (src/evaltree.c), which matters where long has 64 bits.
+
+Other checks on the new build: smoke, threaded-hessian, determinism (1, 2, 3, 4, 8 threads), test_real_engine, unit suite manualindex: pass.
+method-check 950 models, hessian-check against the baseline 104 cases, metric 89, wulff 335, settings 418, dump 66, solve, simplex 197, meshcache 24,
+hess-reuse 51, content 591, curvature 159, arc 321, iterate 52, orientation 75: 0 fail. fe/symtest.fe (rotate), g 5, r, g 5: same output as the baseline.
+GUI routes: ide-port-periodic 68/68, quantity-tools 161/161, model-order 329/329.
+crash-check: fails in `approx` with the one-sided model, with the same digits on b8b244e3 and on 1d81241e: recorded as FIX-733.
+Found and recorded: FIX-732 (crash if the torus group comes before space_dimension), on both builds.
+
+Group 18, second part. Task 30: FIX-581, 584 and 585 (forces and Hessians across wraps). Engine sources at 7668f165, 2026-12-31.
+scripts/symmetry-check.py: 1245 cases, 51 s. New: 0 fail. Baseline: 499 fail. 1113 cases are new (`--only forces`).
+Each case compares the forces with differences of the energy and, for methods with a Hessian here, the matrix with differences of the forces
+  (four points; 1e-7 of the largest number, 1e-6 for dodecahedron). Random wraps, every group of src/registry.c, torus in 2, 3 and 4 dimensions.
+Strings: three edges with any wraps, and an edge from a vertex to its own image. Films: a tetrahedron with wraps that close around the facets.
+Linear, quadratic and Lagrange 3 models; edge_length, edge_scalar_integral, facet_area, facet_scalar_integral, a function of an instance, edges
+  and facets together; forces only for sqcurve_string, sqcurve_string_marked and dihedral_hooke. genus2 is two-dimensional: strings only.
+
+FIX-581: on the baseline every quarter_turn case fails.
+FIX-584: on the baseline every genus2 and dodecahedron case fails, in the force already.
+FIX-585: passes for genus2 and dodecahedron with the gradient times the second derivatives of the wrap. Other groups have affine maps.
+Found with the same cases and repaired: functions of instances had forces without the pullback (all groups with rotations); sqcurve_string and other
+  methods with neighbor vertices had no wrap for them; quadratic and Lagrange edges kept wraps of the last facet ("both" cases).
+Checked by reading: every pullback function against the rules in src/extern.h. screw_symmetry, genus2 and dodecahedron no longer need a wrap
+  before the first pullback.
+
+Digits and speed against a build of the parent f680eec1 (tetrahedron across a wrap, r 2, g 5, hessian, 17 digits): the same for rotate, flip_rotate,
+  xyz, cubocta, cubelat, central_symmetry, screw_symmetry and torus. One and four threads give the same digits in all ten groups.
+  r 6, g 30 and three Hessians: rotate 0.62 s before, 0.61 s after; torus 0.62 s before, 0.58 s after.
+
+## FIX-733 (5b2a12ea)
+
+- Bisected (Linux builds) to 44fcd673, the one residual scale of FIX-518. The test, not the engine, was wrong: `m 0; g 8` now stops with a volume error of 5e-7, which the measured step also removes and the estimate does not contain.
+- With `target_tolerance := 1e-10`, change/estimate of the one-sided model is 0.9999998. `scripts/crash-check.py` has that tolerance and no FAIL line.
+
+FIX-732 (2804218c): torus_period_init() makes the period matrices again when space_dimension changes the size.
+input-check.py: models of dimensions 2 and 4 with symmetry_group "torus" first give the right length.

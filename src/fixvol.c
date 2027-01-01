@@ -35,8 +35,6 @@ static void volume_restore_vertex(vertex_id,REAL,int);
 static REAL restore_stepsize;  /* for the threads */
 static int restore_mode;
 
-REAL **vgev = NULL;  /* vector vol grads, for approx curvature */
-REAL **vgef = NULL;  /* form vol grads, for approx curvature */
 
 /*************************************************************************
 *
@@ -488,12 +486,8 @@ void one_sided_adjust(
       p = get_body_pressure(vgptr->bb_id);
       else  /* for quantities */
       p = GEN_QUANT(vgptr->qnum)->pressure;
-      if ( approx_curve_flag )
-        for ( k = 0 ; k < SDIM ; k++ )
-            vel[k] += p*vgev[vgptr->fixnum][SDIM*ord + k];
-      else
-        for ( k = 0 ; k < SDIM ; k++ )
-            vel[k] += p*vgptr->velocity[k];
+      for ( k = 0 ; k < SDIM ; k++ )
+        vel[k] += p*vgptr->velocity[k];
       /* Note: positive signs since pressure is negative of Lagrange multiplier */
     }
 
@@ -626,37 +620,6 @@ void calc_leftside()
   local_calc_leftside();
   #endif
 
-  if ( approx_curve_flag )
-  { int NV = SDIM*(1+web.skel[VERTEX].max_ord);
-
-    /*  dot products */
-    for ( bi = 0 ; bi <= maxquants ; bi++ )
-    { int fixi = GEN_QUANT(bi)->fixnum;
-      if ( fixi < 0 ) continue;
-      /* self product */ 
-      if ( sparse_constraints_flag ) 
-       { sp_hash_search(&LS,fixi,fixi,dot(vgev[bi],vgef[bi],NV)); 
-       }
-      else
-         rleftside[fixi][fixi] += dot(vgev[fixi],vgef[fixi],NV); 
-      for ( bj = bi+1 ; bj <= maxquants ; bj++ ) /* other products */
-      { int fixj = GEN_QUANT(bj)->fixnum;
-        REAL tmp;
-        if ( fixj < 0 ) continue;
-        tmp = dot(vgev[bi],vgef[bj],NV);
-         if ( sparse_constraints_flag )
-         {  if ( fixi < fixj ) sp_hash_search(&LS,fixi,fixj,tmp);
-            else sp_hash_search(&LS,fixj,fixi,tmp);
-         }
-         else
-         { rleftside[fixi][fixj] += tmp;
-           rleftside[fixj][fixi] += tmp;
-         }
-       }
-     }
-     degfree += NV;
-  }  /* end approx_curve_flag */
-
   /* variable_parameter contributions */
   if ( optparamcount )
   for ( i = 0 ; i < gen_quant_count ; i++ )
@@ -758,7 +721,6 @@ void local_calc_leftside()
   int i,j;
 
   /* generate  DV^T DV */
-  if ( approx_curve_flag ) return;
   memset((char*)left_sums,0,sizeof(left_sums));
   memset(left_used,0,sizeof(left_used));
   if ( threadflag )
@@ -950,12 +912,11 @@ static void rightside_vertex(vertex_id v_id, struct thread_data *data)
     REAL tmp;
     if ( (bi < 0) || (bi >= fixcount) ) continue;
     if ( valid_id(vgptri->bb_id) && !web.pressure_flag && !everything_quantities_flag )
-    { if ( (approx_curve_flag || (id_type(vgptri->bb_id) == BODY))
+    { if ( (id_type(vgptri->bb_id) == BODY)
              && !(get_battr(vgptri->bb_id)&FIXEDVOL) )
         continue;
     }
-    tmp = SDIM_dot(f,(approx_curve_flag ? &vgef[bi][SDIM*loc_ordinal(v_id)]
-                                        : vgptri->grad));
+    tmp = SDIM_dot(f,vgptri->grad);
     if ( data ) save_product(data,bi,0,tmp);
     else add_rightside(bi,0,tmp);
   }
@@ -1015,7 +976,6 @@ void local_lagrange_adjust()
 
 static void lagrange_adjust_vertex(vertex_id v_id)
 { volgrad *vgptr;
-  int ord = loc_ordinal(v_id);
   REAL *f;
   int bi; /* row number for constraint */
   int k;
@@ -1036,12 +996,8 @@ static void lagrange_adjust_vertex(vertex_id v_id)
     if ( (bi < 0) || (bi >= fixcount) ) 
       continue;  /* bi = -1 for killed one-sided constraints */
 
-    if ( approx_curve_flag )
-      for ( k = 0 ; k < SDIM ; k++ )
-        f[k] -= vpressures[bi]*vgev[bi][SDIM*ord +k];
-    else
-      for ( k = 0 ; k < SDIM ; k++ )
-        f[k] -= vpressures[bi]*vgptr->velocity[k];
+    for ( k = 0 ; k < SDIM ; k++ )
+      f[k] -= vpressures[bi]*vgptr->velocity[k];
   }
 
   if ( one_sided_present )
@@ -1286,7 +1242,6 @@ static void volume_restore_vertex(
 { int bi,i,k;
   REAL *x;
   volgrad *vgptr;
-  int ord = loc_ordinal(v_id);
   ATTR attr = get_vattr(v_id);
 
   if ( (attr & CONSTRAINT) && one_sided_present && !keep_contacts_flag )
@@ -1300,12 +1255,8 @@ static void volume_restore_vertex(
       for ( vgptr = get_vertex_vgrad(v_id) ; vgptr ; vgptr = vgptr->chain )
       { bi = vgptr->fixnum;
         if ( ( bi < 0 ) || (bi >= fixcount) ) continue;
-        if ( approx_curve_flag )
-          for ( k = 0 ; k < SDIM ; k++ )
-            p[k] += stepsize*vol_restore[bi]*vgev[bi][SDIM*ord+k];
-        else
-          for ( k = 0 ; k < boundary->pcount ; k++ )
-            p[k] += stepsize*vol_restore[bi]*vgptr->velocity[k];
+        for ( k = 0 ; k < boundary->pcount ; k++ )
+          p[k] += stepsize*vol_restore[bi]*vgptr->velocity[k];
       }
     for ( i = 0 ; i < SDIM ; i++ )
       x[i] = eval(boundary->coordf[i],p,v_id,NULL);
@@ -1317,14 +1268,8 @@ static void volume_restore_vertex(
     for ( vgptr = get_vertex_vgrad(v_id) ; vgptr ; vgptr = vgptr->chain )
     { bi = vgptr->fixnum;
       if ( ( bi < 0 ) || (bi >= fixcount) ) continue;
-      if ( approx_curve_flag )
-        for ( k = 0 ; k < SDIM ; k++ )
-           x[k] += stepsize*vol_restore[bi]*vgev[bi][SDIM*ord+k];
-      else
-      { for ( k = 0 ; k < SDIM ; k++ )
-           x[k] += stepsize*vol_restore[bi]*vgptr->velocity[k];
-      }
-         
+      for ( k = 0 ; k < SDIM ; k++ )
+        x[k] += stepsize*vol_restore[bi]*vgptr->velocity[k];
     }
     if ( attr & CONSTRAINT ) project_v_constr(v_id,mode,KEEP_ONESIDEDNESS);
   }
@@ -1717,79 +1662,144 @@ volgrad *get_bv_new_vgrad(
 
 /**********************************************************************
 *
+*  function: approx_curv_raw()
+*
+*  purpose: velocity of a vertex on one-sided constraints before the projection
+*           to them, which decides whether it leaves them.  The mobility
+*           matrix gives only motions along the constraints, so the normal
+*           part comes from the form, over the area of the vertex.
+*/
+static void approx_curv_raw(
+  vertex_id v_id,
+  REAL area,
+  REAL *form,
+  REAL *velocity,
+  REAL *raw    /* returned */
+)
+{ conmap_t *conmap = get_v_constraint_map(v_id);
+  struct constraint *con[MAXCONHIT];
+  REAL perp[MAXCOORD];
+  int oncount = 0;
+  int j;
+
+  for ( j = 0 ; j < SDIM ; j++ ) raw[j] = velocity[j];
+  for ( j = 1 ; (j <= (int)conmap[0]) && (oncount < SDIM) ; j++ )
+    if ( conmap[j] & CON_HIT_BIT ) con[oncount++] = get_constraint(conmap[j]);
+  if ( (oncount == 0) || (area <= 0.0) ) return;
+  constr_proj(TANGPROJ,oncount,con,get_coord(v_id),form,perp,NULL,NO_DETECT,v_id);
+  for ( j = 0 ; j < SDIM ; j++ ) raw[j] += perp[j]/area;
+} /* end approx_curv_raw() */
+
+/**********************************************************************
+*
 *  function: approx_curv_calc()
 *
-*  purpose: converts energy gradients to approximate curvature
-*
+*  purpose: converts energy and constraint gradients to vectors with the
+*           mobility matrix of mobility_setup().  The matrix joins all
+*           vertices, so each constraint moves every vertex, also those where
+*           its gradient is zero; these get a volgrad structure here.
 */
 
 void approx_curv_calc(
   int mode /* bits for CALC_FORCE and CALC_VOLGRADS */
 )
-{
-  int j;
-  REAL *B;
+{ int NV = SDIM*(web.skel[VERTEX].max_ord+1);
+  REAL *B = (REAL *)temp_calloc(NV,sizeof(REAL));
+  REAL *area = NULL;  /* of vertices, for one-sided constraints */
   vertex_id v_id;
+  int j;
+
+  if ( one_sided_present )
+  { area = (REAL *)temp_calloc(web.skel[VERTEX].max_ord+1,sizeof(REAL));
+    if ( web.representation == STRING )
+    { edge_id e_id;
+      FOR_ALL_EDGES(e_id)
+      { REAL part = get_edge_length(e_id)/2;
+        area[loc_ordinal(get_edge_tailv(e_id))] += part;
+        area[loc_ordinal(get_edge_headv(e_id))] += part;
+      }
+    }
+    else
+    { facet_id f_id;
+      FOR_ALL_FACETS(f_id)
+      { facetedge_id fe = get_facet_fe(f_id);
+        for ( j = 0 ; j < FACET_EDGES ; j++, fe = get_next_edge(fe) )
+          area[loc_ordinal(get_fe_tailv(fe))] += get_facet_area(f_id)/3;
+      }
+    }
+  }
 
   if ( mode & CALC_FORCE )
-  { B  = (REAL *)temp_calloc(SDIM*(web.skel[VERTEX].max_ord+1),
-             sizeof(REAL));  
-
-    /* each coordinate gives a right side */
-    FOR_ALL_VERTICES(v_id)
-      { 
-        int vnum = SDIM*loc_ordinal(v_id);
-        for ( j = 0 ; j < SDIM ; j++ )
-           B[vnum+j] = get_force(v_id)[j];
-      }
+  { FOR_ALL_VERTICES(v_id)
+      for ( j = 0 ; j < SDIM ; j++ )
+        B[SDIM*loc_ordinal(v_id)+j] = get_force(v_id)[j];
     mobility_mult(B);
     FOR_ALL_VERTICES(v_id)
-      { REAL *vel = get_velocity(v_id);
-        int vnum = SDIM*loc_ordinal(v_id);
-        for ( j = 0 ; j < SDIM ; j++ )
-          vel[j] = B[vnum+j];
-      }
-
-     temp_free((char *)B);
+    { REAL *vel = get_velocity(v_id);
+      for ( j = 0 ; j < SDIM ; j++ )
+        vel[j] = B[SDIM*loc_ordinal(v_id)+j];
+      if ( area && (get_vattr(v_id) & CONSTRAINT) && !(get_vattr(v_id) & FIXED) )
+        approx_curv_raw(v_id,area[loc_ordinal(v_id)],get_force(v_id),vel,
+                            VREAL(v_id,raw_velocity_attr));
+    }
   }
 
   if ( mode & CALC_VOLGRADS )
-  /* constraint gradients */
-  { int NV = SDIM*(1+web.skel[VERTEX].max_ord);
-    int bi;
+  { int bi;
+    volgrad *vgptr;
+    volgrad **sample = (volgrad **)temp_calloc(fixcount+1,sizeof(volgrad *));
 
-    vgef = dmatrix(0,maxquants+1,0,NV);
-    vgev = dmatrix(0,maxquants+1,0,NV);
-    /* load volume gradients */
+    /* which constraint each row is */
     FOR_ALL_VERTICES(v_id)
-     {
-        volgrad *vgptri;
-        ATTR attr = get_vattr(v_id);
-        int ord = loc_ordinal(v_id);
+      for ( vgptr = get_vertex_vgrad(v_id) ; vgptr ; vgptr = vgptr->chain )
+      { bi = vgptr->fixnum;
+        if ( (bi < 0) || (bi >= fixcount) || sample[bi] ) continue;
+        if ( valid_id(vgptr->bb_id) && !web.pressure_flag && !everything_quantities_flag
+                && !(get_battr(vgptr->bb_id) & FIXEDVOL) ) continue;
+        sample[bi] = vgptr;
+      }
 
-        if ( attr & FIXED ) continue;
-
-        for ( vgptri=get_vertex_vgrad(v_id); vgptri ; vgptri = vgptri->chain )
-        { bi = vgptri->fixnum;
-          if (valid_id(vgptri->bb_id) && !web.pressure_flag && !everything_quantities_flag )
-            { if ( !(get_battr(vgptri->bb_id)&FIXEDVOL) ) continue;
-            }
-          for ( j = 0 ; j < SDIM ; j++ )
-            vgef[bi][SDIM*ord+j] = vgptri->grad[j];
+    for ( bi = 0 ; bi < fixcount ; bi++ )
+    { if ( !sample[bi] ) continue;
+      memset((char*)B,0,NV*sizeof(REAL));
+      FOR_ALL_VERTICES(v_id)
+      { REAL *b = B + SDIM*loc_ordinal(v_id);
+        if ( get_vattr(v_id) & FIXED ) continue;
+        if ( (vgptr = get_bv_vgrad(bi,v_id)) == NULL ) continue;
+        if ( get_vattr(v_id) & BOUNDARY )
+        { /* bdry_volgrads() left the parameters of the tangential part */
+          struct boundary *bdry = get_boundary(v_id);
+          MAT2D(basis,MAXCOORD,MAXCOORD);
+          bdry_basis(v_id,basis);
+          vec_mat_mul(vgptr->grad,basis,b,bdry->pcount,SDIM);
+          /* and now the derivatives by the parameters */
+          for ( j = 0 ; j < bdry->pcount ; j++ )
+            vgptr->grad[j] = SDIM_dot(basis[j],b);
         }
-     }
+        else for ( j = 0 ; j < SDIM ; j++ ) b[j] = vgptr->grad[j];
+      }
+      mobility_mult(B);
+      FOR_ALL_VERTICES(v_id)
+      { REAL *b = B + SDIM*loc_ordinal(v_id);
+        if ( get_vattr(v_id) & FIXED ) continue;
+        vgptr = get_bv_new_vgrad(bi,v_id);
+        vgptr->bb_id = sample[bi]->bb_id;
+        vgptr->qnum = sample[bi]->qnum;
+        if ( get_vattr(v_id) & BOUNDARY )
+        { struct boundary *bdry = get_boundary(v_id);
+          MAT2D(a,MAXCOORD,MAXCOORD);
+          b_proj(bdry,get_param(v_id),a,PARAMPROJ,v_id);
+          matvec_mul(a,b,vgptr->velocity,bdry->pcount,SDIM);
+        }
+        else for ( j = 0 ; j < SDIM ; j++ ) vgptr->velocity[j] = b[j];
+        if ( area )
+          approx_curv_raw(v_id,area[loc_ordinal(v_id)],vgptr->grad,
+                              vgptr->velocity,vgptr->raw_velocity);
+      }
+    }
+    temp_free((char *)sample);
+  }
 
-      /* convert gradients to vectors */
-     for ( bi = 0 ; bi <= maxquants ; bi++ )
-     { memcpy((char*)vgev[bi],(char*)vgef[bi],NV*sizeof(REAL));
-       mobility_mult(vgev[bi]); /* to vector */
-     }
-
-  }  
-
+  if ( area ) temp_free((char *)area);
+  temp_free((char *)B);
 } /* end approx_curv_calc() */
-
-
-
-  
-  

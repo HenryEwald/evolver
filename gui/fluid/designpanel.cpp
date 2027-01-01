@@ -1,6 +1,7 @@
 #include "../learn/recordstage.h"
 #include "../learn/share.h"
 #include "studytransaction.h"
+#include "designpreparation.h"
 #include "../appsettings.h"
 #include "../settings/settingsstore.h"
 #include "theme.h"
@@ -177,26 +178,31 @@ bool Shell::refreshDatafileScene()
         if(generated.errors.isEmpty())
             scale=generated.l0;
     }
+    // FIX-508: reading a fine text back takes a while. The earlier drawing
+    // stays until datafileGenerated() runs with the result for this key.
+    const auto snapshot=design;
+    const auto candidate=preparation().scene.get(key,[snapshot,generated,scale,tokens=Theme::tokens(scheme)] {
+        QStringList ignored;
+        auto scene=Fluid::datafileScene(Fluid::composeDatafile(snapshot,generated,&ignored),tokens);
+        if(scene.problems.isEmpty()) Fluid::scaleDatafileScene(scene,scale);
+        Fluid::listOwners(scene);
+        return scene;
+    },designWaitMs);
+    showPreparing();
+    if(!candidate)
+        return false;
     datafileSceneKey=key;
-    QStringList ignored;
-    const QByteArray text=Fluid::composeDatafile(design,generated,&ignored);
-    auto candidate=Fluid::datafileScene(text,Theme::tokens(scheme));
-    if(!candidate.problems.isEmpty()) {
-        notify("Datafile geometry: "+candidate.problems.join("; "));
+    if(!candidate->problems.isEmpty()) {
+        notify("Datafile geometry: "+candidate->problems.join("; "));
         return false;
     }
-    Fluid::scaleDatafileScene(candidate,scale);
-    datafileDrawn=candidate;
+    datafileDrawn=*candidate;
     return true;
 }
 
 QStringList Shell::datafileTreeSignature() const
 {
-    QStringList signature=datafileDrawn.summary;
-    QStringList owners=datafileDrawn.ownerLines.keys();
-    owners.sort();
-    signature<<owners;
-    return signature;
+    return datafileDrawn.treeSignature;   // made in the background with the scene
 }
 
 // The shared cache gained the current design: refresh the scene without a
@@ -381,19 +387,10 @@ void Shell::renderDesign()
         datafileTreeShown=datafileTreeSignature();
         for(const auto &line:datafileDrawn.summary)
             new QTreeWidgetItem(group,{line});
-        QVector<QPair<int,QString>> declared;
-        const QStringList declaredKinds={"parameter ","constraint ","boundary ","quantity ","method instance ","header array "};
-        for(auto it=datafileDrawn.ownerLines.cbegin();it!=datafileDrawn.ownerLines.cend();++it) {
-            for(const auto &kind:declaredKinds) {
-                if(it.key().startsWith(kind))
-                    declared<<qMakePair(it.value().first,it.key());
-            }
-        }
-        std::sort(declared.begin(),declared.end());
-        for(const auto &entry:declared) {
-            auto item=new QTreeWidgetItem(group,{entry.second});
-            item->setData(0,Qt::UserRole,"datafile/"+entry.second);
-            if(entry.second==datafileOwnerShown)tree->setCurrentItem(item);
+        for(const auto &owner:datafileDrawn.declared) {
+            auto item=new QTreeWidgetItem(group,{owner});
+            item->setData(0,Qt::UserRole,"datafile/"+owner);
+            if(owner==datafileOwnerShown)tree->setCurrentItem(item);
         }
     }
     tree->expandAll(); tree->blockSignals(false);
@@ -977,8 +974,14 @@ QByteArray Shell::designFileBytes(QStringList *problems) const
 {
     Fluid::GeneratedText generated;
     if(!design.features.isEmpty()) {
-        const auto &current=design;
-        generated=generatedCache.get(design.sha256Hex(),[&current]{return Fluid::generatedTextFor(current);});
+        if(!generatedCache.find(design.sha256Hex())) waitForDesign();
+        // The background run also made the whole file, for the user text of that moment.
+        const auto held=preparation().study.find(design.sha256Hex().toUtf8());
+        if(held&&held->fileUserText==design.userText) {
+            if(problems)*problems<<held->fileProblems;
+            return held->file;
+        }
+        generated=*generatedCache.find(design.sha256Hex());
     }
     return Fluid::composeDatafile(design,generated,problems);
 }
@@ -1153,8 +1156,8 @@ bool Shell::reviewDesignSave(const QString &path)
 {
     if(design.features.isEmpty())
         return true;
-    const auto &current=design;
-    const auto &generated=generatedCache.get(design.sha256Hex(),[&current]{return Fluid::generatedTextFor(current);});
+    if(!generatedCache.find(design.sha256Hex())) waitForDesign();
+    const Fluid::GeneratedText generated=*generatedCache.find(design.sha256Hex());
     if(generated.errors.isEmpty()&&(generated.warnings.isEmpty()||settingsStore->value("design/skipSaveWarnings").toBool()))
         return true;
     Fluid::SaveReviewDialog review(this,QFileInfo(path).fileName(),QFileInfo(path).suffix().toLower()=="fe",
@@ -1239,13 +1242,12 @@ bool Shell::newDesignFromTemplate(const QString &resource,QString *why)
 
 bool Shell::generateDesignStudy()
 {
-    if(!Fluid::prepareStudy(design,generatedStudy,generatedDesignHash)) return false;
-    if(generatedStudy->errors.isEmpty()) {
-        Fluid::GeneratedText text;
-        text.text=Fluid::emitDatafile(*generatedStudy);
-        text.l0=generatedStudy->scales.L0;text.warnings=generatedStudy->warnings;
-        generatedCache.store(generatedDesignHash,text);
-    }
+    // After an error Generate works again: a file the design refers to may be repaired.
+    if(const auto held=preparation().study.find(design.sha256Hex().toUtf8());held&&!held->study.errors.isEmpty())
+        preparation().study.forget();
+    const auto prepared=waitForDesign();
+    adoptStudy(*prepared);
+    if(generatedStudy->errors.isEmpty()) generatedCache.store(generatedDesignHash,prepared->text);
     studyStatus=(generatedStudy->errors+generatedStudy->warnings).join("\n");
     const bool ok=generatedStudy->errors.isEmpty();
     if(ok){studyStatus="Generated. Preview validates in a disposable engine; Apply loads explicitly.";designMeshPreview=true;}
@@ -1296,6 +1298,8 @@ bool Shell::previewDesignStudy(bool apply,quint64 handoffId)
         return refuse("This design is empty. Add geometry, open a datafile, or start from a template.");
     QStringList problems;
     const auto source=designFileBytes(&problems);
+    if(studyValidation)   // started while this one waited for the text
+        return refuse("A validation is already running. Wait for it to finish, then try again.");
     if(!problems.isEmpty()) {
         QStringList details;
         for(const auto &issue:Fluid::saveIssues(problems,{}))
@@ -1392,6 +1396,10 @@ bool Shell::previewDesignStudy(bool apply,quint64 handoffId)
                     // otherwise show only after an explicit Generate.
                     if(const auto *generated=generatedCache.find(QString::fromUtf8(hash));generated&&!generated->warnings.isEmpty())
                         studyStatus+="\n"+generated->warnings.join("\n");
+                    if(const auto *generated=generatedCache.find(QString::fromUtf8(hash))) {
+                        const auto notes=Fluid::renameNotes(generated->text,design.userText);
+                        if(!notes.isEmpty())studyStatus+="\n"+notes.join("\n");
+                    }
                     if(handoffId)
                         handoff.loadSent(handoffId,QCryptographicHash::hash(source,QCryptographicHash::Sha256).toHex(),modelLoadRecord);
                 } else {
@@ -1420,6 +1428,7 @@ bool Shell::solveDesignStudy()
         refreshDesignPanels();
         return false;
     }
+    waitForDesign();
     refreshDesignGhosts();
     if(!generatedStudy||generatedDesignHash!=design.sha256Hex()||loadedDesignHash!=generatedDesignHash||loadedDesignGeneration!=engine->stateGeneration){studyStatus="Apply this design before Solve.";refreshDesignPanels();return false;}
     // D-238 Task 30: the solve runs through Shell's ProgramRunner, so the
@@ -1473,7 +1482,9 @@ Fluid::LifecycleFacts Shell::designFacts() const
                            !engine->ready && engine->inputContext().isEmpty()));
     facts.reportCurrent = fluidResults && fluidResultsSource && fluidResultsSource->designHash == design.sha256Hex();
     facts.engineReady = engine && engine->ready && !engine->busy() && engine->inputContext().isEmpty();
-    facts.sweepConfigured = generatedStudy && !design.sweep.body.isEmpty() && generatedStudy->program.variableNamed("fluid_sweep");
+    // The sweep is part of the design; the study adds only whether its procedure could be generated.
+    const bool studied = generatedStudy && generatedStudy->errors.isEmpty() && generatedDesignHash == design.sha256Hex();
+    facts.sweepConfigured = !design.sweep.body.isEmpty() && (!studied || generatedStudy->program.variableNamed("fluid_sweep"));
     for (const auto &feature : design.features)
         facts.movableWalls |= !feature.variableOffset.isEmpty();
     return facts;
@@ -1505,9 +1516,14 @@ void Shell::refreshDesignGhosts()
         if(matches) {loadedDesignHash=design.sha256Hex();loadedDesignPath=designPath;loadedDesignGeneration=engine->stateGeneration;}
     }
     if(loadedDesignHash!=design.sha256Hex()||loadedDesignGeneration!=engine->stateGeneration){viewport->setGhostScene({});return;}
+    ghostStudyPending=false;
     if(!generatedStudy||generatedDesignHash!=loadedDesignHash) {
         if(!engine->ready||engine->busy()){ghostGeneratePending=true;viewport->setGhostScene({});return;}
-        if(!Fluid::prepareStudy(design,generatedStudy,generatedDesignHash)) return;
+        const auto prepared=preparedDesign();
+        if(!prepared){ghostStudyPending=true;ghostGeneratePending=false;viewport->setGhostScene({});return;}
+        adoptStudy(*prepared);
+        // FIX-503: Run sweep and the Results buttons need the study. After Apply without Generate it exists only now.
+        refreshDesignPanels();
         refreshFluidResultsButtons();
     }
     ghostGeneratePending=false;

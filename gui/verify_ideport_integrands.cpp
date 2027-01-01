@@ -300,9 +300,9 @@ int verifyIdePortIntegrands(Shell &shell,Engine &active,const QString &engineExe
           "energy), which is why the author document refuses it");
 
     // This energy has no lower bound, so ep records the path of the step search. The search tries the scale limit
-    // itself (FIX-262): the first step has scale 0.730622 and energy 0.6090, where the former one had 0.560063 and
-    // 0.7303. Steps of fixed scale show the minimum near 0.9.
-    check(probeEnergy.value("ep")=="-30.062635287893166" && probeEnergy.value("bep")=="12.069554830506648" &&
+    // itself (FIX-262): the first step has scale 0.789648 and energy 0.5869 (0.730622 and 0.6090 before the one residual
+    // scale of FIX-518). Steps of fixed scale show the minimum near 0.9.
+    check(probeEnergy.value("ep")=="-6.7778363462978426" && probeEnergy.value("bep")=="12.069554830506648" &&
           probeEnergy.value("column")=="11.755395565147678" && probeEnergy.value("be6")==probeEnergy.value("column"),
           "p1 reads a vertex parameter in an edge integrand and changes both energies (column control e1 = 0)");
 

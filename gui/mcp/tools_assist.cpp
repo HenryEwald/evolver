@@ -238,19 +238,20 @@ void registerAssistTools(ToolRegistry &tools, AssistHost *host)
 
     ToolSpec manual;
     manual.name = "manual_lookup";
-    manual.description = "The local Surface Evolver manual section for a keyword, command or file.htm#anchor, as plain text "
-                         "of at most 4000 characters.";
+    manual.description = "The section of the local manual or the desktop user guide for a keyword, a command or the manual link of a "
+                         "control (ui_describe), as plain text of at most 4000 characters.";
     manual.readOnly = manual.idempotent = true;
-    manual.inputSchema = objectSchema({{"query", prop("string", "Keyword, command, or page#anchor such as elements.htm#facet area")}}, {"query"});
+    manual.inputSchema = objectSchema({{"query", prop("string", "Keyword, command, or page#anchor such as elements.htm#facet area or ../gui/user-guide.html#stl-export")}}, {"query"});
     manual.outputSchema = objectSchema({{"file", prop("string", {})}, {"anchor", prop("string", {})}, {"title", prop("string", {})},
                                         {"text", prop("string", {})}, {"truncated", prop("boolean", {})}, {"uri", prop("string", {})}},
-                                       {"file", "anchor", "title", "text", "truncated", "uri"});
+                                       {"file", "anchor", "title", "text", "truncated"});
     add(tools, manual, host, [host](const QJsonObject &a, ToolContext, ToolReply reply) {
         const QString query = a.value("query").toString().trimmed();
         if (query.isEmpty() || query.size() > 200) { reply(failure("query must be 1 to 200 characters")); return; }
         QJsonObject r = host->manual(query, ManualLimit);
         if (r.value("file").toString().isEmpty()) { reply(failure("no manual section for \"" + query + "\"")); return; }
-        r["uri"] = "evolver://manual/" + r.value("file").toString();
+        // The user guide is outside doc/ and has no resource address.
+        if (!r.value("file").toString().contains('/')) r["uri"] = "evolver://manual/" + r.value("file").toString();
         reply({r, QString("%1#%2: %3 characters%4").arg(r.value("file").toString(), r.value("anchor").toString())
                       .arg(r.value("text").toString().size()).arg(r.value("truncated").toBool() ? " (truncated)" : ""), {}, false});
     });
@@ -568,7 +569,7 @@ void registerAssistTools(ToolRegistry &tools, AssistHost *host)
     // D-258 Task 21: driving (plan section 4.4).
     ToolSpec act;
     act.name = "ui_act";
-    act.description = "Operate a visible control after the agent pointer moves to it: trigger, set, toggle or select as its "
+    act.description = "Operate a visible control, or a command of the menu bar, after the agent pointer moves to it: trigger, set, toggle or select as its "
                       "catalog act says, go_to_workspace, or dismiss (test mode, real input: Escape to the open popup or modal); "
                       "at Ask pass the approved plan_id. A value that reads back wrong is an error: record it with issue_record.";
     act.inputSchema = objectSchema({{"target", prop("string", "A ui_snapshot id; for go_to_workspace evolve, design or editor")},
@@ -576,7 +577,7 @@ void registerAssistTools(ToolRegistry &tools, AssistHost *host)
                                     {"action", enumProp({"trigger", "set", "toggle", "select", "go_to_workspace", "dismiss"}, {})},
                                     {"input", enumProp({"synthetic", "real"}, "Use Qt input events and hit testing (default synthetic)")},
                                     {"value", QJsonObject{{"description", "set: the new value; toggle: true or false (default: flip); "
-                                                                          "select: an item's text; trigger: an object of the action's inputs"}}},
+                                                                          "select: an item's text (none for a radio button); trigger: an object of the action's inputs"}}},
                                     {"plan_id", prop("string", "The approved plan this step belongs to")}},
                                    {"action"});
     act.outputSchema = objectSchema({{"target", prop("string", {})}, {"action", prop("string", {})},

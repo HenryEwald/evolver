@@ -1,0 +1,32 @@
+Group 22, icons and panels. Task 40: FIX-479, FIX-484, FIX-630. Code at 590875ed, 2027-01-01.
+Real windows off the desktop, display at 150 %. "Before" is the new check on the old panel and Settings code.
+
+FIX-479 Icons. Cause: Theme::icon() gives a picture in the present ink and nothing renewed it. Theme::themed() now
+also takes labels, list and table rows and combo box entries, and Theme::apply() renews them. Settings also renews
+the colours it sets by hand (restart banner, consent marks, modified bars).
+Same fault, same change: choice icons of settings, history and profile lists, menu of the engine commands, action
+search and forms, title of the Design command dialog, Place fluid cards, record list of the tutorial maker, dock tabs.
+Learn's own list and search were already right (learn 1053/1053).
+Not changed: the Save review, a modal dialog that keeps one set of colours as a whole while it is open.
+Route settings, 6 theme changes with the window shown and hidden:
+  before  0 of 6: 0 category icons registered, 3 consent icons and the banner stale
+  after   6 of 6: 37 icons, 14 categories, 0 stale; dock tabs 0 stale; route 180/180
+
+FIX-484 Stability panel. Causes: button rows, a long combo box entry, the 300 px minimum of the plots and a verdict
+without wrapping set the width. Rows wrap now, and the dock cannot be narrower than its page. Convergence had the
+same fault and the same change. Route layout (the usability route starts it at every scale), pixels that
+scroll sideways, worst of the pages, at the usual width and the smallest the dock takes:
+  scale            1                    1.5                  2
+  Stability before 83 at 330, 195 at 218   90 at 330, 201 at 219   90 at 330, 201 at 219
+  Stability after  0 at 330, 0 at 301      0 at 330, 0 at 300      0 at 330, 0 at 300
+  Convergence      107, 219 before         112, 223 before         112, 223 before; after 0 everywhere
+  route            23/23                   23/23                   23/23
+
+FIX-630 Curvature constraint. The command works; the check looked in the wrong place. QT_SCALE_FACTOR 2 on a 150 %
+display leaves a screen lower than 650 logical px, so the ribbon is compact and CONSTRAINTS is in its group menu
+(D-244). The route now takes the command from there. The menu did not show tooltips, so the guidance was missing in
+it: it shows them now. Route sketch-tools 179/180 before, 180/180 after, with its runs at 1, 1.5 and 2.
+
+Regression, all pass: actions 71, visual-styles 235, design-start 17, critical-point 72, workspace-visual 231,
+presentation 1471, design-layout 170, design-commands 316, visual-fixes 511, channel-authoring 130, learn-maker 1175,
+learn 1053, evolution 97, usability 70; 507 unit suites.

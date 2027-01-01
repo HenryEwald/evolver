@@ -501,3 +501,48 @@ UNIT_SUITE(stlExportPreview)
     const auto cramped = previewLabels(scene, previewCopyNames(p), project, QRectF(0, 0, 20, 20), QFontMetricsF(QFont()));
     u.check(cramped.isEmpty(), "no label is drawn outside a too-small area");
 }
+UNIT_SUITE(stlElementWalk)
+{
+    // An engine with freed slots that fits 3 elements on an offset page and 20 on an ID page.
+    const quint64 first = (1ULL << 59) | (2ULL << 60);
+    const auto live = [](qint64 n) { return n % 7 != 3; };
+    for (const int size : {1, 3, 4, 20, 64, 65, 500}) {
+        qint64 total = 0;
+        for (int i = 0; i < size; ++i) total += live(i);
+        const auto entry = [&](qint64 i) {
+            QJsonObject e{{"id", QString::number(first + quint64(i))}};
+            if (i >= size) { e["valid"] = false; e["out_of_range"] = true; return e; }
+            e["ordinal"] = QString::number(i + 1); e["valid"] = live(i);
+            return e;
+        };
+        ElementWalk walk("facet");
+        QStringList read;
+        int pages = 0;
+        bool advanced = true;
+        while (!walk.done() && advanced && pages < 1000) {
+            const auto q = walk.query();
+            QJsonArray list;
+            QJsonObject page{{"total", QString::number(total)}};
+            if (q.contains("ids")) {
+                const auto ids = q.value("ids").toArray();
+                u.check(ids.size() <= 64, "at most 64 IDs in a query");
+                for (int k = 0; k < qMin<int>(20, ids.size()); ++k) list.append(entry(qint64(ids[k].toString().toULongLong() - first)));
+                page["by_id"] = true; page["more"] = ids.size() > 20; page["next_offset"] = "20";
+            } else {
+                qint64 i = q.value("offset").toString().toLongLong();
+                for (; i < size && list.size() < 3; ++i) if (live(i)) list.append(entry(i));
+                page["by_id"] = false; page["more"] = i < size; page["next_offset"] = QString::number(i);
+            }
+            page["elements"] = list;
+            for (const auto &e : list) if (e.toObject().value("valid").toBool()) read << e.toObject().value("ordinal").toString();
+            advanced = walk.take(page);
+            ++pages;
+        }
+        QStringList wanted;
+        for (int i = 0; i < size; ++i) if (live(i)) wanted << QString::number(i + 1);
+        u.check(walk.done() && advanced && read == wanted, QString("%1 slots: every element once, in order").arg(size));
+        u.check(pages <= 2 + size / 20, QString("%1 slots take %2 pages").arg(size).arg(pages));
+    }
+    ElementWalk stuck("vertex");
+    u.check(!stuck.take({{"more", true}, {"next_offset", "0"}, {"elements", QJsonArray()}}), "a page that does not advance is refused");
+}

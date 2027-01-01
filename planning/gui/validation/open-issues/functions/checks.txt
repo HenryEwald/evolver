@@ -1,0 +1,87 @@
+Group 11, functions. Task 16: FIX-528, 545, 546. Engine sources at 1d81241e, 2026-12-31.
+
+py -3 scripts/inverse-check.py <evolver> --objects <evolver.dir> --cc <gcc>
+80-digit references; value, gradient and Hessian in eval(), eval_all(), eval_second(), compiled formulas of order 1 and 2, and
+folded literals; tolerance 1e-13 of the largest term.
+build-native/bin: 2643 checks, 0 failed; 115 values of compiled formulas at extreme sizes go to the tree, which is checked too.
+build-baseline: 2606 checks, 375 failed (its compiled formulas are read with the same probe).
+  sinh, cosh at 710, 710.4     baseline: not finite in the trees. New: 1.1169973830808556e308 and 1.67e308.
+  sinh at 1e-10, 1e-200        baseline: 1.000000082740371e-10 and 0. New: exact to the last digit.
+  atan2 at a common scale of 1e200, 1e-200, 1e300, 1e-300   baseline: 0 or nan for the slope. New: 0.5 and -0.5 at y = 1.
+  acosh(1e200*x) at x = 1      baseline: slope 0. New: slope 1, second derivative -1.
+  acosh slope at 1+1e-10       baseline: wrong in digit 7. New: right to 1e-13.
+
+Error in units of the last place against 70 digits, largest and mean of 1500 arguments in each band (TDM-GCC 10.3):
+|x| (acosh: x-1)    1e-12..1e-6        1e-6..0.01       0.01..0.3     0.3..1        1..3          3..20         20..300       300..709
+sinh old value      2.7e11  1.2e10     3.5e5  2.0e4     47    5.6     1.5   0.47    1.21  0.34    0.96  0.34    0.51  0.25    0.50  0.25
+sinh new            0.50    0.08       0.50   0.25      0.51  0.25    0.68  0.26    0.86  0.28    0.91  0.28    0.81  0.26    0.51  0.25
+cosh old value      0.85    0.11       0.86   0.28      0.84  0.29    1.03  0.31    0.99  0.33    0.98  0.33    0.51  0.25    0.50  0.25
+cosh new            0.50    0.09       0.50   0.24      0.51  0.25    0.99  0.27    1.15  0.28    1.01  0.29    0.52  0.25    0.51  0.25
+acosh slope old     2.0e7   2.0e6      1.6e5  9.2e3     21    2.5     1.9   0.42    1.6   0.38    1.6   0.39    1.6   0.36    1.8   0.38
+acosh slope new     1.96    0.43       1.84   0.43      2.0   0.42    2.2   0.40    1.6   0.38    1.6   0.39    1.6   0.36    1.8   0.38
+The old derivative trees used (y-1/y)/2 with a larger mean error than the old value in every band from 0.3 up.
+The value of acosh is log1p(t+sqrt(t(t+2))) with t = x-1; the old formula lost up to 2e6 units of the last place near 1.
+atan2 keeps its digits for arguments with the larger one between 1e-50 and 1e50: the scale is then 1.
+
+formula-check, seeds 1 and 2: 13257 and 13259 checks, 0 failed. The random formulas now have atan2 and acosh with factors of 1e200
+and 1e-200, and sinh and cosh near 709.5. sinh, cosh and acosh have the same bits in eval() and in compiled formulas.
+The probe also marks an operation whose terms underflow as extreme for first derivatives (before only for second ones).
+
+power, constant, elliptic, attribute, expression, smoke, threaded-hessian, test_real_engine: pass. method-check: 47 models, 0 fail.
+18 samples, plain and -q: 4647 rounds, as before this change. FLOAT128 (WSL): sinh(710), acosh(1.0000000001), acosh(1e200)
+agree with 50-digit values to 32 digits.
+GUI routes: ide-math 62/62, second-order 344/344. ide-port-integrands 25/26: its fixed digits of probe ep.fe changed with 44fcd673
+(FIX-720); the CLIs of 19c4f542 and 1d81241e both give -6.7778363462978426.
+
+New entries, on both builds: FIX-718 (asinh Hessian), FIX-719 (printf above 1e300).
+asinh(1e200*(x+2*y)) at x = 1: Hessian 0 in eval_second() and in the compiled formula, -1 -2 -2 -4 is right. 1e100 is right.
+printf "%g\n",1.2e308 prints (NaN); print 1.2e308 prints 1.2e+308.
+
+Task 17: FIX-468. Engine sources at 0119896f, 2026-12-31. "Before" is the CLI of 1d81241e.
+Two faults in edge_constr_hessian(), both only for integrands that are not linear: no second derivatives of the
+integrand, and the weights of the two ends exchanged in the cross terms.
+
+py -3 scripts/integrand-check.py <evolver>
+Matrix against differences of the force and against the converted model; loose, plane, cylinder and cylinder with plane;
+linear and quadratic edges; both edge directions; integral_order_1d 2, 5, 11. Quadratic models are converted by hessian itself.
+new: 145 checks, 0 failed; largest error 5e-7 against differences (limit 1e-6), 1e-14 against conversion.
+before: 145 checks, 49 failed, all with linear edges (48) or the ritz() case of the entry.
+
+Eigenvalues of the entry's integrand on the fan of the script, hessian_normal off:
+  before               -2.144232 -1.670808 -0.622728
+  new                  -1.799707 -1.480221 -0.621097     converted: the same; hessian_diff: the same to 1e-6
+
+Contact angle and wall energy models, before | new:
+  fe/mound.fe (flat wall, linear integrand)    nothing changes: g 5 gives 0.199370 0.228594 0.307632, five hessian steps the same digits
+  gui/tutorials/spinning/spinning.fe (liquid ring on a rod), g 5, hessian_normal off
+      lowest eigenvalues   0.00976550 0.01268425 0.01333921 | 0.00979397 0.01269420 0.01336098 (converted: the same)
+      with hessian_normal on the lowest three and the 25 steps of solve do not change
+  film across a tube with wall energy (z-0.3x)^2 per length, r 3; g 5, hessian_normal on
+      lowest eigenvalues   0.194147 0.349073 0.453926 | 0.292831 0.385611 0.541603
+      hessian              diverges, "not positive definite" at step 1 to 4 | converged at step 4, energy 3.21426193827094
+      solve                step limit after 50 steps | converged after 39 steps
+  24 files in fe, gui, research and planning/fluid have constraint energy: 23 give the same output before and after
+      (flat walls with linear integrands, or converted because of content, gravity or gap energy), spinning.fe is the other.
+
+hessian-check, baseline against new: 104 cases, 0 differ, also with --threads 8. No model of it has an integrand of this kind
+without conversion. Before this task 8 cases differed (sleeve, dbubble, tube, phelanc). That was the surface, not the matrix:
+since 44fcd673 g 1 chooses another scale and corrects volumes to another residual. The script now gives both engines the old
+engine's scale, at most 0.01; coordinates are then the same in all digits printed (sleeve, phelanc). Old script, before against
+new: 104 cases, 0 differ.
+
+hess-reuse, solve, gap 81/81, method 47 models, formula 13257, content 591, smoke, threaded-hessian, test_real_engine: pass.
+solve-cases --only known runs without errors.
+GUI routes: ide-math 62/62, second-order 344/344.
+
+FIX-720 (aa752e78): route ide-port-integrands expects the energy -6.7778363462978426 after g 5 on ep.fe.
+  The energy has no lower bound, so the value shows only the path. Since 44fcd673 (one residual scale) the
+  first step has scale 0.789648, which equals the fixed step of that size and is lower than the old first step.
+  Route ide-port-integrands, GUI of aa752e78: 26/26 PASS.
+
+FIX-718 and FIX-719 (task 34, part B):
+- asinh: eval_second() multiplies the slope into each derivative, and the compiled formula uses the acosh rule.
+  scripts/inverse-check.py has asinh at scales up to 1e300 (2767 checks, 0 failed), and prints sinh and cosh near 1e308.
+- printf prints every finite number; (NaN) only for an infinite value or no number. scripts/input-check.py.
+
+FIX-702:
+- print of a bare attribute now runs its function first (src/evalmore.c). scripts/input-check.py; the baseline prints 0.

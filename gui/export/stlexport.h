@@ -69,6 +69,24 @@ QString addTransforms(Source &source, const QJsonObject &display);
 // protocol D-042). Each returns an empty string or the reason it refused.
 QString addVertexPage(Source &source, const QJsonObject &page);
 QString addFacetPage(Source &source, const QJsonObject &page);
+// The queries that read every element of one type (FIX-480). The first page goes by
+// offset. Later ones name packed IDs: the engine keeps room for named elements
+// before it lists parameters and quantities, so many more fit on a page.
+class ElementWalk {
+public:
+    explicit ElementWalk(const QString &type = {}) : kind(type) {}
+    QString type() const { return kind; }
+    QJsonObject query() const;
+    // Takes the answer to query(); false when it does not advance. done() then
+    // tells whether it was the last page.
+    bool take(const QJsonObject &page);
+    bool done() const { return finished; }
+private:
+    QString kind;
+    qint64 next = 0, found = 0;   // the next 0-based index, and valid elements so far
+    quint64 base = 0;             // the packed ID of index 0, once known
+    bool finished = false;
+};
 // Model checks before planning: string, simplex, sdim != 3, torus and
 // symmetry quotients are refused (transform copies are E2).
 QString unsupported(const Source &source);

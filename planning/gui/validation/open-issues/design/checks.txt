@@ -1,0 +1,152 @@
+Group 20, designs and generated models. Task 35: FIX-488. Code at 89f2c1a5, 2027-01-01.
+
+FIX-488 pinned edges. Cause: the generator put pinned vertices and edges on a boundary but fixed only the corners
+of a line loop, so the others could slide along the curve. Now all of them are fixed, and refinement passes
+this on through the fixed edges (fixing the vertices alone leaves 18 negative eigenvalues).
+
+CLI, datafiles from evolver-mcp design_generate, -p1. "solve" is fluid_solve, "+800" is g 800 after it.
+                         negative eigenvalues    shortest rim edge        energy
+                         before   after          before     after         before          after
+hanging.evfd solve       37       0              5.2e-07    0.1208        4.55822169511   4.56636719512
+hanging.evfd +800        34       0              4.0e-15    0.1208        4.55822160671   4.56631772250
+08-solder-column solve   216      0              0.01187    0.01201       0.387811507854  0.387811804011
+08-solder-column +800    207      0              9.8e-10    0.01201       0.387703897891  0.387810882756
+03-inclined-drop solve   0        0              0.02227    0.02229       1.33569200043   1.33569201886
+pinned line loops *      11       0              0.01334    0.02291       0.489235076     0.4893119626
+* pinned-lines.fe of route fluid-physics: 80 steps with one refinement, then g 1000. "Before" frees the 120 marks.
+
+Agreement before the collapse, hanging.evfd with one refinement: after 80 steps 4.571329021 and 4.571343995
+(3e-6 relative), after 180 steps 4.569029421 and 4.569034860. The mesh error is larger: at equilibrium one more
+refinement changes the energy from 4.566544868 to 4.566677449 (3e-5) and the length from 1.1441 to 1.1387
+(exact 1.1364).
+
+Template hashes: 03-inclined-drop and 08-solder-column changed, only by the added mark on 62 and 108 lines
+(7 bytes each). The other 15 templates are unchanged (generatorGradient, fluidSiEmissionCompatibility).
+Permanent check: unit fluidCurvedGenerator (circles and line loops: everything on them is fixed, nothing else).
+Tutorial pendant: step rim removed. Routes on their own desktop: learn-walk-first (pendant) 76/76,
+learn-walk-problems (inclined, solder) 125/125, fluid-physics 170/170, fluid-templates 332/332.
+Full unit run: 505 suites, 18603 passed, 0 failed. ledger.py check 488 --run smoke solve gap: OK.
+
+Task 36: FIX-509. Code at b808ed45, 2027-01-01.
+
+FIX-509 sharp tube corners. Cause: the tube wall is one constraint and its formula has a kink at a corner, so the
+contact vertex slid off and the edge beside it cut across the corner. Now that vertex is held by two planes through
+the corner (chapter 15 of the Collicott guide, corner1.fe, also puts the corner vertex on both walls). Second cause: the gap energy
+took the slope of one wall for both edges at a corner. Flat-walled tubes now have none (pressure error 1.3e-3 to 2e-6).
+
+Exact values: a plug moved along the tube gives p = -cos(theta)*perimeter/area (tension 1). In a tube with an
+inscribed circle of radius 1 each end is a sphere of radius R = 1/cos(theta), and the reach into a corner at distance
+d is R - sqrt(R^2 - d^2). Drops: sphere that meets both walls at theta (integrated volume).
+Concus-Finn: an equilateral triangle has half angle 30, limit 60 degrees; a square 45, limit 45 degrees.
+CLI, datafiles from evolver-mcp design_generate, -p1, "fluid_solve; solve". "Before" is the generator of main (be41eb04).
+
+model (theta, mesh)          p before     p after      p exact      reach after  exact
+triangle 75, 0.4             -0.675729    -0.517638    -0.517638    0.5558       0.5579
+triangle 75, 0.25            -0.689087    -0.517638    -0.517638    0.5570       0.5579
+triangle 75, 0.15            -0.716921    -0.517637    -0.517638    0.5578       0.5579
+square 60, 0.25              -1.110346    -0.999998    -1           0.5811       0.5858
+square 60, 0.15              -1.387992    -1.000000    -1           0.5842       0.5858
+hexagon 60, 0.25             -1.167617    -0.999997    -1           0.3697       0.3670
+star, 8 walls, 80, 0.25      -0.429650    -0.349630    -0.34976
+half disc 75, 0.2            -0.794523    -0.847427    -0.847177
+  two refinements (from 0.4)              -0.847212    -0.847177    (round tube, same: 2.3e-4, 1.5e-4, 7.7e-5 relative)
+drop in a 60 degree corner, 80   0.425403  1.910257     1.90914
+drop in a 90 degree corner, 70   diverges  1.971778     1.97070
+Two plugs in one square tube: both -0.999997.
+
+Above and below the limit (mesh 0.25; then 4 times 4 {u; V; g 50}, then solve):
+triangle 75: reach 0.5558 (exact 0.5579)   triangle 62: reach 1.376 (1.397), p -0.938935 (-0.938943)   at rest
+square 47:   reach 1.052 (1.079), p -1.363997 (-1.363997)                                              at rest
+triangle 58: reach 199   triangle 45: reach 19.6, then 48.5 and growing   square 43: reach 217          runs without end
+
+Text of other designs: a round tube is byte for byte the same; template hashes unchanged (fluidSiEmissionCompatibility).
+A flat-walled tube that has no contact line on a corner loses only the gap lines.
+Permanent checks: unit fluidShapeVolumes (square plug, half disc plug, drop across a corner, round tube); tutorial corner
+now runs on the generated model without its workaround (pressure and reach at 75, growth at 45 degrees).
+Unit: 505 suites, 0 failed. Routes: learn-walk-problems 600/600 (corner alone 56/56), fluid-physics 170/170,
+fluid-templates 332/332, channel-authoring 130/130. Not run: channel-physics (only round, elliptic and slot walls, whose text is
+unchanged for the round tube compared).
+Not covered: a contact line that meets a corner only during the solve (FIX-741).
+
+FIX-740: '{ m } 4' on fe/cube.fe: exit 139 with this build, exit 0 with the baseline. Also with other commands in the braces.
+FIX-741: drop at volume 0.04, p 5.5466 (sphere on one wall 5.530); 0.15: 2.435, two edges cut across the corner; 0.3: 1.407, then
+-0.669, -0.731, 0.0009 after more rounds (drop in the corner 1.527). solve_status 2 from 0.15 on.
+
+Task 37: FIX-475 and FIX-631. Code at c4f1a4e1 (only routes), 2027-01-01. Neither is caused by the engine.
+
+Engines, CLI, -p1: old = d6a13771, before the speed work (git archive, own build); base = a7969dc5; new = dc6b1c49.
+
+FIX-475 tutorial-p5. The reference is where fluid_solve stops, and that place depends on rounding.
+  E* after fluid_solve: old 0.2935424849, base and new 0.2935425047, reference 0.2935424927 (an earlier build).
+  The old engine misses the limit of 1e-9 too. Old and base first differ in the 15th digit, in the second step of the ramp.
+  V* changed by 1e-14 to 5e-14 (exact effect below 1e-13): old 0.2935425063 to 0.2935425271 (3 runs), new
+  0.2935425041 to 0.2935425331 (5 runs). So the scatter is 3e-8, 30 times the old limit.
+  The certificate loop ends after 1 step; its tolerance is 1e-8 per step, not a distance to the minimum.
+  Minimum on the final mesh, solve repeated 12 times (status 0 each time):
+    from the end of new  0.2935394970 0.2935385595 0.2935383138 0.2935383137 ... 0.2935383131
+    from the end of old  0.2935392847 0.2935384876 0.2935383606 0.2935383507 ... 0.2935383481
+  The last steps change 1e-10 (the slides of vertices along the film). Minimum 0.2935383, 4.2e-6 below the reference.
+  Neither the solver nor the reference is wrong; the limit of 1e-9 was. The reference stays. The route now compares
+  to 1e-7 and checks that E* is above the minimum by at most 1e-5. p5-reference.txt says so.
+  Route tutorial-p5 on its own desktop: 61/61.
+
+FIX-631 circle-20-add1. Cause: the mesh of the gradient schedule, in every engine.
+  Exact energy -0.7840319976. The contact vertices start 0.0654 apart. Nothing holds them along the contact line, and
+  the conjugate gradient stages drive them together. Shortest edge after each stage of 300 steps:
+  6e-5, 9e-6, 2e-5, 4e-5, 2e-5 (longest contact edge 0.05 to 0.11). After weeding it is 1.5e-4, and 701 of 75117 facets
+  are slivers (base). These hold the step scale near 0.002, so the smooth modes of the film hardly move:
+  100 steps move the vertices 6.6e-4 along the normals and 2.1e-4 along the film.
+  Control: the same film with the evenly refined mesh of the Newton schedule (shortest edge 1.3e-3) takes the same
+  gradient steps at scale 0.030.
+    gradient schedule (datafile of the baseline route)   energy before the loop   at the end of the loop
+      old    -0.7836730176   1.9e-9 per step after 300 steps (stopped, 5 times slower). Its mesh in the new engine:
+             -0.7836763295 after 3165 steps, change below 1e-10
+      base   -0.7836659211   -0.7836712441 after 4000 steps, still 4.6e-10 per step: the reported failure
+      new    -0.7836705013   -0.7836739257 after 3171 steps, change below 1e-10
+    All end about 1.5e-4 above the result of the Newton schedule.
+    The tolerance (1e-10 per step) is met by chance or not at all, and it does not show that the minimum is near:
+    solve on the same mesh goes on to -0.7837195 (new), with 143 steps.
+    Newton schedule (solve at each level), same model    -0.7838421599, solve_status 0, 1.2 min with 4 threads
+    the route's run                                      -0.7838244960, solve_status 0, no edge below 1.2e-3
+  Fix: the circular cases of the route use the Newton schedule, as new designs do (D-284), and must end with
+  solve_status 0 instead of a step count below 4000. The limit and the energy tolerances are unchanged.
+  Designs that keep the gradient schedule still have the slow mesh; the schedule itself was not changed.
+
+channel-physics by group (EVOLVER_CC_GROUP), all with a CLI replay equal to 1e-12:
+  relative distance to the exact energy (limit 1e-3)
+  circle-20-add1 2.6e-4   circle-20-add2 4.4e-5   circle-40-add1 5.0e-5   circle-40-add2 6.1e-4
+  circle-60-add1 7.9e-6   circle-60-add2 2.6e-5   circle-80-add1 7.4e-7   circle-80-add2 7.4e-6
+  20-add1, 20-add2, 40-add1 and 60-add1 had no result in 45 min at the baseline; now each takes 2 to 4 min.
+  drop-flat-60 (gradient schedule, unchanged) passes. The other groups were not run; their code path is unchanged.
+ledger.py check --run smoke solve iterate: all pass.
+
+Group 21a, designs. Task 38: FIX-481, FIX-503, FIX-507, FIX-510. Code at fb177043, 2027-01-01.
+
+FIX-481 Tube wall. Cause: the generator gave a wall only to a liquid in contact with it, and Checks skipped every Tube
+wall. Now a liquid that starts inside a Tube wall without touching it gets the wall as a one-sided constraint on all its
+vertices, edges and facets. No contact angle acts on it, and a warning says so. A liquid across the wall or just outside
+it is not held: guard_missing stays, without the Tube fix. Generator and Checks use prismHolds() (prismwall.cpp).
+CLI, practice design unguarded.evfd, mesh 0.2, the drop grown in place. Datafile units: the wall is at r = 0.886227.
+                  target volume 3.6       target volume 7
+not a Tube wall   max r 1.042605          max r 1.279324      (through the wall)
+Tube wall         max r 0.886215          max r 0.886215      (volume reached in both)
+Permanent check: unit tubeGuard (16 checks).
+
+FIX-503 Run sweep. Cause: after Apply without Generate the study is made when the applied wall is drawn, and the Study
+panel was not refreshed then. The panel also took a missing study for a missing sweep. Route fluid-sweep, last 4 checks:
+without the refresh "Apply alone enables Run sweep" fails (54/55), with it 55/55.
+
+FIX-507 names. nameCollisions() (datafiledoc.cpp) is the one list for renaming and refusal. A name local to the generated
+procedures is renamed, and Apply adds a note. A name of the model (parameter, quantity, attribute, macro, procedure,
+command) is still refused, because the program reads the model by it; the message says to change the user's own text.
+Strings and comments keep their text, since the program reads the printed reports. Upper and lower case are the same.
+CLI, a user procedure with "local ang" and a wall drop: generated, loaded with -x, tilt() and fluid_report() run.
+Permanent check: unit datafileNames (9 checks).
+
+FIX-510 drawing. It was not the running model: Design kept the drawing of the datafile opened before (cube.fe) until
+the text of the new design was generated, and for good if that text could not be drawn. Opening a document now clears it.
+Route design-datafile, corner.fe and tilted.fe opened after cube.fe: 78/80 without the fix, 80/80 with it.
+
+All 507 unit suites pass. Routes: fluid-sweep 55/55, design-datafile 80/80, fluid-core 102/102, cad-convert 51/51,
+cad-body 28/28, learn-walk-first (fix-wall) 68/68, learn-walk-problems (corner, inclined) 121/121.
+fluid-core ran before the last edit, which changed only a lesson text and the user guide.

@@ -16,7 +16,7 @@ QString referenceOnlyMessage(const FluidDesign &d){
            "Convert it first (DESIGN > INSERT > Convert body, or select faces and Convert face), then add a liquid that touches the new walls.";
 }
 namespace {
-bool tube(const Feature &f){return f.kind==FeatureKind::Extrude&&f.role==Role::Wall&&f.dims.value("tube")=="inside";}
+bool tube(const Feature &f){return isTube(f);}
 bool body(const Feature &f){return f.role==Role::Liquid||f.role==Role::Gas;}
 std::optional<PrismProfile> wallProfile(const FluidDesign &d,const Id &id,QString *why){Feature seed;seed.dims["host"]=id;return fluidShapeHost(d,seed,why);}
 double maximumCurvature(const PrismProfile &p){
@@ -31,6 +31,10 @@ double nearestEnd(const PrismProfile &p,double anchor){
 }
 QVector<Vec3> points(const Solid &s){QVector<Vec3> p;for(const auto &f:s.faces){for(const auto &l:f.loops)p+=l.points;
         if(f.surface.type==SurfaceType::Sphere){const auto c=f.surface.point;double r=f.surface.radius;for(auto a:QVector<Vec3>{{1,0,0},{0,1,0},{0,0,1}}){p<<c+a*r<<c-a*r;}}}return p;}
+// The samples of a liquid, and the outline of its spheres across a tube.
+QVector<Vec3> across(const Solid &s,QVector<Vec3> p,const PrismProfile &wall){
+    for(const auto &f:s.faces)if(f.surface.type==SurfaceType::Sphere)for(int k=0;k<72;++k){const double t=2*M_PI*k/72;p<<f.surface.point+(wall.eu*std::cos(t)+wall.ev*std::sin(t))*f.surface.radius;}
+    return p;}
 bool contact(const Solid &liquid,const Solid &wall,double tolerance){
     for(const auto &f:liquid.faces)if(!f.loops.isEmpty())for(const auto &w:wall.faces){bool on=true,any=false;for(const auto &l:f.loops)for(auto p:l.points){any=true;on&=onConstraintFace(p,w,tolerance);}if(any&&on)return true;}
     return false;
@@ -107,15 +111,27 @@ QVector<DesignCheck> designChecks(const FluidDesign &d){
         if(!used)add(DesignCheck::Warning,"reference_only","Imported part "+r.name+" is a reference only: it is drawn but never generated, so Apply and Evolve do not see it. "
                      "Convert it with INSERT > Convert body or Convert face, then place a liquid against the new walls.",r.id);
     }
-    if(!exact&&!gravity&&!symmetry)return checks;
+    // FIX-481: a Tube wall can also miss a liquid that does not start on it.
+    const bool missed=!hosts.isEmpty()&&std::any_of(d.features.cbegin(),d.features.cend(),[&](const Feature &f){return !f.suppressed&&body(f)&&(f.kind!=FeatureKind::FluidShape||!hosts.contains(f.dims.value("host")));});
+    if(!exact&&!gravity&&!symmetry&&!missed)return checks;
     auto geometry=d;geometry.features.removeIf([](const Feature &f){return f.role==Role::Obstacle;});QStringList errors;const auto solids=evaluate(geometry,&errors);
     if(!errors.isEmpty())return checks;
     QSet<Id> supported;bool contained=false,pinned=false,unsupportedWall=false;for(const auto &f:d.features)if(!f.suppressed){pinned|=f.role==Role::PinnedEdge;contained|=f.role==Role::Wall&&(f.kind==FeatureKind::DomedTank||f.kind==FeatureKind::BoxTank||f.kind==FeatureKind::CylinderTank||planarCavityWall(f)||(f.kind==FeatureKind::Revolve&&!f.profileOpen&&e.value(f.revolveDegrees,nullptr)==std::optional<double>(360)));}
     for(const auto &solid:solids)if(solid.role==Role::Wall)for(const auto &face:solid.faces)unsupportedWall|=face.surface.type==SurfaceType::Freeform;
     for(const auto &liquid:solids)if(liquid.role==Role::Liquid||liquid.role==Role::Gas){const auto feature=d.feature(liquid.feature);const auto h=e.length(feature->meshLength.isEmpty()?d.mesh.targetLength:feature->meshLength,nullptr).value_or(0);auto sample=points(liquid);
-        if(feature->kind==FeatureKind::FluidShape&&(exact||symmetry||gravity)){const auto &mesh=meshFor(*feature);for(const auto &v:mesh.mesh.vertices)sample<<v.p;}
+        if(feature->kind==FeatureKind::FluidShape){const auto &mesh=meshFor(*feature);for(const auto &v:mesh.mesh.vertices)sample<<v.p;}
         for(const auto &wall:solids)if(wall.role==Role::Wall){const auto wf=d.feature(wall.feature);const double tolerance=std::max(h,1e-12)*1e-8;const bool touches=contact(liquid,wall,tolerance);if(touches)supported.insert(liquid.feature);
-            if(wf->kind!=FeatureKind::Extrude||tube(*wf)||(wf->wallSurface!="auto"&&wf->wallSurface!="exact"))continue;
+            const QString outside="The surface can pass through this wall. The liquid does not start inside it, so a Tube wall cannot hold it: move the liquid inside or onto the wall.";
+            if(tube(*wf)){
+                // The generator gives this wall to a liquid that starts inside it (prismHolds).
+                if(touches||!hosts.contains(wf->id)||(feature->kind==FeatureKind::FluidShape&&feature->dims.value("host")==wf->id))continue;
+                const auto &p=hosts[wf->id];const auto outline=across(liquid,sample,p);if(prismHolds(p,outline))continue;
+                double low=INFINITY,high=-INFINITY,first=INFINITY,last=-INFINITY;
+                for(const auto &x:outline){const double at=prismValue(p,x),w=dot(x-p.c,p.a);low=std::min(low,at);high=std::max(high,at);first=std::min(first,w);last=std::max(last,w);}
+                if(low<=2*h&&high>=-2*h&&(p.infinite||(last>=p.w0-2*h&&first<=p.w1+2*h)))add(DesignCheck::Warning,"guard_missing",outside,wf->id);
+                continue;
+            }
+            if(wf->kind!=FeatureKind::Extrude||(wf->wallSurface!="auto"&&wf->wallSurface!="exact"))continue;
             if(std::any_of(wall.faces.cbegin(),wall.faces.cend(),[](const Face &f){return f.surface.type==SurfaceType::Freeform;}))continue;
             bool seam=false;for(const auto &face:liquid.faces){QSet<int> interiors;for(const auto &loop:face.loops)for(auto p:loop.points){int count=0,index=-1;for(int k=0;k<wall.faces.size();++k)if(onConstraintFace(p,wall.faces[k],tolerance)){++count;index=k;}if(count==1)interiors.insert(index);}seam|=interiors.size()>1;}
             if(seam)add(DesignCheck::Error,"contact_seam","Contact line would cross from face to face.",wall.feature,"make_tube","Make it a Tube wall");
@@ -128,7 +144,12 @@ QVector<DesignCheck> designChecks(const FluidDesign &d){
                 else continue;
                 if(norm(normal)>0)near|=onConstraintFace(centre-normal*((distance>=0?1:-1)*free.surface.radius),face,2*h);
             }
-            if(near)add(DesignCheck::Warning,"guard_missing","The surface can pass through this wall.",wall.feature,"make_tube","Make it a Tube wall");
+            if(near){
+                auto tubed=d;for(auto &f:tubed.features)if(f.id==wall.feature)f.dims["tube"]="inside";
+                const auto p=wallProfile(tubed,wall.feature,nullptr);
+                if(p&&!prismHolds(*p,across(liquid,sample,*p)))add(DesignCheck::Warning,"guard_missing",outside,wall.feature);
+                else add(DesignCheck::Warning,"guard_missing","The surface can pass through this wall.",wall.feature,"make_tube","Make it a Tube wall");
+            }
         }
         for(const auto &plane:solids)if(plane.role==Role::Constraint&&d.feature(plane.feature)->dims.value("symmetry_plane")=="true")for(const auto &face:plane.faces)if(face.surface.type==SurfaceType::Plane){double low=INFINITY,high=-INFINITY;for(auto p:sample){const double distance=dot(p-face.surface.point,unit(face.outward));low=std::min(low,distance);high=std::max(high,distance);}if(low<=h*1e-8&&high>=-h*1e-8)add(DesignCheck::Info,"symmetry_hidden_modes","Half models can hide unstable modes.",plane.feature);}
     }

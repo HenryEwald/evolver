@@ -11,17 +11,6 @@
         "parameters[bond_Liquid].value": 2
       }
     },
-    "rim": {
-      "do": [
-        {
-          "console": "fix vertex where on_boundary 1; fix edge where on_boundary 1"
-        },
-        {
-          "wait": "engine.commandSucceeded",
-          "seconds": 60
-        }
-      ]
-    },
     "solve": {
       "before": [
         {

@@ -16,6 +16,19 @@
 
 /*****************************************************************
 *
+* function: johndust_pair()
+*
+* purpose: Energy of one pair of points at chord distance d.
+*
+*/
+
+static REAL johndust_pair(REAL d)
+{ if ( d >= 2.0 ) return M_PI/4;  /* antipodes */
+  return (M_PI - asin(d/2))/d;
+} // end johndust_pair()
+
+/*****************************************************************
+*
 * function: johndust_energy()
 *
 * purpose: Energy request of John Sullivan, for point pairs on 
@@ -35,8 +48,7 @@ REAL johndust_energy(struct qinfo *v_info)
     if ( v_id <= v_info->id ) continue; /* each pair once */
     for ( i = 0 ; i < SDIM ; i++ ) r[i] = x[i] - y[i];
     d = sqrt(SDIM_dot(r,r));
-    if ( d >= 2.0 ) energy += M_PI/4;  /* antipodes */
-    else  energy += (M_PI - asin(d/2))/d;    
+    energy += johndust_pair(d);
   }
   return energy;
 } // end johndust_energy()
@@ -45,15 +57,17 @@ REAL johndust_energy(struct qinfo *v_info)
 *
 *  function: johndust_gradient()
 *  
-*  purpose: calculates energy of one vertex due to others
+*  purpose: calculates gradient at one vertex due to all others
 *
 *  input: info about vertex is in global qinfo structure.
+*
+*  return: energy, each pair counted once as in johndust_energy()
 *
 */
 
 REAL johndust_gradient(struct qinfo *v_info)
 { REAL *x = get_coord(v_info->id);
-  REAL energy = 0.0;  /* for this vertex */
+  REAL energy = 0.0;
   vertex_id v_id;
   int i;
   REAL r[MAXCOORD]; /* difference vector between vertices */
@@ -66,9 +80,9 @@ REAL johndust_gradient(struct qinfo *v_info)
     if ( equal_id(v_info->id,v_id) ) continue;
     for ( i = 0 ; i < SDIM ; i++ ) r[i] = x[i] - y[i];
     d = sqrt(SDIM_dot(r,r));
+    p = johndust_pair(d);
+    if ( v_id > v_info->id ) energy += p; /* each pair once */
     if ( d >= 2.0 ) continue; /* antipodes have no force */
-    p = (M_PI - asin(d/2))/d;
-    energy += p;
     dp = -p/d - 0.5/d/sqrt(1 - d*d/4);
     for ( i = 0 ; i < SDIM ; i++ ) 
       v_info->grad[0][i] += dp/d*r[i];
@@ -170,7 +184,7 @@ REAL string_gravity_all(
   c *= gdensity;
 
   jac = -e_info->sides[0][0][0];
-  for ( i = 0 ; i < e_info->vcount ; i++ )
+  for ( i = 0 ; i < 2 ; i++ )  /* vcount includes neighbors for other methods */
     for ( j = 0 ; j <= i ; j++ )
       sum += e_info->x[i][1]*e_info->x[j][1];
   if ( mode == METHOD_VALUE ) return jac*sum*c;
@@ -452,9 +466,9 @@ REAL ddd_gamma_sq_energy(struct qinfo *e_info)
   REAL dddgamma[MAXCOORD];
   int i;
 
-  side1 = e_info->sides[0][1];
+  side1 = e_info->sides[0][1+e_info->star];
   side2 = e_info->sides[0][0];
-  side3 = e_info->sides[0][2];
+  side3 = e_info->sides[0][2+e_info->star];
   s1 = sqrt(SDIM_dot(side1,side1));
   s2 = sqrt(SDIM_dot(side2,side2));
   s3 = sqrt(SDIM_dot(side3,side3));
@@ -473,9 +487,9 @@ REAL ddd_gamma_sq_gradient(struct qinfo *e_info)
   REAL energy;
   int i,j,k;
 
-  side1 = e_info->sides[0][1];
+  side1 = e_info->sides[0][1+e_info->star];
   side2 = e_info->sides[0][0];
-  side3 = e_info->sides[0][2];
+  side3 = e_info->sides[0][2+e_info->star];
   s1 = sqrt(SDIM_dot(side1,side1));
   s2 = sqrt(SDIM_dot(side2,side2));
   s3 = sqrt(SDIM_dot(side3,side3));
@@ -530,7 +544,7 @@ REAL ddd_gamma_sq_gradient(struct qinfo *e_info)
      { REAL g;
         for ( i = 0, g = 0.0 ; i < SDIM ; i++ )
           g += 2*dddgamma[i]*Ddddgamma[k][i][j];
-        e_info->grad[k][j] = 36*g*s2;
+        e_info->grad[k < 2 ? k : k+e_info->star][j] = 36*g*s2;
      }
   }
   for ( j = 0 ; j < SDIM ; j++ )
@@ -1202,9 +1216,9 @@ REAL linear_elastic_B_all(
    for ( i = 0 ; i < SDIM ; i++ ) 
     side[j][i] = f_info->sides[0][j][i];
   s[0][0] = dot(side[0]+sdim,side[0]+sdim,web.dimension);  /* in ref */
-  if ( s[0][0] == 0.0 ) return 0.0;
+  if ( (s[0][0] == 0.0) && (mode == METHOD_VALUE) ) return 0.0;
   s[0][1] = dot(side[0]+sdim,side[1]+sdim,web.dimension);  /* in ref */
-  combo = s[0][1]/s[0][0];
+  combo = (s[0][0] == 0.0) ? 0.0 : s[0][1]/s[0][0];  /* 0 gives det 0 below */
   for ( i = 0 ; i < SDIM ; i++ ) 
     side[1][i] -= combo*side[0][i];
 
@@ -1619,9 +1633,9 @@ REAL relaxed_elastic_all(
    for ( i = 0 ; i < SDIM ; i++ ) 
     side[j][i] = f_info->sides[0][j][i];
   s[0][0] = dot(side[0]+sdim,side[0]+sdim,web.dimension);  /* in ref */
-  if ( s[0][0] == 0.0 ) return 0.0;
+  if ( (s[0][0] == 0.0) && (mode == METHOD_VALUE) ) return 0.0;
   s[0][1] = dot(side[0]+sdim,side[1]+sdim,web.dimension);  /* in ref */
-  combo = s[0][1]/s[0][0];
+  combo = (s[0][0] == 0.0) ? 0.0 : s[0][1]/s[0][0];  /* 0 gives det 0 below */
   for ( i = 0 ; i < SDIM ; i++ ) 
     side[1][i] -= combo*side[0][i];
 

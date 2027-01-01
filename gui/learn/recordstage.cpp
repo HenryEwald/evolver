@@ -166,7 +166,7 @@ void RecordStage::show()
     int number = 0;
     for (const auto &line : recorder_.lines()) {
         auto item = new QListWidgetItem(line.step ? QString("%1. %2").arg(++number).arg(line.text) : line.text + ". Not a step.");
-        if (!line.step) item->setIcon(Theme::icon("triangle-alert"));
+        if (!line.step) Theme::themed(item, "triangle-alert");
         list->addItem(item);
     }
     list->scrollToBottom();

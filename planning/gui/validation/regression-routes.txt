@@ -99,6 +99,7 @@ fluid-templates
 design-layout
 design-start
 design-datafile
+design-preparation
 sketch-tools
 design-commands
 tank-family

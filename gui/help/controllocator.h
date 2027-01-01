@@ -16,7 +16,8 @@ struct Entry;
 struct Located {
     QPointer<QWidget> widget;   // the control; an unexposed one when no other matches
     QRect rect;                 // its visible part, in its top-level window's coordinates
-    QString where;              // "Design > Properties"; the workspace alone when there is no widget
+    QString where;              // "Design > Properties"; without a widget its place in the menus, else the workspace alone
+    bool menuOnly = false;      // the command is in a menu and has no widget
     bool visible = false;
 };
 
@@ -39,6 +40,18 @@ QList<QAction *> findActions(QWidget *window, const Entry &);
 bool exposed(QWidget *);
 // The visible part in its top-level window's coordinates; null when none.
 QRect exposedRect(QWidget *);
+// "Design menu > Fluid setup"; empty when no menu of the menu bar has the action.
+QString menuPathOf(QAction *);
+// FIX-499: the menu bar item of an entry, or null. Menus that fill or enable
+// their items when they open are brought up to date first, as for a user. An
+// item that can be chosen now is preferred.
+QAction *menuAction(QWidget *window, const Entry &);
+// From the menu of the menu bar down to the item itself; empty when no menu of
+// the menu bar has the action.
+QList<QAction *> menuChain(QAction *);
+// The first of the chain that is hidden or disabled: why the item cannot be
+// chosen. Null when it can.
+QAction *menuBlock(QAction *);
 // The workspace, then each dock, tab and dialog the control is in.
 QString whereOf(QWidget *window, QWidget *widget, const QString &workspace);
 

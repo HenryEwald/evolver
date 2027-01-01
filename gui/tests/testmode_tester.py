@@ -70,7 +70,8 @@ def dark_theme(process):
 
 def main():
     repo = Path(__file__).resolve().parents[2]
-    command = [str(repo / "bin" / "evolver-mcp.exe"), "--mode", "attach",
+    relay = os.environ.get("EVOLVER_TEST_MCP") or str(repo / "bin" / "evolver-mcp.exe")
+    command = [relay, "--mode", "attach",
                "--attach", os.environ["EVOLVER_GUI_PID"], "--client", "testloop-fixture"]
     if sys.argv[1:] == ["dark-theme"]:
         command.extend(["--profile", "lean"])

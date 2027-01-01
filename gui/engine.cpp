@@ -4,6 +4,7 @@
 #include <QFileInfo>
 #include <QJsonDocument>
 #include <QPointer>
+#include <utility>
 #include <QRandomGenerator>
 #include <QElapsedTimer>
 #include <QJsonArray>
@@ -91,7 +92,7 @@ void Engine::detachObservers()
     output=nullptr; printed=nullptr; status=nullptr; exited=nullptr;
     stateChanged=nullptr; executionStarted=nullptr; geometryChanged=nullptr;
     commandFinished=nullptr; diagnostic=nullptr;
-    bindingPageReceived=nullptr; numericalStateReceived=nullptr;
+    bindingPageReceived=nullptr; pageReceiver=nullptr; numericalStateReceived=nullptr;
     controlSent=nullptr; capture.reset();
 }
 void Engine::launch(const QString &executable,const QString &model,const QString &directory)
@@ -128,7 +129,9 @@ void Engine::launch(const QString &executable,const QString &model,const QString
     if(!model.isEmpty()) { launchModel=QFileInfo(model).absoluteFilePath(); args<<launchModel; }
     process.setProgram(executable); process.setArguments(args);
     if(status) status("STARTING: isolated real C engine");
-    startup.start(5000); process.start();
+    // A process that ends reports itself, so this limit is only for an engine
+    // that stays silent. On a loaded PC the start can take many seconds (FIX-746).
+    startup.start(StartupLimit); process.start();
 }
 bool Engine::send(const QString &type,QJsonObject payload,QJsonObject fields)
 {
@@ -251,10 +254,17 @@ bool Engine::queryElements(const QJsonObject &elements,bool retainReply)
          {"model_generation",QString::number(generation)}});
     return true;
 }
+bool Engine::queryElementsFor(const QJsonObject &elements,PageReceiver receiver)
+{
+    if(!queryElements(elements,false)) return false;
+    pageReceiver=std::move(receiver);
+    return true;
+}
 void Engine::finishBindingPage(const QJsonObject &page)
 {
     if(!bindingPagePending()) return;
     bindingPageDeadline.invalidate();
+    if(const auto receiver=std::exchange(pageReceiver,{})) { receiver(page); return; }
     if(bindingPageReceived) bindingPageReceived(page);
 }
 bool Engine::queryNumericalState()

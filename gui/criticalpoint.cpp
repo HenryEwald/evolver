@@ -64,14 +64,23 @@ QString normalDisplacement(const QString &vertex)
 }
 // The saved surface for mode, perturb and restore: the globals gui_cp_count,
 // gui_cp_lbar and gui_cp_e0, coordinates, vertex normals and facet colours.
+// gui_cp_painted is 1 while the facets have the colours of a mode.
 QString saveSnapshot(const EngineState &e)
 {
     QString text = "gui_cp_count := vertex_count; gui_cp_lbar := sum(edge,length)/edge_count; gui_cp_e0 := total_energy; " + saveCoordinates(e, "gui_cp_x0");
     if (e.soapfilm && e.dimension == 3)
         text += "; " + eachVertex("gui_cp_v.gui_cp_n[1] := gui_cp_v.vertexnormal[1]; gui_cp_v.gui_cp_n[2] := gui_cp_v.vertexnormal[2]; gui_cp_v.gui_cp_n[3] := gui_cp_v.vertexnormal[3]");
     if (e.soapfilm)
-        text += "; " + eachFacet("gui_cp_f.gui_cp_col[1] := gui_cp_f.frontcolor; gui_cp_f.gui_cp_col[2] := gui_cp_f.backcolor");
+        text += "; " + eachFacet("gui_cp_f.gui_cp_col[1] := gui_cp_f.frontcolor; gui_cp_f.gui_cp_col[2] := gui_cp_f.backcolor") + "; gui_cp_painted := 0";
     return text;
+}
+// Puts the saved facet colours back after a mode was shown (FIX-483). Colours
+// that the user gave the facets since then stay.
+QString unpaint(const EngineState &e)
+{
+    if (!e.soapfilm) return {};
+    return "if gui_cp_painted then { " + eachFacet("gui_cp_f.frontcolor := gui_cp_f.gui_cp_col[1]; gui_cp_f.backcolor := gui_cp_f.gui_cp_col[2]")
+        + "; gui_cp_painted := 0 }; ";
 }
 QString restoreLine() { return "printf \"gui_cp_restored %.17g %.17g\\n\", total_energy, gui_cp_e0"; }
 QString refuseLine() { return "printf \"gui_cp_restore_failed %d %d\\n\", vertex_count, gui_cp_count"; }
@@ -441,8 +450,8 @@ QString modeCommand(const ModeOptions &o)
     if (o.colour && e.soapfilm && e.dimension == 3) {
         // Bins of the facet's mean normal displacement over the largest one.
         work += "; gui_cp_dmax := 0; " + eachFacet("gui_cp_f.gui_cp_dn := avg(gui_cp_f.vertex, " + normalDisplacement("") + "); if abs(gui_cp_f.gui_cp_dn) > gui_cp_dmax then gui_cp_dmax := abs(gui_cp_f.gui_cp_dn)")
-              + "; if gui_cp_dmax > 0 then " + eachFacet("set gui_cp_f color (gui_cp_f.gui_cp_dn < -0.6*gui_cp_dmax ? blue : gui_cp_f.gui_cp_dn < -0.2*gui_cp_dmax ? lightblue : gui_cp_f.gui_cp_dn <= 0.2*gui_cp_dmax ? lightgray : gui_cp_f.gui_cp_dn <= 0.6*gui_cp_dmax ? lightred : red)")
-              + "; printf \"gui_mode_bins %d %d %d %d %d\\n\", count(facet where color==blue,1), count(facet where color==lightblue,1), count(facet where color==lightgray,1), count(facet where color==lightred,1), count(facet where color==red,1)";
+              + "; if gui_cp_dmax > 0 then { gui_cp_painted := 1; " + eachFacet("set gui_cp_f color (gui_cp_f.gui_cp_dn < -0.6*gui_cp_dmax ? blue : gui_cp_f.gui_cp_dn < -0.2*gui_cp_dmax ? lightblue : gui_cp_f.gui_cp_dn <= 0.2*gui_cp_dmax ? lightgray : gui_cp_f.gui_cp_dn <= 0.6*gui_cp_dmax ? lightred : red)")
+              + " }; printf \"gui_mode_bins %d %d %d %d %d\\n\", count(facet where color==blue,1), count(facet where color==lightblue,1), count(facet where color==lightgray,1), count(facet where color==lightred,1), count(facet where color==red,1)";
     }
     QString body = "local gui_cp_m; local gui_cp_s; local gui_cp_lambda; local gui_cp_dmax; ";
     if (!o.saved)
@@ -459,10 +468,7 @@ QString restoreClassifyCommand(const EngineState &e)
 
 QString restoreCommand(const EngineState &e)
 {
-    QString put = loadCoordinates(e, "gui_cp_x0");
-    if (e.soapfilm)
-        put += "; " + eachFacet("gui_cp_f.frontcolor := gui_cp_f.gui_cp_col[1]; gui_cp_f.backcolor := gui_cp_f.gui_cp_col[2]");
-    return "{ if vertex_count == gui_cp_count then { " + put + "; " + restoreLine() + " } else " + refuseLine() + " }";
+    return "{ if vertex_count == gui_cp_count then { " + unpaint(e) + loadCoordinates(e, "gui_cp_x0") + "; " + restoreLine() + " } else " + refuseLine() + " }";
 }
 
 ModeResult parseMode(const QString &text)
@@ -526,14 +532,15 @@ QString perturbCommand(const PerturbOptions &o)
     if (!o.saved)
         body += saveSnapshot(e) + "; " + work;
     else
-        body += "if vertex_count == gui_cp_count then { " + work + " } else " + refuseLine();
+        // First, so that a stopped relax leaves no mode colours either.
+        body += "if vertex_count == gui_cp_count then { " + unpaint(e) + work + " } else " + refuseLine();
     return leading(o.study) + "{ " + body + " }";
 }
 
 QString loadSideCommand(const EngineState &e, int sign)
 {
     const QString kept = sign > 0 ? "gui_cp_xp" : "gui_cp_xm";
-    return "{ if vertex_count == gui_cp_count then { " + loadCoordinates(e, kept) + "; printf \"gui_cp_loaded %d %.17g\\n\", "
+    return "{ if vertex_count == gui_cp_count then { " + unpaint(e) + loadCoordinates(e, kept) + "; printf \"gui_cp_loaded %d %.17g\\n\", "
         + QString::number(sign > 0 ? 1 : -1) + ", total_energy } else " + refuseLine() + " }";
 }
 

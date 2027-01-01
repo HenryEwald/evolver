@@ -23,7 +23,7 @@
 *            single-vertex routine for vertices with more than 3
 *            edges.  List is first made as list of edge-vertex
 *            pairs, then sorted on vertex.  Also deletes
-*            bare, nonfixed vertices.
+*            bare, nonfixed vertices.  Counts them in vertex_pop_count.
 *
 *  Return:  Number of vertices popped.
 */
@@ -40,6 +40,7 @@ int verpop_str()
     else if ( (valence >= 2) && (get_vattr(v_id) & (CONSTRAINT|BOUNDARY)) )
        popcount += poponest(v_id,valence);
   } 
+  count_pops(vertex_pop_count_bit,popcount);
   
   if ( popcount )
   { calc_content(Q_FIXED);
@@ -1118,6 +1119,7 @@ void autopop_pop()
 {
   int k;
   int popped = 0;
+  int edges_gone,facets_gone;
 
 #ifdef MPI_EVOLVER
   if ( this_task == MASTER_TASK )
@@ -1133,25 +1135,40 @@ void autopop_pop()
     mpi_delete_init();
 #endif
  
+  edges_gone = web.skel[EDGE].count;
+  facets_gone = web.skel[FACET].count;
   for ( k = 0 ; k < autopop_count ; k++ )
-  { if ( id_type(autopop_list[k]) == EDGE ) 
+  { /* an earlier deletion of the list may have taken this one */
+    if ( id_type(autopop_list[k]) == EDGE )
     { if ((get_eattr(autopop_list[k])&ALLOCATED) && 
                          delete_edge(autopop_list[k]))
         free_element(autopop_list[k]);
     }
-    else
+    else if ( get_fattr(autopop_list[k])&ALLOCATED )
       delete_facet(autopop_list[k]);
   }
+  edges_gone -= web.skel[EDGE].count;
+  facets_gone -= web.skel[FACET].count;
   if ( autopop_count )
   {
     if ( web.representation == STRING )
       popped = verpop_str();
     else 
-      popped = popfilm();
+    { int edges = edgepop_film();
+      sprintf(msg,"Edges popped: %d\n",edges); outstring(msg);
+      if ( edges ) web.counts_changed |= edge_pop_count_bit;
+      popped = verpop_film();
+    }
+    /* the end of the command prints the sum over its iterations */
+    if ( popped ) web.counts_changed |= vertex_pop_count_bit;
   }
   
-  if ( (autopop_count > 0) || (popped > 0) )
-  { sprintf(msg,"Autopopped %d edges, %d vertices.\n",autopop_count,popped);
+  if ( (edges_gone > 0) || (popped > 0) )
+  { sprintf(msg,"Autopopped %d edges, %d vertices.\n",edges_gone,popped);
+    outstring(msg);
+  }
+  if ( facets_gone > 0 )
+  { sprintf(msg,"Autodeleted %d facets.\n",facets_gone);
     outstring(msg);
   }
 

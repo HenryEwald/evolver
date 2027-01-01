@@ -13,6 +13,10 @@
 #include <QStyle>
 #include <QAction>
 #include <QAbstractButton>
+#include <QComboBox>
+#include <QDialog>
+#include <QListWidget>
+#include <QTableWidget>
 #include <QLabel>
 #include <QDockWidget>
 #include <QPointer>
@@ -470,9 +474,22 @@ void Theme::apply(QApplication &app)
         const auto name=widget->property("themeIcon").toString();
         if(!name.isEmpty()) {
             if(auto button=qobject_cast<QAbstractButton *>(widget))themed(button,name);
-            if(auto label=qobject_cast<QLabel *>(widget))label->setPixmap(icon(name).pixmap(16,16));
-            if(auto dock=qobject_cast<QDockWidget *>(widget))dock->setWindowIcon(icon(name));
+            if(auto label=qobject_cast<QLabel *>(widget))themed(label,name,label->property("themeIconSize").isValid()?label->property("themeIconSize").toInt():16);
+            if(qobject_cast<QDockWidget *>(widget) || qobject_cast<QDialog *>(widget))widget->setWindowIcon(icon(name));
         }
+        const auto refresh=[](auto *item) {
+            const QString rowIcon=item?item->data(IconRole).toString():QString();
+            if(!rowIcon.isEmpty())item->setIcon(icon(rowIcon));
+        };
+        if(auto list=qobject_cast<QListWidget *>(widget))
+            for(int i=0;i<list->count();++i)refresh(list->item(i));
+        if(auto table=qobject_cast<QTableWidget *>(widget))
+            for(int r=0;r<table->rowCount();++r)for(int c=0;c<table->columnCount();++c)refresh(table->item(r,c));
+        if(auto combo=qobject_cast<QComboBox *>(widget))
+            for(int i=0;i<combo->count();++i) {
+                const QString rowIcon=combo->itemData(i,IconRole).toString();
+                if(!rowIcon.isEmpty())combo->setItemIcon(i,icon(rowIcon));
+            }
         widget->update();
     }
 }
@@ -633,6 +650,31 @@ void Theme::themed(QAction *action, const QString &name)
 {
     action->setProperty("themeIcon", name);
     action->setIcon(icon(name));
+}
+
+void Theme::themed(QLabel *label, const QString &name, int size)
+{
+    label->setProperty("themeIcon", name);
+    label->setProperty("themeIconSize", size);
+    label->setPixmap(icon(name).pixmap(size, size));
+}
+
+void Theme::themed(QListWidgetItem *item, const QString &name)
+{
+    item->setData(IconRole, name);
+    item->setIcon(icon(name));
+}
+
+void Theme::themed(QTableWidgetItem *item, const QString &name)
+{
+    item->setData(IconRole, name);
+    item->setIcon(icon(name));
+}
+
+void Theme::themed(QComboBox *combo, int index, const QString &name)
+{
+    combo->setItemData(index, name, IconRole);
+    combo->setItemIcon(index, icon(name));
 }
 
 namespace {

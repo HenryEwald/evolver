@@ -36,7 +36,11 @@ struct sym_registry {
      int (*compose)(int wrap1,int wrap2); /* group composition */
      int (*inverse)(int wrap); /* group inverse */
      void (*pullback)(REAL *x,REAL *xform,REAL *yform,int wrap);
-        /* pullback of yform to xform at x */
+        /* pullback of yform to xform at x, the point before the wrap */
+     void (*second)(REAL *x,REAL (*hess)[MAXCOORD],REAL *yform,int wrap);
+        /* yform times the second derivatives of the wrap at x;
+           leave it out, or NULL, for affine maps such as rotations */
+        /* extern.h has the exact rules for both, at SYM_HESS */
      } sym_register[];
 /* flag bits */
 /* for group with fixed points, which should be given attribute AXIAL_POINT */ 
@@ -103,12 +107,14 @@ extern SYM_WRAP khyp_wrap;
 extern WRAPTYPE khyp_compose(WRAPTYPE,WRAPTYPE);
 extern WRAPTYPE  khyp_inverse(WRAPTYPE);
 extern SYM_FORM khyp_form_pullback;
+extern SYM_HESS khyp_form_hessian;
 
 /* hyperbolic space, Klein model, from dodecGroup.c (Ken Bromberg) */
 extern SYM_WRAP dodec_wrap;
 extern WRAPTYPE dodec_compose(WRAPTYPE,WRAPTYPE);
 extern WRAPTYPE  dodec_inverse(WRAPTYPE);
 extern SYM_FORM dodec_form_pullback;
+extern SYM_HESS dodec_form_hessian;
 
 /* screw rotation, from quotient.c  */
 extern SYM_WRAP screw_wrap;
@@ -127,9 +133,11 @@ extern SYM_FORM quarter_turn_form_pullback;
  struct sym_registry sym_register[] = {
     {"torus",0,torus_wrap,torus_compose,torus_inverse,torus_form_pullback},
     {"genus2",NEED_FORM_UNWRAPPING,
-     khyp_wrap,khyp_compose,khyp_inverse,khyp_form_pullback},
+     khyp_wrap,khyp_compose,khyp_inverse,khyp_form_pullback,
+     khyp_form_hessian},
     {"dodecahedron",NEED_FORM_UNWRAPPING,
-     dodec_wrap,dodec_compose,dodec_inverse,dodec_form_pullback},
+     dodec_wrap,dodec_compose,dodec_inverse,dodec_form_pullback,
+     dodec_form_hessian},
     {"xyz",HAS_FIXED_PTS|NEED_FORM_UNWRAPPING,
      xyz_wrap,xyz_compose,xyz_inverse,xyz_form_pullback},
     {"rotate",HAS_FIXED_PTS|NEED_FORM_UNWRAPPING,
@@ -147,7 +155,7 @@ extern SYM_FORM quarter_turn_form_pullback;
     {"quarter_turn",NEED_FORM_UNWRAPPING,
      quarter_turn_wrap,quarter_turn_compose,quarter_turn_inverse,
      quarter_turn_form_pullback},
-    {NULL,0,NULL,NULL,NULL,NULL}  /* NULL name ends search */
+    {NULL,0,NULL,NULL,NULL,NULL,NULL}  /* NULL name ends search */
     };
 
 

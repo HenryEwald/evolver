@@ -39,7 +39,6 @@
 #include <QHBoxLayout>
 #include <QMessageBox>
 #include <QPlainTextEdit>
-#include <QThread>
 #include <QLineEdit>
 #include <QPushButton>
 #include <QLabel>
@@ -488,6 +487,11 @@ void Shell::replaceDesignDocument(const Fluid::FluidDesign &next, const QString 
     designSelection.clear();
     designHidden.clear();
     designMeshPreview = false;
+    // FIX-510: the drawn datafile belongs to the earlier document. An edit keeps it until the new text is
+    // ready, but another document may never replace it, for example when its text cannot be drawn.
+    datafileDrawn = Fluid::DatafileScene();
+    datafileSceneKey.clear();
+    datafileOwnerShown.clear();
     ++designDocument;
     designMergeStop = -1;
     designUndo.clear();
@@ -1241,49 +1245,21 @@ void Shell::scheduleDatafileRegeneration()
 void Shell::regenerateDatafile(bool now)
 {
     const bool dockShown = designDatafileDock && designDatafileDock->isVisible();
-    // A running worker regenerates again when it finishes, if the design moved on.
-    if (datafileWorker && !now)
-        return;
-    const QByteArray hash = datafileHash(design);
-    const QString designHash = design.sha256Hex();
-    const bool cached = design.features.isEmpty() || generatedCache.find(designHash);
-    if (now || cached || datafileGenerationMs <= 50) {
-        QElapsedTimer clock;
-        clock.start();
+    // designPrepared() comes back here when the text arrives.
+    if (!now && !design.features.isEmpty() && !generatedCache.find(design.sha256Hex())) {
+        const bool sceneWaits = !design.userText.isEmpty();
+        if ((!dockShown && !sceneWaits) || !preparedDesign())
+            return;
+    }
+    if (dockShown && !now && datafileHash(design) == datafileShownHash) {
+        if (auto chip = datafilePanel->findChild<QLabel *>("datafileLinked"))
+            chip->setText("Linked · up to date");
+    } else if (dockShown) {
         QStringList problems;
         const QByteArray bytes = designFileBytes(&problems);
-        if (!cached)
-            datafileGenerationMs = clock.elapsed();
-        if (dockShown)
-            showGeneratedDatafile(bytes, hash, problems);
-        datafileGenerated();
-        return;
+        showGeneratedDatafile(bytes, datafileHash(design), problems);
     }
-    const Fluid::FluidDesign snapshot = design;
-    auto generated = std::make_shared<Fluid::GeneratedText>();
-    auto elapsed = std::make_shared<qint64>(0);
-    datafileWorker = QThread::create([snapshot, generated, elapsed] {
-        QElapsedTimer clock;
-        clock.start();
-        *generated = Fluid::generatedTextFor(snapshot);
-        *elapsed = clock.elapsed();
-    });
-    connect(datafileWorker, &QThread::finished, datafileWorker, &QObject::deleteLater);
-    connect(datafileWorker, &QThread::finished, this, [this, hash, designHash, generated, elapsed] {
-        datafileWorker = nullptr;
-        datafileGenerationMs = *elapsed;
-        if (designHash != design.sha256Hex()) {
-            scheduleDatafileRegeneration();
-            return;
-        }
-        generatedCache.store(designHash, *generated);
-        if (hash != datafileHash(design)) {
-            scheduleDatafileRegeneration();
-            return;
-        }
-        regenerateDatafile(true);
-    });
-    datafileWorker->start();
+    datafileGenerated();
 }
 
 void Shell::showGeneratedDatafile(const QByteArray &fileText, const QByteArray &hash, const QStringList &problems)

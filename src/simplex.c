@@ -1794,6 +1794,15 @@ void simplex_k_vector_integral_init(
   if ( web.modeltype == QUADRATIC ) 
      kb_error(1553,"simplex_k_vector_integral method not for QUADRATIC model.\n",
         RECOVERABLE);
+  if ( basic_gen_methods[mi->gen_method].type == EDGE
+            && web.modeltype == LINEAR )
+  { if ( web.representation == SIMPLEX && web.dimension > 2 )
+      kb_error(5918,"edge_k_vector_integral in the linear simplex model is only for surfaces of dimension 2.\n",
+        RECOVERABLE);
+    if ( mi->vec_order != 1 )
+      kb_error(5919,"edge_k_vector_integral on an edge of the linear model needs k_vector_order 1.\n",
+        RECOVERABLE);
+  }
 } // end simplex_k_vector_integral_init()
 
 /*********************************************************************
@@ -1808,12 +1817,18 @@ REAL simplex_k_vector_integral(struct qinfo *f_info)
 { int i,m,j,k;
   REAL value=0.0;
   MAT2D(mat,MAXCOORD,MAXCOORD);
-  REAL sign = (get_fattr(f_info->id) & NEGBOUNDARY) ? -1.0 : 1.0;
+  int edge = id_type(f_info->id) == EDGE;  /* one-dimensional element */
+  REAL sign;
   int order = METH_INSTANCE(f_info->method)->vec_order;
+  int npts = edge ? gauss1D_num : gauss2D_num;
+  REAL *wts = edge ? gauss1Dwt : gauss2Dwt;
+  REAL fact = edge ? 1.0 : web.simplex_factorial;
   
   if ( web.modeltype == LAGRANGE ) return lagrange_k_vector_integral(f_info);
 
-  for ( m = 0 ; m < gauss2D_num ; m++ )
+  sign = ((edge ? get_eattr(f_info->id) : get_fattr(f_info->id))
+                                             & NEGBOUNDARY) ? -1.0 : 1.0;
+  for ( m = 0 ; m < npts ; m++ )
   { for ( i = 0 ; i < order ; i++ )
         for ( j = 0 ; j < SDIM ; j++ )
           mat[i][j] = f_info->sides[0][i][j];
@@ -1822,9 +1837,9 @@ REAL simplex_k_vector_integral(struct qinfo *f_info)
             mat[k+order][j] = 
               eval(METH_INSTANCE(f_info->method)->expr[j+k*SDIM],
                   f_info->gauss_pt[m],NULLID,NULL);
-     value += gauss2Dwt[m]*det_adjoint(mat,SDIM);
+     value += wts[m]*det_adjoint(mat,SDIM);
   }
-  return sign*value/web.simplex_factorial; 
+  return sign*value/fact;
 } // end simplex_k_vector_integral()
 
 /*********************************************************************
@@ -1841,14 +1856,21 @@ REAL simplex_k_vector_integral_grad(struct qinfo *f_info)
   REAL val[MAXCOORD];
   REAL derivs[MAXCOORD][MAXCOORD][MAXCOORD];
   MAT2D(mat,MAXCOORD,MAXCOORD);
-  REAL sign = (get_fattr(f_info->id) & NEGBOUNDARY) ? -1.0 : 1.0;
+  int edge = id_type(f_info->id) == EDGE;
+  REAL sign;
   int order = METH_INSTANCE(f_info->method)->vec_order;
+  int npts = edge ? gauss1D_num : gauss2D_num;
+  REAL *wts = edge ? gauss1Dwt : gauss2Dwt;
+  REAL fact = edge ? 1.0 : web.simplex_factorial;
+  int ctrl = edge ? 2 : ctrl_num;
   
   if ( web.modeltype == LAGRANGE ) 
      return lagrange_k_vector_integral_grad(f_info);
 
-  for ( m = 0 ; m < gauss2D_num ; m++ )
-  { REAL weight = sign*gauss2Dwt[m];
+  sign = ((edge ? get_eattr(f_info->id) : get_fattr(f_info->id))
+                                             & NEGBOUNDARY) ? -1.0 : 1.0;
+  for ( m = 0 ; m < npts ; m++ )
+  { REAL weight = sign*wts[m];
      for ( i = 0 ; i < order ; i++ )
         for ( j = 0 ; j < SDIM ; j++ )
           mat[i][j] = f_info->sides[0][i][j];  /* mat destroyed by det */
@@ -1859,24 +1881,25 @@ REAL simplex_k_vector_integral_grad(struct qinfo *f_info)
        mat[k+order][j] = val[j];
      }
      value += weight*det_adjoint(mat,SDIM);
-     for ( k = 0 ; k < ctrl_num-1; k++ )
+     for ( k = 0 ; k < ctrl-1; k++ )
       for ( j = 0 ; j < SDIM ; j++ ) 
         { f_info->grad[k+1][j] += weight*mat[j][k];
           f_info->grad[0][j]    -= weight*mat[j][k];
         }
-     for ( k = 0 ; k < ctrl_num ; k++ )
+     for ( k = 0 ; k < ctrl ; k++ )
       for ( j = 0 ; j < SDIM ; j++ ) 
         for ( jj = 0 ; jj < SDIM ; jj++ ) 
          for ( i = 0 ; i+order < SDIM ; i++ )
          {
            f_info->grad[k][j] += weight
-                *gpoly[m][k]*derivs[i][jj][j]*mat[jj][i+order];
+                *(edge ? gauss1poly[k][m] : gpoly[m][k])
+                *derivs[i][jj][j]*mat[jj][i+order];
          }
   }
   for ( j = 0 ; j < SDIM ; j++ ) 
      for ( k = 0 ; k < f_info->vcount ; k++ )
-        f_info->grad[k][j] /= web.simplex_factorial;
-  return value/web.simplex_factorial;  
+        f_info->grad[k][j] /= fact;
+  return value/fact;
 } // end simplex_k_vector_integral_grad()
 
 /*********************************************************************

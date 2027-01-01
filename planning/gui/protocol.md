@@ -229,9 +229,14 @@ sends no command and cannot change a value.
 
 Values are read straight from `web` through the ordinary accessors. A snapshot
 never calls `recalc()`, `calc_content()` or anything else that advances the
-solver, so `values_stale` (the same timestamp test `show_volumes()` uses) and
-`volumes_current` report that stored values predate the last mutation instead of
-silently recomputing them; refreshing them stays an explicit user command.
+solver, so it reports that stored values are old instead of silently recomputing
+them; refreshing them stays an explicit user command (`recalc`, `Q` or `v`).
+
+One rule decides this (D-304): a value is current only if a pass computed it after
+the last change that can affect it. Each quantity and method instance, and since
+D-304 each body and body element record (optional field), has `stale`.
+`volumes_current` is true if no body is stale. `values_stale` is true if a body or
+a fixed, energy or info_only quantity is stale. Redrawing changes no value.
 
 ### Positioned annotations, added in card 21ah1 (D-108)
 
@@ -912,7 +917,7 @@ input, recovery and real Stop.
 
 ## Deadlines and disconnect recovery
 
-Handshake: 5 seconds from spawn. Frame assembly: 5 seconds **absolute** from first
+Handshake: 60 seconds from spawn on both sides (D-305; 5 seconds before). Frame assembly: 5 seconds **absolute** from first
 byte, not extended by a slow drip. Input assembly and geometry transaction:
 10 seconds absolute from first chunk/begin. Writes that cannot progress: 2 seconds.
 No running-command or human-prompt idle timeout. Implement timer checks even with

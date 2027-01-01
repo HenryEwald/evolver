@@ -14,11 +14,11 @@
    extreme: a difference with an argument above 1e100 or below 1e-100, or with a negative power below 1e-290 in the tree:
    there squares lose digits or overflow. Also with a value or a term of the chain rule above 1e300, where the tree
    overflows. eval_all() can also raise or miss an error where a rounded value is on the other side of a limit.
-   eval_all() does not round sinh, cosh and negative powers as eval() does, and a steep formula magnifies that. ef_run() has
+   eval_all() does not round negative powers as eval() does, and a steep formula magnifies that. ef_run() has
    the values of eval(). Where the two trees differ in a value, the derivative may agree instead with the chain rule at the
    values of eval(), with the partials of each operation from eval_all().
    One line for each formula, "@s", does the same for the value, first and second derivatives of a tape of order 2 against
-   eval_second(), with the second-order chain rule. There extreme also covers a term or product below 1e-290 and a product above 1e300, which the tree loses.
+   eval_second(), with the second-order chain rule. Extreme also covers a term or product below 1e-290 and a product above 1e300, which the tree loses.
    One line for each set of formulas, "@n": name  instructions-for-values  with-first-derivatives  with-second-derivatives
    (0: not compiled), and with EVOLVER_FORMULA_TIME set the ns for one run of each tape and of eval(), eval_all() and
    eval_second(). */
@@ -181,7 +181,8 @@ static void chain(struct expnode *ex, struct treenode *node, REAL *x, REAL *slop
     REAL q = node->type == INV_NODE ? 1/arg[0] : arg[0]/arg[1], v = node->type == INV_NODE ? arg[0] : arg[1];
     REAL *dv = node->type == INV_NODE ? da : db, *sv = node->type == INV_NODE ? sa : sb;
     for ( k = 0 ; k < NPAR ; k++ )
-    { slope[k] = (node->type == INV_NODE ? 0 : da[k]/v) - q*dv[k]/v;
+    { product(v, da[k]); product(arg[0], dv[k]);  /* the numerator of the tree */
+      slope[k] = (node->type == INV_NODE ? 0 : da[k]/v) - q*dv[k]/v;
       size[k] = (node->type == INV_NODE ? 0 : sa[k]/fabs(v)) + fabs(q)*sv[k]/fabs(v);
     }
     if ( order == 2 )
@@ -204,9 +205,9 @@ static void chain(struct expnode *ex, struct treenode *node, REAL *x, REAL *slop
     }
     return;
   }
+  for ( k = 0 ; k < NPAR ; k++ ) { product(d[0], da[k]); product(d[1], db[k]); }
   for ( k = 0 ; k < NPAR ; k++ ) slope[k] = (sa[k] && d[0] ? d[0]*da[k] : 0) + (sb[k] && d[1] ? d[1]*db[k] : 0);
   width = fabs(d[0]);
-  if ( node->type == SINH_NODE || node->type == COSH_NODE ) width = cosh(arg[0]);  /* differences of exponentials */
   if ( node->type == INTPOW_NODE )
   { if ( node->op1.intpow < 0 && fabs(d[0]) < 1e-290 ) tiny = 1;
     if ( abs(node->op1.intpow) > 100 ) more = abs(node->op1.intpow)/100.;  /* the tree rounds once for each factor */
@@ -216,7 +217,6 @@ static void chain(struct expnode *ex, struct treenode *node, REAL *x, REAL *slop
   { REAL xx = d[SEC(0,0)], xy = d[SEC(0,1)], yy = d[SEC(1,1)], wxx, wxy, wyy;
     int i, j;
     wxx = fabs(xx); wxy = fabs(xy); wyy = fabs(yy);
-    if ( node->type == SINH_NODE || node->type == COSH_NODE ) wxx = cosh(arg[0]);
     if ( node->type == ATAN2_NODE )  /* partials that are differences */
     { REAL both = arg[0]*arg[0] + arg[1]*arg[1];
       product(both, both);

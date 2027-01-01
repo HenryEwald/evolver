@@ -1,7 +1,10 @@
 // Guided tutorials, overlay coach (overlay-coach-plan.md, D-251): card
 // placement, hysteresis, the settle check and edge markers.
 #include "unit.h"
+#include "tutorial/card.h"
 #include "tutorial/coachplace.h"
+
+#include <QPushButton>
 
 using namespace Tutorial;
 
@@ -996,4 +999,70 @@ UNIT_SUITE(tutorialProblem5Resume)
     u.check(Session::resumeIndex(lesson, record) == exercise, "progress on the current content resumes at its step");
     record.insert("content_version", "34390655760d71b813f69cdafcdab5d00e47d8c288c1752e35115e06e8691549");
     u.check(Session::resumeIndex(lesson, record) == -1, "progress on an earlier revision starts the lesson again");
+}
+
+// FIX-482: every button of the footer is as wide as its label, in every step
+// kind, and the primary action stays at the right edge of the last row.
+UNIT_SUITE(tutorialCardFooter)
+{
+    struct Foot { const char *step; QStringList help; const char *primary; bool back; const char *restore; bool skip; };
+    const QList<Foot> feet = {
+        {"introduction", {}, "Start anyway", false, "", false},
+        {"read", {"Another hint", "Manual", "Show solution"}, "Next", true, "", false},
+        {"tour", {"Another hint", "Manual", "Show solution"}, "Next stop", true, "", false},
+        {"quiz", {"Another hint", "Manual", "Reveal answer"}, "Check", true, "", false},
+        {"blank", {"Another hint", "Manual", "Show solution"}, "Check answer", true, "", false},
+        {"predict", {"Hint", "Reveal answer"}, "Record prediction", true, "", false},
+        {"predict, after a hint", {"Another hint", "Manual", "Reveal answer"}, "Record prediction", true, "", false},
+        {"predict, another choice", {"Predict again (fresh copy)", "Manual", "Reveal answer"}, "Run to compare", true, "", false},
+        {"hotspot", {"Another hint", "Manual", "Reveal answer"}, "Click your answer", true, "", false},
+        {"try", {"Another hint", "Show me", "Check again"}, "Retry from checkpoint", true, "", false},
+        {"action", {"Another hint", "Manual", "Show solution"}, "Open a fresh practice copy", true, "", false},
+        {"known step", {}, "Do it anyway", true, "", true},
+        {"recap", {}, "Finish", true, "Undo the tutorial's changes", false},
+        {"recap, own model", {}, "Back to Learn", true, "Put my model back", false}};
+    for (const int width : {300, 360, 420}) {
+        QWidget window;
+        window.resize(900, 900);
+        Card card(&window);
+        card.setCardWidth(width);
+        card.setTitle("A title");
+        card.setText("What to do.");
+        window.setAttribute(Qt::WA_DontShowOnScreen);
+        window.show();
+        for (const Foot &f : feet) {
+            // First a step with one short help label, then this one (the reported order).
+            card.setHelp({"Hint"});
+            card.setPrimary("Next", true);
+            card.setBack(true, true);
+            card.show();
+            card.fitHeight(876);
+            card.adjustSize();
+            card.setHelp(f.help);
+            card.setPrimary(f.primary, true);
+            card.setBack(f.back, true);
+            card.setRestore(f.restore);
+            card.setSkip(f.skip);
+            card.fitHeight(876);
+            card.adjustSize();
+            QStringList bad;
+            QList<QRect> at;
+            QRect last;
+            const QRect inside = card.rect().adjusted(1, 1, -1, -1);
+            for (auto *b : card.findChildren<QPushButton *>()) {
+                if (!b->isVisible()) continue;
+                const QRect r(b->mapTo(&card, QPoint()), b->size());
+                if (b->width() < b->sizeHint().width() || b->height() < b->sizeHint().height())
+                    bad << QString("\"%1\" has %2x%3, needs %4x%5").arg(b->text()).arg(b->width()).arg(b->height()).arg(b->sizeHint().width()).arg(b->sizeHint().height());
+                if (!inside.contains(r)) bad << "\"" + b->text() + "\" leaves the card";
+                for (const QRect &o : at) if (o.intersects(r)) bad << "\"" + b->text() + "\" covers another";
+                at << r;
+                if (b == card.primaryButton()) last = r;
+            }
+            for (const QRect &o : at)
+                if (last.right() < o.right() || last.bottom() < o.top()) bad << "the primary action is not last";
+            u.check(bad.isEmpty() && at.size() == f.help.size() + 1 + f.back + f.skip + (*f.restore != 0),
+                    QString("%1, %2 wide: %3").arg(f.step).arg(width).arg(bad.isEmpty() ? "every label is whole" : bad.join("; ")));
+        }
+    }
 }

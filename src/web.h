@@ -70,7 +70,7 @@ struct webstruct {
      int homothety;        /* flag for homothety adjustment each iteration */
      int wulff_flag;      /* whether we are using wulff shapes for energy */
      int wulff_count;     /* number of Wulff vectors read in */
-     char wulff_name[60]; /* Wulff file or keyword */
+     char wulff_name[PATHSIZE]; /* Wulff file or keyword */
      vertex_id  zoom_v;    /* vertex to zoom on */
      REAL zoom_radius;     /* current zoom radius */
      REAL total_area;

@@ -703,12 +703,14 @@ int verifyTutorialCoach(Shell &shell, Engine &engine, const QString &directory)
         QFile f(path);
         if (f.open(QIODevice::WriteOnly)) {
             f.write(R"({"format_version":3,"id":"verify-controls","title":"Controls",
-              "modules":["list","tick","number","press","mesh"],"library":{
+              "modules":["list","tick","number","press","mesh","ribbon","menu"],"library":{
                 "list":{"kind":"action","workspace":"Evolve","target":"control:evolve.displayLabels","title":"List","text":"Choose labels.","complete":"target.changed"},
                 "tick":{"kind":"action","workspace":"Evolve","target":"control:evolve.solverConjGradBox","title":"Tick","text":"Tick the box.","complete":"target.changed"},
                 "number":{"kind":"action","workspace":"Evolve","target":"control:evolve.solverRunCount","title":"Number","text":"Set the count.","complete":"target.changed"},
                 "press":{"kind":"action","workspace":"Evolve","target":"control:evolve.refine","title":"Press","text":"Refine.","complete":"target.activated"},
-                "mesh":{"kind":"read","workspace":"Design","target":"control:design.designMeshOrder","title":"Mesh","text":"Find the order."}
+                "mesh":{"kind":"read","workspace":"Design","target":"control:design.designMeshOrder","title":"Mesh","text":"Find the order."},
+                "ribbon":{"kind":"action","workspace":"Design","target":"control:design.show_fluid_setup","title":"Ribbon","text":"Open Fluid setup.","complete":"target.activated"},
+                "menu":{"kind":"action","workspace":"Design","target":"control:design.save_as","title":"Menu","text":"Save a copy.","complete":"target.activated"}
               }})");
             f.close();
         }
@@ -795,6 +797,30 @@ int verifyTutorialCoach(Shell &shell, Engine &engine, const QString &directory)
         check(reveal("control:design.designMeshOrder"), "Show target finds the Design panel that builds the control");
         note("mesh order at " + rect(player->targetRect("control:design.designMeshOrder")));
         Verify::captureWindow(&shell, out, "control-target");
+
+        // FIX-492: a command on another tab of the Design ribbon, in the menu and on the tab.
+        auto *tabs = shell.findChild<QTabBar *>("designRibbonTabs");
+        auto open = [&](const QString &name) {
+            for (int i = 0; tabs && i < tabs->count(); ++i) if (tabs->tabText(i) == name) tabs->setCurrentIndex(i);
+            QTest::qWait(200);
+            return tabs && tabs->tabText(tabs->currentIndex()) == name;
+        };
+        check(wait([&] { return primary->text() == "Next" && primary->isEnabled(); }, 3000), "the mesh step can be left: " + primary->text());
+        QTest::mouseClick(primary, Qt::LeftButton);
+        check(reached(5), "the next step asks for a command of the FLUID tab");
+        rest();
+        check(open("DESIGN") && wait([&] { return primary->text() == "Show target"; }, 3000), "which is not on screen, so the card offers Show target: " + primary->text());
+        check(reveal("control:design.show_fluid_setup") && tabs->tabText(tabs->currentIndex()) == "FLUID", "Show target opens the FLUID tab");
+        check(wait([&] { return player->ringTarget().isValid() && player->ringTarget() == player->targetRect("control:design.show_fluid_setup"); }, 3000),
+              "and rings the command: " + rect(player->ringTarget()));
+        Verify::captureWindow(&shell, out, "ribbon-target");
+        if (auto *b = qobject_cast<QAbstractButton *>(player->resolve("control:design.show_fluid_setup"))) QTest::mouseClick(b, Qt::LeftButton);
+        check(reached(6), "a click on it completes the step");
+        // A command that only a menu has: the card says which one.
+        auto *reachLine = card->findChild<QLabel *>("coachReach");
+        check(wait([&] { return reachLine->isVisible() && reachLine->text().contains("Design menu &gt; Save design As. ") && player->ringTarget().isNull(); }, 3000) && primary->text() == "Next",
+              "a command without a button says its menu: " + reachLine->text() + " (" + primary->text() + ")");
+        Verify::captureWindow(&shell, out, "menu-target");
         player->close();
     }
     // D-297 Task 5: live values, and a control in a closed dialog.

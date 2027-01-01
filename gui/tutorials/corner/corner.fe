@@ -1,25 +1,6 @@
 // corner.fe, practice design of the tutorial Liquid in a corner
 
 read
-// The tube has three walls, and its corners are at (0, 2) and (-+sqrt(3), -1).
-// Each end of the liquid meets a corner in one point of its contact line. These
-// constraints keep that point on the corner, free to move along the tube.
-define constraint top_x formula: x = 0
-define constraint top_y formula: y = 2
-define constraint left_x formula: x = -sqrt(3)
-define constraint right_x formula: x = sqrt(3)
-define constraint base_y formula: y = -1
-
-foreach vertex vv where vv.on_constraint 1 and vv.x^2 + (vv.y - 2)^2 < 1e-6 do {
-  unset vv constraint 1; set vv constraint top_x; set vv constraint top_y;
-}
-foreach vertex vv where vv.on_constraint 1 and (vv.x + sqrt(3))^2 + (vv.y + 1)^2 < 1e-6 do {
-  unset vv constraint 1; set vv constraint left_x; set vv constraint base_y;
-}
-foreach vertex vv where vv.on_constraint 1 and (vv.x - sqrt(3))^2 + (vv.y + 1)^2 < 1e-6 do {
-  unset vv constraint 1; set vv constraint right_x; set vv constraint base_y;
-}
-
 // corner_reach: how far the liquid in the corners is ahead of the middle of its
 // surface, at the upper end. finger_before is the reading before this one.
 finger_length := 0;

@@ -21,8 +21,33 @@ std::optional<double> requestedVolume(const FluidDesign &d,const Feature &f,cons
     const double volume=scale?*value*std::pow(*scale,3):toSI(Quantity::Volume,effectiveUnits(d.units).length,*value);
     if(!(volume>0)||!std::isfinite(volume)){if(why)*why="volume must be positive and finite";return {};}return volume;
 }
+// FIX-509: a contact line has one vertex on each sharp corner it meets. An edge that cuts
+// across a corner lies on neither wall, and its wall integrals are wrong. Where a corner
+// passes through the primitive, move the nearest vertex onto it before clipping.
+void meetCorners(const PrismProfile &host,SurfaceMesh &m,double tolerance){
+    struct Hit {int vertex;Vec3 p;};QVector<Hit> hits;
+    for(int corner:host.sharpCorners){const auto base=prismCorner(host,corner);
+        auto local=[&](int v){const auto y=m.vertices[v].p-base;return QPointF(dot(y,host.eu),dot(y,host.ev));};
+        auto cross2=[](QPointF a,QPointF b){return a.x()*b.y()-a.y()*b.x();};
+        for(const auto &t:m.triangles){const QPointF q[]={local(t.v[0]),local(t.v[1]),local(t.v[2])};const double whole=cross2(q[1]-q[0],q[2]-q[0]);
+            if(std::abs(whole)<=tolerance*tolerance)continue;
+            double weight[3];bool inside=true;for(int k=0;k<3;++k){weight[k]=cross2(q[(k+1)%3],q[(k+2)%3])/whole;inside&=weight[k]>=-1e-12;}
+            if(!inside)continue;
+            double w=0;for(int k=0;k<3;++k)w+=weight[k]*dot(m.vertices[t.v[k]].p-base,host.a);
+            const auto p=base+host.a*w;
+            if(std::any_of(hits.cbegin(),hits.cend(),[&](const Hit &h){return norm(h.p-p)<=tolerance;}))continue;
+            int near=t.v[0];for(int v:t.v)if(norm(m.vertices[v].p-p)<norm(m.vertices[near].p-p))near=v;
+            hits<<Hit{near,p};
+        }
+    }
+    QMap<int,int> uses;for(const auto &h:hits)++uses[h.vertex];
+    // Two hits at one vertex: the shape only grazes the corner.
+    for(const auto &h:hits)if(uses[h.vertex]==1)m.vertices[h.vertex].p=h.p;
+}
 ShapeMesh clippedPrimitive(const PrismProfile &host,SurfaceMesh primitive,double h){
+    if(!host.sharpCorners.isEmpty())meetCorners(host,primitive,1e-9*h);
     ClipInput input;input.primitive=std::move(primitive);input.h=h;
+    if(!host.sharpCorners.isEmpty())input.keep=[&](const Vec3 &x){return prismCornerAt(host,x,1e-9*h)>=0;};
     input.f=[&](const Vec3 &x){return prismValue(host,x);};
     // prismNormal is a unit normal, not the gradient of the ellipse level
     // set. Differentiate the actual scalar field for the Newton projection.
@@ -452,6 +477,7 @@ QVector<QPair<Id,Id>> fluidShapeOverlaps(const FluidDesign &d,QStringList *error
     for(auto a=probes.cbegin();a!=probes.cend();++a)for(auto b=std::next(a);b!=probes.cend();++b){QMap<Id,SeedProbe> pair;pair.insert(a.key(),*a);pair.insert(b.key(),*b);
         if(overlappingSeeds(d,pair))result<< (age[a.key()]<age[b.key()]?qMakePair(a.key(),b.key()):qMakePair(b.key(),a.key()));}return result;
 }
+bool isTube(const Feature &f){return f.kind==FeatureKind::Extrude&&f.role==Role::Wall&&f.dims.value("tube")=="inside";}
 std::optional<PrismProfile> fluidShapeHost(const FluidDesign &d,const Feature &f,QString *why){
     const auto host=d.feature(f.dims.value("host"));
     if(!host||host->suppressed||host->kind!=FeatureKind::Extrude||host->role!=Role::Wall||host->dims.value("tube")!="inside"){

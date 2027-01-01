@@ -53,7 +53,7 @@
       "try": {
         "criteria": [
           {
-            "equals": 3.8910110742964,
+            "equals": 3.89101328176177,
             "label": "Settled energy",
             "source": "Surface Evolver 2.70a, practice mound with the rim fixed, three Hessian steps per mesh.",
             "tolerance": 1e-08,
@@ -79,7 +79,7 @@
       "try": {
         "criteria": [
           {
-            "equals": 0.5169290423968,
+            "equals": 0.516928995419089,
             "label": "Lowest eigenvalue",
             "source": "Surface Evolver 2.70a, practice mound with the rim fixed, three Hessian steps per mesh.",
             "tolerance": 1e-08,
@@ -113,7 +113,7 @@
       "try": {
         "criteria": [
           {
-            "equals": 6.56773171697173,
+            "equals": 6.56771245576069,
             "label": "Lowest eigenvalue",
             "source": "Surface Evolver 2.70a, practice mound with the rim fixed, three Hessian steps per mesh.",
             "tolerance": 1e-08,
@@ -155,7 +155,7 @@
             "wrong": "Fine mesh facets reads {value}. Check the command and the mesh."
           },
           {
-            "equals": 3.86599736928846,
+            "equals": 3.86599839594925,
             "label": "Fine mesh energy",
             "source": "Surface Evolver 2.70a, practice mound with the rim fixed, three Hessian steps per mesh.",
             "tolerance": 1e-08,
@@ -181,7 +181,7 @@
       "try": {
         "criteria": [
           {
-            "equals": 0.138862679947755,
+            "equals": 0.138862826544558,
             "label": "Lowest eigenvalue",
             "source": "Surface Evolver 2.70a, practice mound with the rim fixed, three Hessian steps per mesh.",
             "tolerance": 1e-08,
@@ -215,7 +215,7 @@
       "try": {
         "criteria": [
           {
-            "equals": 6.509285087771912,
+            "equals": 6.50926580990722,
             "label": "Lowest eigenvalue",
             "source": "Surface Evolver 2.70a, practice mound with the rim fixed, three Hessian steps per mesh.",
             "tolerance": 1e-08,

@@ -380,6 +380,9 @@ int verifyFluidResults(Shell &shell,Engine &initialEngine,const QString &directo
     shell.designUndo.clear();
     shell.designSelection=setup.features[1].id;
     tab("Fluid");
+    // The History checkpoint that follows the last report publishes a state of its own: let it end first.
+    for(QElapsedTimer quiet;!quiet.isValid()||quiet.elapsed()<500;QTest::qWait(10))
+        if(!quiet.isValid()||!engine->ready||engine->busy()) quiet.start();
     const auto setupRevision=engine->stateRevision;
     const auto setupHistory=shell.historyRecords.size();
     auto choose=[&](QString name,int index) {
@@ -439,7 +442,8 @@ int verifyFluidResults(Shell &shell,Engine &initialEngine,const QString &directo
     edit(angleName,"0");
     check(Verify::captureWindow(&shell,out,"p13-fluid-setup"),"P13 full-window Fluid setup capture");
     check(engine->stateRevision==setupRevision&&shell.historyRecords.size()==setupHistory,
-        "Fluid setup edits leave active numerical model and engine history unchanged");
+        QString("Fluid setup edits leave active numerical model and engine history unchanged (revision %1 to %2, history %3 to %4)")
+            .arg(setupRevision).arg(engine->stateRevision).arg(setupHistory).arg(shell.historyRecords.size()));
     choose("designUnitSystem",0);
     check(unitControls(false)&&shell.design.gravity.bond=="0.3"
         &&shell.findChild<QLineEdit *>("design_gravityMagnitude"),"SI switch restores saved units and magnitude, retains Bond");

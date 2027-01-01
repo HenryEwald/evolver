@@ -231,6 +231,67 @@ int verifySettings(Shell &shell,Engine &engine,const QString &directory)
     log<<"opened by key "<<byKey<<'\n';
     if(!byKey && settingsAction) settingsAction->trigger();
     window=shell.findChild<QDialog *>("settingsWindow");
+    // FIX-479: every icon and hand-set colour of the built window follows a live theme
+    // change, shown and hidden. Engine rows, history and menus are in the same window.
+    if(window) {
+        const auto same=[](const QIcon &a,const QString &name,int size) {
+            return a.pixmap(size,size).toImage()==Theme::icon(name).pixmap(size,size).toImage();
+        };
+        const auto before=Theme::current();
+        for(const bool shown : {true,false})
+            for(const auto scheme : {Theme::Scheme::Light,Theme::Scheme::Dark,Theme::Scheme::Light}) {
+                window->setVisible(shown);
+                apply(scheme); QTest::qWait(150);
+                int seen=0; QStringList stale;
+                const auto see=[&](const QIcon &icon,const QString &name,int size,const QString &where) {
+                    if(name.isEmpty()) return;
+                    ++seen; if(!same(icon,name,size)) stale<<where+" "+name;
+                };
+                int categories=0;
+                for(auto list : window->findChildren<QListWidget *>()) for(int i=0;i<list->count();++i) {
+                    see(list->item(i)->icon(),list->item(i)->data(Theme::IconRole).toString(),18,"list");
+                    if(list->objectName()=="settingsCategories") categories+=!list->item(i)->icon().isNull() && !list->item(i)->data(Theme::IconRole).toString().isEmpty();
+                }
+                for(auto combo : window->findChildren<QComboBox *>()) for(int i=0;i<combo->count();++i) {
+                    if(!combo->itemIcon(i).isNull() && combo->itemData(i,Theme::IconRole).toString().isEmpty()) stale<<"unregistered "+combo->accessibleName();
+                    see(combo->itemIcon(i),combo->itemData(i,Theme::IconRole).toString(),16,"combo");
+                }
+                bool lens=false;
+                for(auto a : window->findChildren<QAction *>()) {
+                    const auto name=a->property("themeIcon").toString();
+                    lens|=name=="search"; see(a->icon(),name,16,"action");
+                }
+                for(auto l : window->findChildren<QLabel *>()) if(const auto name=l->property("themeIcon").toString();!name.isEmpty()) {
+                    ++seen; if(l->pixmap().toImage()!=Theme::icon(name).pixmap(16,16).toImage()) stale<<"label "+name;
+                }
+                const auto banner=window->findChild<QFrame *>("settingsRestartBanner");
+                int marks=0;
+                for(const QString level : {"explain","ask","edit"}) if(auto mark=window->findChild<QToolButton *>("settingsConsent_"+level)) {
+                    ++marks;
+                    const bool current=mark->property("current").toBool();
+                    if(!same(mark->icon(),mark->property("iconName").toString(),16)) stale<<"consent icon "+level;
+                    if(mark->palette().color(QPalette::ButtonText)!=(current?Theme::readableOn(Theme::selectedFill(scheme)):window->palette().color(QPalette::ButtonText))) stale<<"consent text "+level;
+                }
+                for(auto bar : window->findChildren<QWidget *>("settingModifiedBar"))
+                    if(bar->palette().color(bar->backgroundRole())!=Theme::tokens(scheme).accent) { stale<<"modified bar";break; }
+                if(marks!=3) stale<<"consent marks missing";
+                const bool filled=banner && banner->palette().color(QPalette::Window)==Theme::selectedFill(scheme);
+                log<<"settings icons "<<seen<<" categories "<<categories<<" stale "<<stale.join(", ")<<" banner "<<(banner?banner->palette().color(QPalette::Window).name():QString("none"))<<" wanted "<<Theme::selectedFill(scheme).name()<<'\n';
+                check(categories>=8 && lens && seen>categories && stale.isEmpty() && filled,
+                      QString("settingsWindow icons and banner follow the %1 theme %2").arg(scheme==Theme::Scheme::Dark?"dark":"light",shown?"shown":"hidden"));
+                if(shown) window->grab().save(out.filePath(QString("settings-icons-%1.png").arg(scheme==Theme::Scheme::Dark?"dark":"light")));
+            }
+        // The tabs of the docks take the new icons too.
+        QTest::qWait(200);
+        int tabIcons=0,oldTabs=0;
+        for(auto tabs : shell.findChildren<QTabBar *>(Qt::FindDirectChildrenOnly)) for(int i=0;i<tabs->count();++i)
+            for(auto dock : shell.findChildren<QDockWidget *>()) if(dock->windowTitle()==tabs->tabText(i)) {
+                ++tabIcons; oldTabs+=!same(tabs->tabIcon(i),dock->property("themeIcon").toString(),16); break;
+            }
+        log<<"dock tabs "<<tabIcons<<" stale "<<oldTabs<<'\n';
+        check(tabIcons>0 && oldTabs==0,"dock tab icons follow the theme");
+        apply(before); window->show(); QTest::qWait(100);
+    }
     check(window && window->isVisible() && !window->isModal(),QString("Settings… opens a non-modal settingsWindow (Ctrl+, key event %1; a minimized app has no active window for shortcuts)").arg(byKey?"opened it":"not delivered"));
     check(window && window->frameGeometry().right()<0 && window->frameGeometry().bottom()<0,"settingsWindow opens over its off-desktop owner");
     // D-275 Task 32: budgets. First open under 150 ms with cube.fe loaded;

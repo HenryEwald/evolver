@@ -67,7 +67,7 @@ void update_display()
 
 void local_update_display()
 {
-  graph_timestamp = ++global_timestamp;  /* new surface */
+  display_tick();  /* new surface */
   if ( go_display_flag )
   {
     if ( OOGL_flag ) UpdateOOGL();
@@ -96,7 +96,7 @@ void do_show()
 
 #ifndef OPENGL
   /* to prevent unnecessary recalculation of display */
-  graph_timestamp = ++global_timestamp;  /* new surface */
+  display_tick();  /* new surface */
 #endif
 
   if ( torus_display_mode == TORUS_DEFAULT_MODE ) ask_wrap_display();
@@ -497,6 +497,7 @@ void init_view()
   int i;
 
   view = dmatrix(0,SDIM,0,SDIM); 
+  HOMDIM = SDIM + 1;  /* resize() can run while the datafile loads */
 
   if ( identmat == NULL )
   { /* first time set-up */

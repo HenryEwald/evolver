@@ -964,6 +964,7 @@ if ( heapcheck() < 0 )
 
   datafile_flag = 1;  /* so parser knows */
   datafile_input_flag = 1;  /* so lex input knows */
+  cmdfile_stack[read_depth-1].top_datafile = 1;
   cmdptr = 0;
 
   if ( newfd ) 
@@ -1043,6 +1044,7 @@ PROF_START(task_caller)
       case TH_BAND_LOOP: thread_band_loop(); break;
       case TH_VERTEX_LOOP: thread_vertex_loop(); break;
       case TH_DUMP_TEXT: thread_dump_text(); break;
+      case TH_MEASURE: thread_measure(); break;
       case TH_MULTI_CALC_QUANT: multi_calc_quants(m_type); break;
       case TH_MULTI_QUANT_GRADS: m_calc_quant_grads(m_type); break;
       case TH_FIX_GRADS: thread_add_gradients(); break;
@@ -1075,6 +1077,7 @@ if(verbose_flag)
              taskname="thread_calc_facet_energy"; break;
       case TH_BAND_LOOP: taskname="thread_band_loop"; break;
       case TH_VERTEX_LOOP: taskname="thread_vertex_loop"; break;
+      case TH_MEASURE: taskname="thread_measure"; break;
       case TH_MULTI_CALC_QUANT: taskname="multi_calc_quants"; break;
       case TH_MULTI_QUANT_GRADS: taskname="m_calc_quant_grads"; break;
       case TH_FIX_GRADS: taskname="thread_add_gradients"; break;

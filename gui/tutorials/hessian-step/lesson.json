@@ -87,9 +87,9 @@
           {
             "label": "Total energy",
             "value": "total_energy",
-            "below": 3.8909154085,
+            "below": 3.8909175353,
             "wrong": "The energy is {value}. It has not settled yet: choose Hessian step again.",
-            "source": "The same steps in the command-line engine end at 3.8909154084669."
+            "source": "The same steps in the command-line engine end at 3.8909175351915."
           }
         ]
       },

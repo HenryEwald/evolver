@@ -52,10 +52,7 @@ REAL lagrange_edge_tension_value(struct qinfo *e_info)
   }
 
   value /= factorial[dim]; /* triangle factor */
-  if ( METH_INSTANCE(e_info->method)->flags & DEFAULT_INSTANCE )
-  { set_edge_length(e_info->id,value);
-     add_total_area(value);
-  }
+  publish_measure(e_info,value);
   if ( METH_INSTANCE(e_info->method)->flags & USE_DENSITY )
       value *= get_edge_density(e_info->id);
   return value;
@@ -260,10 +257,7 @@ REAL lagrange_facet_tension_value(struct qinfo *f_info)
   }
 
   value /= factorial[dim]; /* triangle factor */
-  if ( METH_INSTANCE(f_info->method)->flags & DEFAULT_INSTANCE )
-  { set_facet_area(f_info->id,value);
-     add_total_area(value);
-  }
+  publish_measure(f_info,value);
   if ( METH_INSTANCE(f_info->method)->flags & USE_DENSITY )
       value *= get_facet_density(f_info->id);
   return value;
@@ -480,7 +474,7 @@ REAL edge_vector_integral_lagrange(struct qinfo *e_info)
 
   for ( m = 0 ; m < gl->gnumpts ; m++ )
   { REAL weight = sign*gl->gausswt[m];
-    e_info->gauss_pt[m][2*SDIM] = m; /* kludge for attr interpolation. */
+    e_info->gauss_pt[m][POINT_NUMBER] = m; /* kludge for attr interpolation. */
      for ( j = 0 ; j < SDIM ; j++ )
      { tang[j] = 0.0;
         for ( k = 0 ; k < gl->lagpts ; k++ )
@@ -512,7 +506,7 @@ REAL edge_vector_integral_lagrange_grad(struct qinfo *e_info)
 
   for ( m = 0 ; m < gl->gnumpts ; m++ )
   { REAL weight = sign*gl->gausswt[m];
-    e_info->gauss_pt[m][2*SDIM] = m; /* kludge for attr interpolation. */
+    e_info->gauss_pt[m][POINT_NUMBER] = m; /* kludge for attr interpolation. */
      for ( j = 0 ; j < SDIM ; j++ ) 
         { tang[j] = 0.0;
           for ( k = 0 ; k < gl->lagpts ; k++ )
@@ -555,7 +549,7 @@ REAL edge_vector_integral_lagrange_hess(struct qinfo *e_info)
 
   for ( m = 0 ; m < gl->gnumpts ; m++ )
   { REAL weight = sign*gl->gausswt[m];
-    e_info->gauss_pt[m][2*SDIM] = m; /* kludge for attr interpolation. */
+    e_info->gauss_pt[m][POINT_NUMBER] = m; /* kludge for attr interpolation. */
      for ( j = 0 ; j < SDIM ; j++ ) 
         { tang[j] = 0.0;
           for ( k = 0 ; k < gl->lagpts ; k++ )
@@ -623,7 +617,7 @@ REAL lagrange_vector_integral(struct qinfo *f_info)
     for ( i = 0 ; i < dim ; i++ )
       for ( j = 0 ; j < SDIM ; j++ )
           mat[i][j] = f_info->sides[m][i][j];
-    f_info->gauss_pt[m][2*SDIM] = m; /* kludge for attr interpolation. */
+    f_info->gauss_pt[m][POINT_NUMBER] = m; /* kludge for attr interpolation. */
     for ( j = 0 ; j < SDIM ; j++ )
       mat[dim][j] = 
          eval(METH_INSTANCE(abs(f_info->method))->expr[j],
@@ -653,7 +647,7 @@ REAL lagrange_vector_integral_grad(struct qinfo *f_info)
 
   for ( m = 0 ; m < gl->gnumpts ; m++ )
   { REAL weight = sign*gl->gausswt[m]/factorial[dim];
-    f_info->gauss_pt[m][2*SDIM] = m; /* kludge for attr interpolation. */
+    f_info->gauss_pt[m][POINT_NUMBER] = m; /* kludge for attr interpolation. */
      for ( i = 0 ; i < dim ; i++ )
         for ( j = 0 ; j < SDIM ; j++ )
           mat[i][j] = f_info->sides[m][i][j];  /* mat destroyed by det */
@@ -715,7 +709,7 @@ REAL lagrange_vector_integral_all(
   for ( m = 0 ; m < gl->gnumpts ; m++ )
   { REAL det;
     REAL weight = sign*gl->gausswt[m]/factorial[dim];
-    f_info->gauss_pt[m][2*SDIM] = m; /* kludge for attr interpolation. */
+    f_info->gauss_pt[m][POINT_NUMBER] = m; /* kludge for attr interpolation. */
     for ( i = 0 ; i < web.dimension ; i++ )
       for ( j = 0 ; j < SDIM ; j++ )
           mat[i][j] = f_info->sides[m][i][j];  /* mat destroyed by det */
@@ -800,7 +794,8 @@ REAL lagrange_k_vector_integral(struct qinfo *f_info)
   REAL value=0.0;
   MAT2D(mat,MAXCOORD,MAXCOORD);
   int dim = web.dimension;
-  REAL sign = (get_fattr(f_info->id) & NEGBOUNDARY) ? -1.0 : 1.0;
+  REAL sign = ((id_type(f_info->id) == EDGE ? get_eattr(f_info->id)
+                   : get_fattr(f_info->id)) & NEGBOUNDARY) ? -1.0 : 1.0;
   struct gauss_lag *gl = &gauss_lagrange[dim][web.gauss2D_order];
 
   if ( id_type(f_info->id) == EDGE )
@@ -836,7 +831,8 @@ REAL lagrange_k_vector_integral_grad(struct qinfo *f_info)
   REAL val[MAXCOORD];
   REAL derivs[MAXCOORD][MAXCOORD][MAXCOORD];
   MAT2D(mat,MAXCOORD,MAXCOORD);
-  REAL sign = (get_fattr(f_info->id) & NEGBOUNDARY) ? -1.0 : 1.0;
+  REAL sign = ((id_type(f_info->id) == EDGE ? get_eattr(f_info->id)
+                   : get_fattr(f_info->id)) & NEGBOUNDARY) ? -1.0 : 1.0;
   int dim = web.dimension;
   struct gauss_lag *gl = &gauss_lagrange[dim][web.gauss2D_order];
 
@@ -903,7 +899,8 @@ REAL lagrange_k_vector_integral_all(
   REAL derivs[MAXCOORD][MAXCOORD][MAXCOORD];
   MAT4D(seconds,MAXCOORD,MAXCOORD,MAXCOORD,MAXCOORD);
   MAT2D(mat,MAXCOORD,MAXCOORD);
-  REAL sign = (get_fattr(f_info->id) & NEGBOUNDARY) ? -1.0 : 1.0;
+  REAL sign = ((id_type(f_info->id) == EDGE ? get_eattr(f_info->id)
+                   : get_fattr(f_info->id)) & NEGBOUNDARY) ? -1.0 : 1.0;
   int dim = web.dimension;
   struct gauss_lag *gl = &gauss_lagrange[dim][web.gauss2D_order];
   MAT4D(dethess,MAXCOORD,MAXCOORD,MAXCOORD,MAXCOORD);
@@ -956,7 +953,7 @@ REAL lagrange_k_vector_integral_all(
           for ( j = 0 ; j < SDIM ; j++ )
              for ( jj = 0 ; jj < SDIM ; jj++ )
              { REAL h = 0.0;
-                int jjj;
+                int jjj,n;
                 for ( i = 0 ; i < order ; i++ )
                  for ( ii  = 0 ; ii < order ; ii++ )
                  { h += dethess[i][j][ii][jj]
@@ -976,6 +973,13 @@ REAL lagrange_k_vector_integral_all(
                  for ( ii  = order ; ii < SDIM ; ii++ )
                   h += gl->gpoly[m][k]*gl->gpoly[m][kk]*seconds[ii-order][i][j][jj]
                             *mat[i][ii];
+                /* two different rows of the integrand */
+                for ( i = order ; i < SDIM ; i++ )
+                 for ( ii  = order ; ii < SDIM ; ii++ )
+                  for ( jjj = 0 ; jjj < SDIM ; jjj++ )
+                   for ( n = 0 ; n < SDIM ; n++ )
+                    h += gl->gpoly[m][k]*gl->gpoly[m][kk]*dethess[i][jjj][ii][n]
+                           *derivs[i-order][jjj][j]*derivs[ii-order][n][jj];
                 f_info->hess[k][kk][j][jj]  += weight*h;
             }
   }

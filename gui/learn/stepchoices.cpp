@@ -314,14 +314,40 @@ QString outcomePattern(const QString &command)
     return "^\\s*" + QRegularExpression::escape(text) + "\\s*;?\\s*$";
 }
 
+QString commandOf(const QString &pattern)
+{
+    static const QRegularExpression ends("^\\^\\\\s\\*(.+)\\\\s\\*;\\?\\\\s\\*\\$$"), escaped("\\\\(.)");
+    const QString command = ends.match(pattern).captured(1).replace(escaped, "\\1");
+    return outcomePattern(command) == pattern ? command : QString();
+}
+
+PatternTry tryPattern(const QString &pattern, const QString &recorded)
+{
+    PatternTry t;
+    const QRegularExpression finds(pattern);
+    if (!finds.isValid()) {
+        t.text = QString("This is not a regular expression: %1, at character %2.").arg(finds.errorString()).arg(finds.patternErrorOffset() + 1);
+        return t;
+    }
+    // Commands that have nothing in common but being commands. None is short,
+    // so "any three letters" counts as every command too.
+    static const QStringList unrelated = {"refine edge[3]", "hessian_seek", "print total_area; r; g 5", "set facet color red where id == 1",
+                                          "my_procedure(2)", "dump \"cube.dmp\"", "{ u; V 3 } 4", "scale := 0.25", "zoom_vertex 12"};
+    t.usable = false;
+    for (const auto &c : unrelated) t.usable |= !finds.match(c).hasMatch();
+    t.matches = !recorded.isEmpty() && finds.match(recorded).hasMatch();
+    if (!t.usable) t.text = "This matches every command. Keep a part that only the wanted command has.";
+    else if (recorded.isEmpty()) t.text = "There is no recorded command to compare with. Run it while Test or Record is on.";
+    else t.text = (t.matches ? "Matches the recorded command: " : "Does not match the recorded command: ") + recorded;
+    return t;
+}
+
 QString outcomeLabel(const QString &event, const QString &pattern)
 {
     if (!pattern.isEmpty()) {
         // A pattern made here is shown as the command it finds.
-        static const QRegularExpression ends("^\\^\\\\s\\*(.+)\\\\s\\*;\\?\\\\s\\*\\$$"), escaped("\\\\(.)");
-        const QString command = ends.match(pattern).captured(1).replace(escaped, "\\1");
-        const bool plain = !command.isEmpty() && outcomePattern(command) == pattern;
-        return plain ? QString("\"%1\" finished").arg(command) : "A command like " + pattern + " finished";
+        const QString command = commandOf(pattern);
+        return !command.isEmpty() ? QString("\"%1\" finished").arg(command) : "A command like " + pattern + " finished";
     }
     if (event == "model.loaded") return "A model was loaded";
     if (event == "engine.refineSucceeded") return "The mesh was refined";

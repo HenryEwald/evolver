@@ -69,6 +69,7 @@ bool shortWindow(const QWidget *window, int height);
 }
 
 // Lays out items left to right and wraps them like words (VA-08 button rows).
+// With alignEnd(n), items from number n on stand at the right end of their row.
 class FlowLayout : public QLayout {
 public:
     explicit FlowLayout(QWidget *parent = nullptr, int spacing = 6);
@@ -83,8 +84,9 @@ public:
     void setGeometry(const QRect &rect) override;
     QSize sizeHint() const override;
     QSize minimumSize() const override;
+    void alignEnd(int from) { end = from; }
 private:
     int arrange(const QRect &rect, bool apply) const;
     QList<QLayoutItem *> items;
-    int gap;
+    int gap, end = -1;
 };

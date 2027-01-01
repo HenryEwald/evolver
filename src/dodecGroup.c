@@ -81,12 +81,13 @@ static void matVecMult ( ppmat , pmat , pmat );
 static void convertToHyp ( pmat , pmat );
 static void calcGen ( WRAPTYPE , ppmat );
 static void calcElem ( WRAPTYPE , ppmat );
-static WRAPTYPE check_inverse ( WRAPTYPE , WRAPTYPE );
+static int append_gens ( int * , int , WRAPTYPE );
 void init_gen (void);
 WRAPTYPE dodec_inverse (WRAPTYPE);
 void dodec_wrap ( REAL x[PDIM], REAL y[PDIM],WRAPTYPE);
 WRAPTYPE dodec_compose (WRAPTYPE, WRAPTYPE);
 void dodec_form_pullback (REAL *,REAL *,REAL *,WRAPTYPE );
+void dodec_form_hessian (REAL *,REAL (*)[MAXCOORD],REAL *,WRAPTYPE );
 
 /* Some local utility routines for fixed-size vectors and matrices */
 
@@ -214,57 +215,27 @@ static void calcElem(
   }
 } // end calcElem()
 
-static WRAPTYPE check_inverse(
-      WRAPTYPE elem1, 
-      WRAPTYPE elem2
+/* Append the generators of an element to a list of n; a generator next to its
+    inverse goes away with it. Returns the new number. */
+static int append_gens(
+      int *gens,
+      int n,
+      WRAPTYPE element
       )
 {
-  int i;
-  int numgen1, numgen2;
-  WRAPTYPE pres, next;
-  WRAPTYPE endelem;
-  WRAPTYPE *gens;
+  int i, g;
+  int numGens = NUMGEN(element);
 
-  endelem = 0;
-  numgen1=NUMGEN(elem1);
-  elem1 >>= 3;
-  numgen2=NUMGEN(elem2);
-  elem2 >>= 3;
-  gens = (WRAPTYPE*) malloc(sizeof(WRAPTYPE)*(numgen1+numgen2));
-  for(i=0;i<numgen2;i++) {
-     gens[i] = FINDGEN(elem2);
-     elem2 = CHOP(elem2);
+  element >>= 3;
+  for(i=0;i<numGens;i++) {
+     g = FINDGEN(element);
+     element = CHOP(element);
+     if(n>0 && (gens[n-1]^g)==16) n--;
+     else gens[n++] = g;
   }
-  for(i=0;i<numgen1;i++) {
-     gens[i+numgen2] = FINDGEN(elem1);
-     elem1 = CHOP(elem1);
-  }
-  pres = gens[0];
-  for(i=1;i<(numgen1+numgen2);i++) {
-     next = gens[i];
-     if((pres^next)==16) {
-        if(NUMGEN(endelem)==0) {
-          if(i<(numgen1+numgen2-1)) {
-             pres = gens[i+1];
-             i++;
-          } else {
-             free((char*)gens);
-             return(endelem);
-          }
-        } else {
-          pres = FINDGEN(endelem>>(3+5*(NUMGEN(endelem)-1)));
-          endelem = (endelem&(~(pres<<(3+5*(NUMGEN(endelem)-1))))) - 1;
-        }
-     } else {
-        endelem += 1 + (pres<<(3+NUMGEN(endelem)*5));
-        pres = next;
-     }
-  }
-  endelem += 1 + (pres<<(3+NUMGEN(endelem)*5));
-  free((char*)gens);
-  return(endelem);
+  return n;
 
-} // check_inverse()
+} // end append_gens()
      
 /* This function returns the inverse of a group element in its integer
     representation. */
@@ -323,32 +294,71 @@ void dodec_wrap(
 }  // end dodec_wrap()
 
 /* This function composes two elements of the group and returns their integer
-    representation */
+    representation, without generators next to their inverses, so that an
+    element and its inverse give 0. The generators of elem2 act first. */
 WRAPTYPE dodec_compose(
       WRAPTYPE elem1, 
       WRAPTYPE elem2
       )
 {
-  int numGens;
-  WRAPTYPE compp;
-  numGens = NUMGEN(elem1);
-  if((numGens+NUMGEN(elem2)>5))
-     compp = (check_inverse(elem1,elem2));
-  else {
-     elem1 >>= 3;
-     elem1 <<= 3+(NUMGEN(elem2)*5);
-     compp = (elem1 + elem2 + numGens);
-  }
-  if(NUMGEN(compp)>5)
-     printf("too many generators \n");
+  int gens[2*BITS3];
+  int i, n;
+  WRAPTYPE compp = 0;
 
-     return(compp);
+  n = append_gens(gens,0,elem2);
+  n = append_gens(gens,n,elem1);
+  if(n>5) {
+     sprintf(errmsg,
+       "dodecahedron: product of %d generators, but a wrap holds only 5.\n",n);
+     kb_error(5912,errmsg,WARNING);
+     return 0;
+  }
+  for(i=n-1;i>=0;i--)
+     compp = (compp<<5) + gens[i];
+  return (compp<<3) + n;
 
 } // end dodec_compose()
 
 /*******************************************************************
 *
-*  function: group_form_pullback
+*  function: dodec_jacobian
+*
+*  purpose:  Derivatives of a wrap, other than the identity, at x.
+*            The wrap is y = N(x)/D(x) with linear N and D.
+*
+*/
+
+static void dodec_jacobian(
+  REAL *x,    /* original coordinates */
+  WRAPTYPE wrap,  /* encoded symmetry group element, not 0 */
+  REAL jac[PDIM][PDIM],  /* jac[i][j] = dy_i/dx_j */
+  REAL *slope  /* (dD/dx_j)/D */
+)
+{
+  int i,j;
+  REAL trans[PDIM][PDIM];
+  REAL y[PDIM];
+  REAL w[PDIM];  /* Minkowski coord of x, up to a factor */
+
+  if ( q_init_flag == 0 ) init_gen();
+
+  calcElem(wrap, trans);
+
+  /* get transformed point in Minkowski */
+  memcpy((char *)(w),(char*)x,SDIM*sizeof(REAL));
+  w[3] = 1.0;
+  matVecMult(trans,w,y);
+
+  for ( i = 0 ; i < SDIM ; i++ )
+    for ( j = 0 ; j < SDIM ; j++ )
+      jac[i][j] = (trans[j][i] - y[i]*trans[j][3]/y[3])/y[3];
+  for ( j = 0 ; j < SDIM ; j++ )
+    slope[j] = trans[j][3]/y[3];
+} // end dodec_jacobian()
+
+/*******************************************************************
+*
+*  function: dodec_form_pullback
 *
 *  purpose:  Pull back differential forms at vertices that get
 *                wrapped.
@@ -363,27 +373,15 @@ void dodec_form_pullback(
 )
 {
   int i,j;
-  REAL trans[PDIM][PDIM];
   REAL jac[PDIM][PDIM];  /* Jacobian matrix */
-  REAL y[PDIM];
-  REAL w[PDIM];  /* Minkowski coord of x */
+  REAL slope[PDIM];
 
   if ( wrap == 0 ) /* just copy */
      { memcpy((char *)xform,(char*)yform,SDIM*sizeof(REAL));
         return;
      }
 
-  calcElem(wrap, trans);
-
-  /* get transformed point in Minkowski */
-  memcpy((char *)(w),(char*)x,SDIM*sizeof(REAL));
-  w[3] = 1.0;
-  matVecMult(trans,w,y);
-
-  /* set up Jacobian */
-  for ( i = 0 ; i < SDIM ; i++ )
-    for ( j = 0 ; j < SDIM ; j++ )
-      jac[i][j] = (trans[j][i] - y[i]*trans[j][3]/y[3])/y[3];
+  dodec_jacobian(x,wrap,jac,slope);
 
   /* pull back form with transpose of jacobian */
   for ( i = 0 ; i < SDIM ; i++ )
@@ -391,3 +389,42 @@ void dodec_form_pullback(
         xform[i] += jac[j][i]*yform[j];
 
 } // end dodec_form_pullback()
+
+/*******************************************************************
+*
+*  function: dodec_form_hessian
+*
+*  purpose:  Form times the second derivatives of a wrap, as in
+*            khyp_form_hessian().
+*
+*/
+
+void dodec_form_hessian(
+  REAL *x,    /* original coordinates */
+  REAL (*hess)[MAXCOORD],  /* result */
+  REAL *yform,    /* original form input  */
+  WRAPTYPE wrap  /* encoded symmetry group element */
+)
+{
+  int i,j;
+  REAL jac[PDIM][PDIM];
+  REAL slope[PDIM];
+  REAL xform[PDIM];
+
+  if ( wrap == 0 )
+  { for ( i = 0 ; i < SDIM ; i++ )
+      for ( j = 0 ; j < SDIM ; j++ )
+        hess[i][j] = 0.0;
+    return;
+  }
+
+  dodec_jacobian(x,wrap,jac,slope);
+
+  for ( i = 0 ; i < SDIM ; i++ )
+    for ( j = 0, xform[i] = 0. ; j < SDIM ; j++ )
+      xform[i] += jac[j][i]*yform[j];
+  for ( i = 0 ; i < SDIM ; i++ )
+    for ( j = 0 ; j < SDIM ; j++ )
+      hess[i][j] = -(xform[i]*slope[j] + xform[j]*slope[i]);
+
+} // end dodec_form_hessian()

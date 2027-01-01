@@ -176,7 +176,6 @@ void reset_web()
   fpicklist = NULL;
   cg_hvector = NULL;
   f_sums = NULL;
-  bi_sums = NULL;
   listmax = 0; list = NULL; permlist = NULL;
   if ( option_q == 2 ) option_q = 0;
   area_method_name[0] = 0;
@@ -326,6 +325,7 @@ void reset_web()
   symmetry_name = NULL;
   sym_wrap = identity_wrap;
   sym_form_pullback = identity_form_pullback;
+  sym_form_hessian = NULL;
   sym_inverse = identity_inverse;
   sym_compose = identity_compose;
   web.modeltype = LINEAR;
@@ -395,6 +395,8 @@ void reset_web()
   for ( j = 0 ; j < NUMELEMENTS ; j++ ) el_list[j] = NULL;
   v_procnum = NULL;
   phase_flag = 0;
+  phasemax = 0;
+  phase_data = NULL;
   metric_convert_flag = 0;
   end_geomview_object();
   end_normal_motion();
@@ -714,6 +716,7 @@ void initialize()  /* initialize from data file */
              web.sdim = yylval.i;
              if ( web.sdim != DEFAULT_SDIM ) init_view();
              web.skel[BODY].dimension = yylval.i;
+             if ( web.torus_period ) torus_period_init(); /* new size */
              if ( web.sdim != SDIM )
              { sprintf(errmsg,
                   "This Evolver compiled strictly for space dimension %d.\n",
@@ -816,16 +819,23 @@ void initialize()  /* initialize from data file */
              anum = add_attribute(e_type,name,attr_type,dim,sizes,DUMP_ATTR,NULL,MPI_NO_PROPAGATE);
              if ( (tok == FUNCTION_TOK) && (dim == 0) )
              { /* have calculable attribute */
-               struct extra *ext = EXTRAS(e_type) + anum;
-               esize = exparse(SDIM,&(ext->code),USERCOPY);
-               sprintf(ext->code.name,"attribute '%s' formula",name);
+               /* The body is commands, so it is read as a command, as for
+                  function and procedure definitions here. */
+               char text[2*ATTR_NAME_SIZE+100];
+               sprintf(text,"define %s attribute %s %s function _anti_line_no_",
+                  typenames[e_type],name,datatype_name[attr_type]);
+               datafile_flag = 0;
+               function_kludge_flag = 1;
+               command(text,NO_HISTORY);
+               function_kludge_flag = 0;
+               datafile_flag = 1;
+               verb_flag = 0;
                tok = yylex();
-               if ( esize <= 0 )
+               if ( EXTRAS(e_type)[anum].code.start == NULL )
                { sprintf(errmsg,
                  "Bad function definition for attribute %s.\n",name);
                  kb_error(2099,errmsg,DATAFILE_ERROR);
                }
-               ext->flags |= FUNCTION_ATTR;
              }
             
             } /* end DEFINE */
@@ -842,9 +852,6 @@ define_exit:
                kb_error(1071,errmsg,DATAFILE_ERROR);
              }
              sprintf(web.metric[0][0].name,"conformal metric"); 
-             metric = dmatrix(0,SDIM-1,0,SDIM-1);
-             metric_partial = dmatrix3(SDIM,SDIM,SDIM);
-             det_array = dmatrix(0,web.dimension-1,0,web.dimension-1);
              tok = yylex();
              break;
              
@@ -871,9 +878,6 @@ define_exit:
                   sprintf(web.metric[i][j].name,"metric component [%d][%d]",
                       i+1,j+1);
                 }
-             metric = dmatrix(0,SDIM-1,0,SDIM-1);
-             metric_partial = dmatrix3(SDIM,SDIM,SDIM);
-             det_array = dmatrix(0,web.dimension-1,0,web.dimension-1);
              lists_flag = LISTS_OFF;
              tok = yylex();
              break;
@@ -888,6 +892,7 @@ define_exit:
                { symmetry_name = reg->name;
                  sym_wrap = reg->wrapper;
                  sym_form_pullback = reg->pullback;
+                 sym_form_hessian = reg->second;
                  sym_inverse = reg->inverse;
                  sym_compose = reg->compose;
                  sym_flags = reg->flags;
@@ -912,6 +917,7 @@ define_exit:
              web.symmetry_flag = 1;
              sym_wrap = torus_wrap;
              sym_form_pullback = torus_form_pullback;
+             sym_form_hessian = NULL;
              sym_inverse = torus_inverse;
              sym_compose = torus_compose;
              torus_period_init();
@@ -925,6 +931,7 @@ define_exit:
              web.symmetry_flag = 1;
              sym_wrap = torus_wrap;
              sym_form_pullback = torus_form_pullback;
+             sym_form_hessian = NULL;
              sym_inverse = torus_inverse;
              sym_compose = torus_compose;
              sym_flags = 0;
@@ -1592,6 +1599,16 @@ define_exit:
   /* see that all forward declarations resolved */
   check_forwards();
   
+  /* the element with phases depends on the representation, which can be
+     declared after the phase file; ADDLOAD keeps the slot it finds */
+  if ( phase_flag && !F_PHASE_ATTR && !B_PHASE_ATTR )
+  { int one = 1;
+    if ( web.representation == STRING )
+      F_PHASE_ATTR = add_attribute(FACET,"phase",INTEGER_TYPE,0,&one,0,NULL,MPI_NO_PROPAGATE);
+    else
+      B_PHASE_ATTR = add_attribute(BODY,"phase",INTEGER_TYPE,0,&one,0,NULL,MPI_NO_PROPAGATE);
+  }
+
   /* set up gaussian quadrature */
   gauss_setup();
   setup_q_info();
@@ -1688,6 +1705,9 @@ define_exit:
              
   if ( parse_errors ) return;
 
+  klein_model_check(1);
+  wulff_model_check(web.modeltype);
+
   datafile_flag = 1;  /* got zeroed by pop_commandfd; need to read x1 */
   if ( option_q || everything_quantities_flag )
      convert_to_quantities();
@@ -1717,6 +1737,7 @@ define_exit:
   else areaname = "area";
 
   mark_recalc_params();
+  forget_value_inputs();
 
 #ifdef MPI_EVOLVER
   mpi_task_set_thin_corona();  /* get neighbor elements, with basic corona */
@@ -1755,16 +1776,7 @@ define_exit:
 
 
   /* phase boundary energies */
-  if ( phase_flag && (web.representation == STRING) )
-  { edge_id e_id;
-    FOR_ALL_EDGES(e_id)
-      set_e_phase_density(e_id);
-  }
-  if ( phase_flag && (web.representation != STRING) )
-  { facet_id f_id;
-    FOR_ALL_FACETS(f_id)
-      set_f_phase_density(f_id);
-  }
+  set_phase_densities();
 
   /* run preliminary checks */
   if ( web.representation != SIMPLEX  )
@@ -1809,13 +1821,7 @@ define_exit:
   }
   
   if ( autopop_flag )
-  { int n;
-    if ( web.representation == STRING )
-      sprintf(msg,"Number of vertices popped: %d\n", n = verpop_str());
-    else
-      sprintf(msg,"Number of vertices popped: %d\n", n = edgepop_film());
-    outstring(msg);
-    if ( n > 0 ) update_display();
+  { if ( immediate_pop() > 0 ) update_display();
   }
 
   if ( web.homothety && (web.skel[BODY].count == 0) )
@@ -3265,7 +3271,7 @@ void read_faces()
            kb_error(1163,"Too few vertices for facet.\n",DATAFILE_ERROR);
       }
     } 
-    if ( (web.modeltype == LAGRANGE) && (web.representation == SOAPFILM) )
+    if ( (web.modeltype == LAGRANGE) && (web.representation != STRING) )
     { vertex_id *v = get_facet_vertices(this_facet_id);
       for ( i = 0 ; i < numv ; i++ ) 
         if ( !(get_vattr(v[i]) & Q_MIDEDGE ) )
@@ -3369,10 +3375,10 @@ void read_faces()
                 { kb_error(1167,"Phase missing.\n",DATAFILE_ERROR);
                   break;
                 }
-                if ( (yylval.i < 0) || (yylval.i > phasemax) )
+                if ( phase_flag && ((yylval.i < 0) || (yylval.i > phasemax)) )
                   kb_error(1168,"Illegal phase value.\n",DATAFILE_ERROR);
 
-                set_f_phase(this_facet_id,yylval.i);
+                else set_f_phase(this_facet_id,yylval.i);
                 tok = yylex();
                 break;
 
@@ -3804,7 +3810,7 @@ void read_bodies()
                { kb_error(1197,"Phase missing.\n",DATAFILE_ERROR);
                   break;
                }
-              if ( (yylval.i < 0) || (yylval.i > phasemax) )
+              if ( phase_flag && ((yylval.i < 0) || (yylval.i > phasemax)) )
                 kb_error(1198,"Illegal phase value.\n",DATAFILE_ERROR);
 
               else set_b_phase(blist[k],yylval.i);

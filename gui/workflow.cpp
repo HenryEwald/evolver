@@ -511,6 +511,7 @@ void Shell::watchDockTabs(QDockWidget *dock)
     connect(dock,&QDockWidget::dockLocationChanged,this,&Shell::queueDockTabs);
     connect(dock,&QDockWidget::topLevelChanged,this,&Shell::queueDockTabs);
     connect(dock,&QDockWidget::visibilityChanged,this,&Shell::queueDockTabs);
+    connect(dock,&QWidget::windowIconChanged,this,&Shell::queueDockTabs);   // FIX-479: a theme change
 }
 
 void Shell::requestStop()
@@ -676,8 +677,10 @@ bool Shell::dispatchInput(const QString &command,const QString &origin,CommandHi
     // followed. Nothing reads it back as engine state.
     lastDispatched=command;
     lastErrorDiagnostic.clear();
+    offeredWarnings.clear();
     if(modelHistory) modelHistory->beforeCommand();
-    if(tutorial) tutorial->commandSent(origin,command);
+    // FIX-511: History's own dump is no command of the learner's.
+    if(tutorial && kind!=Kind::SavedState) tutorial->commandSent(origin,command);
     // The maker offers what the author sent, not answers to prompts or the app's own.
     makerCommand=answering || kind==Kind::SavedState ? QString() : command;
     if(recordStage && !answering && kind!=Kind::SavedState) recordStage->commandSent(origin,command);

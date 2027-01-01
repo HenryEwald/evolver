@@ -3554,7 +3554,7 @@
         "doc/graphics.htm#clip view"
       ],
       "act": "trigger",
-      "how": "Sends the plane as `clip_coeff` assignments and `clip_view on` through History, so the engine clips the display and exports too. The kept side is normal . x <= offset.",
+      "how": "Turning it on opens the section panel and draws the arrow; nothing is sent and nothing is cut yet. The cut starts when you choose X, Y or Z or drag the arrow. Each choice, and the release of a drag, sends `clip_coeff` assignments and `clip_view on` through History, so the engine clips the display and exports too. Turning it off sends `clip_view off`. The kept side is normal . x <= offset.",
       "when": "Use to look inside a closed surface.",
       "related": [
         "viewport.section_0",
@@ -5349,9 +5349,9 @@
         "gui/constraintview.cpp:constraintFit"
       ],
       "act": "trigger",
-      "how": "Previews the camera change, then commits it once as view_matrix assignments.",
+      "how": "Moves only the viewport camera. Nothing is sent to the engine and History stays as it is. The engine gets the new camera just before a command that reads its view, such as `dump`.",
       "effects": [
-        "history"
+        "none"
       ],
       "undo": "none",
       "since": "D-258"
@@ -9163,10 +9163,10 @@
       ],
       "shortcut": "Ctrl+F",
       "act": "trigger",
-      "how": "Previews the camera change in the viewport, then commits it once as view_matrix assignments.",
+      "how": "Moves only the viewport camera. Nothing is sent to the engine and History stays as it is. The engine gets the new camera just before a command that reads its view, such as `dump`.",
       "when": "Use when the model is off screen or too small.",
       "effects": [
-        "history"
+        "none"
       ],
       "undo": "none",
       "since": "D-258"
@@ -9638,7 +9638,7 @@
         "gui/viewporthud.cpp:ViewportHud"
       ],
       "act": "trigger",
-      "how": "Choosing a view animates the camera there and commits it once as view_matrix assignments.",
+      "how": "Choosing a view animates the camera there. Moves only the viewport camera. Nothing is sent to the engine and History stays as it is. The engine gets the new camera just before a command that reads its view, such as `dump`.",
       "related": [
         "viewport.top",
         "viewport.isometric"
@@ -9751,10 +9751,10 @@
         "gui/camera.cpp"
       ],
       "act": "trigger",
-      "how": "Previews the camera change in the viewport, then commits it once as view_matrix assignments.",
+      "how": "Moves only the viewport camera. Nothing is sent to the engine and History stays as it is. The engine gets the new camera just before a command that reads its view, such as `dump`.",
       "when": "Use when the model is off screen or too small.",
       "effects": [
-        "history"
+        "none"
       ],
       "undo": "none",
       "since": "D-258"
@@ -9822,9 +9822,9 @@
         "gui/actions.cpp:viewport.home"
       ],
       "act": "trigger",
-      "how": "This control in the viewport controls runs the same action as Home. Moves the camera in the viewport, then sends the final camera once as `view_matrix[i][j] := value` assignments, which appear in History. The engine camera then matches the viewport.",
+      "how": "This control in the viewport controls runs the same action as Home. Moves only the viewport camera. Nothing is sent to the engine and History stays as it is. The engine gets the new camera just before a command that reads its view, such as `dump`.",
       "effects": [
-        "history"
+        "none"
       ],
       "undo": "none",
       "when": "Use to return to a known view before comparing pictures or exporting.",
@@ -9872,9 +9872,9 @@
         "gui/actions.cpp:viewport.selection"
       ],
       "act": "trigger",
-      "how": "This control in the viewport controls runs the same action as Zoom to selection. Moves the camera in the viewport, then sends the final camera once as `view_matrix[i][j] := value` assignments, which appear in History. The engine camera then matches the viewport.",
+      "how": "This control in the viewport controls runs the same action as Zoom to selection. Moves only the viewport camera. Nothing is sent to the engine and History stays as it is. The engine gets the new camera just before a command that reads its view, such as `dump`.",
       "effects": [
-        "history"
+        "none"
       ],
       "undo": "none",
       "when": "Use to return to a known view before comparing pictures or exporting.",
@@ -14352,7 +14352,7 @@
         "doc/graphics.htm#clip view"
       ],
       "act": "trigger",
-      "how": "Sends the plane as `clip_coeff` assignments and `clip_view on` through History, so the engine clips the display and exports too.",
+      "how": "Turning it on opens the section panel and draws the arrow; nothing is sent and nothing is cut yet. The cut starts when you choose X, Y or Z or drag the arrow. Each choice, and the release of a drag, sends `clip_coeff` assignments and `clip_view on` through History, so the engine clips the display and exports too. Turning it off sends `clip_view off`. The kept side is normal . x <= offset.",
       "related": [
         "viewport.section_0"
       ],
@@ -14498,7 +14498,7 @@
         "gui/actions.cpp:viewport.save_view"
       ],
       "act": "trigger",
-      "how": "This control in the viewport menu runs the same action as Save view. Stores the view in this window only. Nothing is sent to the engine until you restore a view, which commits it as view_matrix.",
+      "how": "This control in the viewport menu runs the same action as Save view. Stores the view in this window only. Nothing is sent to the engine, also not when you restore the view.",
       "effects": [
         "none"
       ],
@@ -15358,7 +15358,7 @@
         "doc/graphics.htm#clip view"
       ],
       "act": "trigger",
-      "how": "Sends the plane as `clip_coeff` assignments and `clip_view on` through History, so the engine clips the display and exports too. The kept side is normal . x <= offset.",
+      "how": "Turning it on opens the section panel and draws the arrow; nothing is sent and nothing is cut yet. The cut starts when you choose X, Y or Z or drag the arrow. Each choice, and the release of a drag, sends `clip_coeff` assignments and `clip_view on` through History, so the engine clips the display and exports too. Turning it off sends `clip_view off`. The kept side is normal . x <= offset.",
       "when": "Use to look inside a closed surface.",
       "related": [
         "viewport.section_0",
@@ -15464,7 +15464,7 @@
         "gui/actions.cpp:viewport.set_home"
       ],
       "act": "trigger",
-      "how": "This control in the viewport menu runs the same action as Set current as Home. Stores the view in this window only. Nothing is sent to the engine until Home is used, which commits it as view_matrix.",
+      "how": "This control in the viewport menu runs the same action as Set current as Home. Stores the view in this window only. Nothing is sent to the engine, also not when Home is used.",
       "effects": [
         "none"
       ],
@@ -17618,10 +17618,10 @@
         "gui/camera.cpp",
         "src/grapher.c"
       ],
-      "how": "The picture is drawn from engine snapshots. A camera drag previews locally and commits once, at the end of the gesture, as view_matrix assignments.",
+      "how": "The picture is drawn from engine snapshots. A drag moves only the viewport camera. Nothing is sent to the engine and History stays as it is. The engine gets the new camera just before a command that reads its view, such as `dump`.",
       "when": "Use to look at the model and to pick elements for the Selection panel.",
       "effects": [
-        "history"
+        "none"
       ],
       "undo": "none",
       "related": [
@@ -21695,14 +21695,14 @@
         "doc/graphics.htm#graphics commands",
         "gui/actions.cpp:viewport.back"
       ],
-      "command": "view_matrix[{row}][{column}] := {value}",
+      "command": "// Local viewport camera",
       "shortcut": "Ctrl+1",
       "manual": "graphics.htm#graphics commands",
       "act": "trigger",
-      "how": "Moves the camera in the viewport, then sends the final camera once as `view_matrix[i][j] := value` assignments, which appear in History. The engine camera then matches the viewport.",
+      "how": "Moves only the viewport camera. Nothing is sent to the engine and History stays as it is. The engine gets the new camera just before a command that reads its view, such as `dump`.",
       "when": "Use to return to a known view before comparing pictures or exporting.",
       "effects": [
-        "history"
+        "none"
       ],
       "undo": "none",
       "since": "D-258"
@@ -21718,14 +21718,14 @@
         "doc/graphics.htm#graphics commands",
         "gui/actions.cpp:viewport.bottom"
       ],
-      "command": "view_matrix[{row}][{column}] := {value}",
+      "command": "// Local viewport camera",
       "shortcut": "Ctrl+7",
       "manual": "graphics.htm#graphics commands",
       "act": "trigger",
-      "how": "Moves the camera in the viewport, then sends the final camera once as `view_matrix[i][j] := value` assignments, which appear in History. The engine camera then matches the viewport.",
+      "how": "Moves only the viewport camera. Nothing is sent to the engine and History stays as it is. The engine gets the new camera just before a command that reads its view, such as `dump`.",
       "when": "Use to return to a known view before comparing pictures or exporting.",
       "effects": [
-        "history"
+        "none"
       ],
       "undo": "none",
       "since": "D-258"
@@ -21785,14 +21785,14 @@
         "doc/graphics.htm#graphics commands",
         "gui/actions.cpp:viewport.front"
       ],
-      "command": "view_matrix[{row}][{column}] := {value}",
+      "command": "// Local viewport camera",
       "shortcut": "1",
       "manual": "graphics.htm#graphics commands",
       "act": "trigger",
-      "how": "Moves the camera in the viewport, then sends the final camera once as `view_matrix[i][j] := value` assignments, which appear in History. The engine camera then matches the viewport.",
+      "how": "Moves only the viewport camera. Nothing is sent to the engine and History stays as it is. The engine gets the new camera just before a command that reads its view, such as `dump`.",
       "when": "Use to return to a known view before comparing pictures or exporting.",
       "effects": [
-        "history"
+        "none"
       ],
       "undo": "none",
       "since": "D-258"
@@ -21830,14 +21830,14 @@
         "doc/graphics.htm#graphics commands",
         "gui/actions.cpp:viewport.home"
       ],
-      "command": "view_matrix[{row}][{column}] := {value}",
+      "command": "// Local viewport camera",
       "shortcut": "H",
       "manual": "graphics.htm#graphics commands",
       "act": "trigger",
-      "how": "Moves the camera in the viewport, then sends the final camera once as `view_matrix[i][j] := value` assignments, which appear in History. The engine camera then matches the viewport.",
+      "how": "Moves only the viewport camera. Nothing is sent to the engine and History stays as it is. The engine gets the new camera just before a command that reads its view, such as `dump`.",
       "when": "Use to return to a known view before comparing pictures or exporting.",
       "effects": [
-        "history"
+        "none"
       ],
       "undo": "none",
       "since": "D-258"
@@ -21853,13 +21853,13 @@
         "doc/graphics.htm#graphics commands",
         "gui/actions.cpp:viewport.iso2"
       ],
-      "command": "view_matrix[{row}][{column}] := {value}",
+      "command": "// Local viewport camera",
       "manual": "graphics.htm#graphics commands",
       "act": "trigger",
-      "how": "Moves the camera in the viewport, then sends the final camera once as `view_matrix[i][j] := value` assignments, which appear in History. The engine camera then matches the viewport.",
+      "how": "Moves only the viewport camera. Nothing is sent to the engine and History stays as it is. The engine gets the new camera just before a command that reads its view, such as `dump`.",
       "when": "Use to return to a known view before comparing pictures or exporting.",
       "effects": [
-        "history"
+        "none"
       ],
       "undo": "none",
       "since": "D-258"
@@ -21875,13 +21875,13 @@
         "doc/graphics.htm#graphics commands",
         "gui/actions.cpp:viewport.iso3"
       ],
-      "command": "view_matrix[{row}][{column}] := {value}",
+      "command": "// Local viewport camera",
       "manual": "graphics.htm#graphics commands",
       "act": "trigger",
-      "how": "Moves the camera in the viewport, then sends the final camera once as `view_matrix[i][j] := value` assignments, which appear in History. The engine camera then matches the viewport.",
+      "how": "Moves only the viewport camera. Nothing is sent to the engine and History stays as it is. The engine gets the new camera just before a command that reads its view, such as `dump`.",
       "when": "Use to return to a known view before comparing pictures or exporting.",
       "effects": [
-        "history"
+        "none"
       ],
       "undo": "none",
       "since": "D-258"
@@ -21897,13 +21897,13 @@
         "doc/graphics.htm#graphics commands",
         "gui/actions.cpp:viewport.iso4"
       ],
-      "command": "view_matrix[{row}][{column}] := {value}",
+      "command": "// Local viewport camera",
       "manual": "graphics.htm#graphics commands",
       "act": "trigger",
-      "how": "Moves the camera in the viewport, then sends the final camera once as `view_matrix[i][j] := value` assignments, which appear in History. The engine camera then matches the viewport.",
+      "how": "Moves only the viewport camera. Nothing is sent to the engine and History stays as it is. The engine gets the new camera just before a command that reads its view, such as `dump`.",
       "when": "Use to return to a known view before comparing pictures or exporting.",
       "effects": [
-        "history"
+        "none"
       ],
       "undo": "none",
       "since": "D-258"
@@ -21919,14 +21919,14 @@
         "doc/graphics.htm#graphics commands",
         "gui/actions.cpp:viewport.isometric"
       ],
-      "command": "view_matrix[{row}][{column}] := {value}",
+      "command": "// Local viewport camera",
       "shortcut": "0",
       "manual": "graphics.htm#graphics commands",
       "act": "trigger",
-      "how": "Moves the camera in the viewport, then sends the final camera once as `view_matrix[i][j] := value` assignments, which appear in History. The engine camera then matches the viewport.",
+      "how": "Moves only the viewport camera. Nothing is sent to the engine and History stays as it is. The engine gets the new camera just before a command that reads its view, such as `dump`.",
       "when": "Use to return to a known view before comparing pictures or exporting.",
       "effects": [
-        "history"
+        "none"
       ],
       "undo": "none",
       "since": "D-258"
@@ -21942,14 +21942,14 @@
         "doc/graphics.htm#graphics commands",
         "gui/actions.cpp:viewport.left"
       ],
-      "command": "view_matrix[{row}][{column}] := {value}",
+      "command": "// Local viewport camera",
       "shortcut": "Ctrl+3",
       "manual": "graphics.htm#graphics commands",
       "act": "trigger",
-      "how": "Moves the camera in the viewport, then sends the final camera once as `view_matrix[i][j] := value` assignments, which appear in History. The engine camera then matches the viewport.",
+      "how": "Moves only the viewport camera. Nothing is sent to the engine and History stays as it is. The engine gets the new camera just before a command that reads its view, such as `dump`.",
       "when": "Use to return to a known view before comparing pictures or exporting.",
       "effects": [
-        "history"
+        "none"
       ],
       "undo": "none",
       "since": "D-258"
@@ -22098,14 +22098,14 @@
         "doc/graphics.htm#graphics commands",
         "gui/actions.cpp:viewport.right"
       ],
-      "command": "view_matrix[{row}][{column}] := {value}",
+      "command": "// Local viewport camera",
       "shortcut": "3",
       "manual": "graphics.htm#graphics commands",
       "act": "trigger",
-      "how": "Moves the camera in the viewport, then sends the final camera once as `view_matrix[i][j] := value` assignments, which appear in History. The engine camera then matches the viewport.",
+      "how": "Moves only the viewport camera. Nothing is sent to the engine and History stays as it is. The engine gets the new camera just before a command that reads its view, such as `dump`.",
       "when": "Use to return to a known view before comparing pictures or exporting.",
       "effects": [
-        "history"
+        "none"
       ],
       "undo": "none",
       "since": "D-258"
@@ -22121,13 +22121,13 @@
         "doc/graphics.htm#graphics commands",
         "gui/actions.cpp:viewport.roll_left"
       ],
-      "command": "view_matrix[{row}][{column}] := {value}",
+      "command": "// Local viewport camera",
       "manual": "graphics.htm#graphics commands",
       "act": "trigger",
-      "how": "Moves the camera in the viewport, then sends the final camera once as `view_matrix[i][j] := value` assignments, which appear in History. The engine camera then matches the viewport.",
+      "how": "Moves only the viewport camera. Nothing is sent to the engine and History stays as it is. The engine gets the new camera just before a command that reads its view, such as `dump`.",
       "when": "Use to return to a known view before comparing pictures or exporting.",
       "effects": [
-        "history"
+        "none"
       ],
       "undo": "none",
       "since": "D-258"
@@ -22143,13 +22143,13 @@
         "doc/graphics.htm#graphics commands",
         "gui/actions.cpp:viewport.roll_right"
       ],
-      "command": "view_matrix[{row}][{column}] := {value}",
+      "command": "// Local viewport camera",
       "manual": "graphics.htm#graphics commands",
       "act": "trigger",
-      "how": "Moves the camera in the viewport, then sends the final camera once as `view_matrix[i][j] := value` assignments, which appear in History. The engine camera then matches the viewport.",
+      "how": "Moves only the viewport camera. Nothing is sent to the engine and History stays as it is. The engine gets the new camera just before a command that reads its view, such as `dump`.",
       "when": "Use to return to a known view before comparing pictures or exporting.",
       "effects": [
-        "history"
+        "none"
       ],
       "undo": "none",
       "since": "D-258"
@@ -22168,7 +22168,7 @@
       "command": "// Local navigation preference",
       "manual": "graphics.htm#graphics commands",
       "act": "trigger",
-      "how": "Stores the view in this window only. Nothing is sent to the engine until you restore a view, which commits it as view_matrix.",
+      "how": "Stores the view in this window only. Nothing is sent to the engine, also not when you restore the view.",
       "when": "Use to change how this window shows the surface. It never changes the model.",
       "effects": [
         "none"
@@ -22339,14 +22339,14 @@
         "doc/graphics.htm#graphics commands",
         "gui/actions.cpp:viewport.selection"
       ],
-      "command": "view_matrix[{row}][{column}] := {value}",
+      "command": "// Local viewport camera",
       "shortcut": "Z",
       "manual": "graphics.htm#graphics commands",
       "act": "trigger",
-      "how": "Moves the camera in the viewport, then sends the final camera once as `view_matrix[i][j] := value` assignments, which appear in History. The engine camera then matches the viewport.",
+      "how": "Moves only the viewport camera. Nothing is sent to the engine and History stays as it is. The engine gets the new camera just before a command that reads its view, such as `dump`.",
       "when": "Use to return to a known view before comparing pictures or exporting.",
       "effects": [
-        "history"
+        "none"
       ],
       "undo": "none",
       "since": "D-258"
@@ -22365,7 +22365,7 @@
       "command": "// Local navigation preference",
       "manual": "graphics.htm#graphics commands",
       "act": "trigger",
-      "how": "Stores the view in this window only. Nothing is sent to the engine until Home is used, which commits it as view_matrix.",
+      "how": "Stores the view in this window only. Nothing is sent to the engine, also not when Home is used.",
       "when": "Use to change how this window shows the surface. It never changes the model.",
       "effects": [
         "none"
@@ -22538,14 +22538,14 @@
         "doc/graphics.htm#graphics commands",
         "gui/actions.cpp:viewport.top"
       ],
-      "command": "view_matrix[{row}][{column}] := {value}",
+      "command": "// Local viewport camera",
       "shortcut": "7",
       "manual": "graphics.htm#graphics commands",
       "act": "trigger",
-      "how": "Moves the camera in the viewport, then sends the final camera once as `view_matrix[i][j] := value` assignments, which appear in History. The engine camera then matches the viewport.",
+      "how": "Moves only the viewport camera. Nothing is sent to the engine and History stays as it is. The engine gets the new camera just before a command that reads its view, such as `dump`.",
       "when": "Use to return to a known view before comparing pictures or exporting.",
       "effects": [
-        "history"
+        "none"
       ],
       "undo": "none",
       "since": "D-258"
@@ -23550,7 +23550,7 @@
       "workspace": "design",
       "title": "Create Ring",
       "short": "Create a ring that pins a contact line, from its radius.",
-      "what": "Inserts a Ring feature with the Pinned edge role. Pinned rings use sliding circle boundaries; the missing disk's volume and gravity are kept as constants.",
+      "what": "Inserts a Ring feature with the Pinned edge role. Pinned rings use circle boundaries with fixed vertices and edges; the missing disk's volume and gravity are kept as constants.",
       "sources": [
         "gui/user-guide.html#fluid-commands",
         "gui/actions.cpp:design.create_6",
@@ -34086,6 +34086,850 @@
       "since": "D-258"
     },
     {
+      "id": "design.designSweepBody",
+      "object": "designSweepBody",
+      "workspace": "design",
+      "title": "Body",
+      "short": "The liquid or gas body that the sweep changes.",
+      "what": "Chooses the body whose volume or surroundings the sweep follows. The list has the active Liquid and Gas bodies of the design.",
+      "sources": [
+        "gui/fluid/sweepdialog.cpp:designSweepBody",
+        "gui/user-guide.html#fluid-sweep"
+      ],
+      "manual": "../gui/user-guide.html#fluid-sweep",
+      "act": "select",
+      "how": "Choose Sweep on the STUDY tab of Design to open the Sweep dialog. OK stores the whole dialog as one Design Undo step; nothing is sent to the engine until Run sweep.",
+      "when": "A sweep needs a closed free body, such as a gas bubble, inside one closed tank.",
+      "inputs": [
+        {
+          "name": "body",
+          "range": "an active Liquid or Gas body",
+          "meaning": "The swept body."
+        }
+      ],
+      "related": [
+        "design.study_sweep",
+        "design.study_run_sweep"
+      ],
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "since": "D-304 T44"
+    },
+    {
+      "id": "design.designSweepVariable",
+      "object": "designSweepVariable",
+      "workspace": "design",
+      "title": "Variable",
+      "short": "What the sweep changes: the fill fraction or a parameter.",
+      "what": "Chooses the quantity that goes from From to To: Fill fraction, or a parameter of the design that is marked as a runtime parameter.",
+      "sources": [
+        "gui/fluid/sweepdialog.cpp:designSweepVariable",
+        "gui/user-guide.html#fluid-sweep"
+      ],
+      "manual": "../gui/user-guide.html#fluid-sweep",
+      "act": "select",
+      "how": "Choose Sweep on the STUDY tab of Design to open the Sweep dialog. Fill fraction sets the target volume of the body to (1 - fill) times the volume of the container. OK stores the whole dialog as one Design Undo step; nothing is sent to the engine until Run sweep.",
+      "inputs": [
+        {
+          "name": "variable",
+          "range": "Fill fraction or a runtime parameter",
+          "meaning": "The swept quantity."
+        }
+      ],
+      "related": [
+        "design.study_sweep",
+        "design.study_run_sweep"
+      ],
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "since": "D-304 T44"
+    },
+    {
+      "id": "design.designSweepFrom",
+      "object": "designSweepFrom",
+      "workspace": "design",
+      "title": "From",
+      "short": "First value of the sweep.",
+      "what": "The value of the variable at which the sweep starts.",
+      "sources": [
+        "gui/fluid/sweepdialog.cpp:designSweepFrom",
+        "gui/user-guide.html#fluid-sweep"
+      ],
+      "manual": "../gui/user-guide.html#fluid-sweep",
+      "act": "set",
+      "how": "Choose Sweep on the STUDY tab of Design to open the Sweep dialog. OK stores the whole dialog as one Design Undo step; nothing is sent to the engine until Run sweep.",
+      "inputs": [
+        {
+          "name": "from",
+          "unit": "as the variable",
+          "range": "for a fill fraction, more than 0 and less than 1",
+          "meaning": "Number or design expression."
+        }
+      ],
+      "related": [
+        "design.study_sweep",
+        "design.study_run_sweep"
+      ],
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "since": "D-304 T44"
+    },
+    {
+      "id": "design.designSweepTo",
+      "object": "designSweepTo",
+      "workspace": "design",
+      "title": "To",
+      "short": "Last value of the sweep.",
+      "what": "The value of the variable at which the sweep ends. It can be below From.",
+      "sources": [
+        "gui/fluid/sweepdialog.cpp:designSweepTo",
+        "gui/user-guide.html#fluid-sweep"
+      ],
+      "manual": "../gui/user-guide.html#fluid-sweep",
+      "act": "set",
+      "how": "Choose Sweep on the STUDY tab of Design to open the Sweep dialog. OK stores the whole dialog as one Design Undo step; nothing is sent to the engine until Run sweep.",
+      "inputs": [
+        {
+          "name": "to",
+          "unit": "as the variable",
+          "range": "for a fill fraction, more than 0 and less than 1",
+          "meaning": "Number or design expression."
+        }
+      ],
+      "related": [
+        "design.study_sweep",
+        "design.study_run_sweep"
+      ],
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "since": "D-304 T44"
+    },
+    {
+      "id": "design.designSweepStep",
+      "object": "designSweepStep",
+      "workspace": "design",
+      "title": "Step",
+      "short": "Distance between two values of the sweep.",
+      "what": "The distance from one value of the variable to the next. Enter it without a sign; the sweep goes from From towards To.",
+      "sources": [
+        "gui/fluid/sweepdialog.cpp:designSweepStep",
+        "gui/user-guide.html#fluid-sweep"
+      ],
+      "manual": "../gui/user-guide.html#fluid-sweep",
+      "act": "set",
+      "how": "Choose Sweep on the STUDY tab of Design to open the Sweep dialog. OK stores the whole dialog as one Design Undo step; nothing is sent to the engine until Run sweep.",
+      "when": "Use a smaller step when a run reports obstacle crossings.",
+      "inputs": [
+        {
+          "name": "step",
+          "unit": "as the variable",
+          "range": "more than 0",
+          "meaning": "Number or design expression."
+        }
+      ],
+      "related": [
+        "design.study_sweep",
+        "design.study_run_sweep"
+      ],
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "since": "D-304 T44"
+    },
+    {
+      "id": "design.designSweepPushes",
+      "object": "designSweepPushes",
+      "workspace": "design",
+      "title": "Starting pushes",
+      "short": "Directions that push the body before extra runs.",
+      "what": "A list of directions. For each direction you check, the sweep also pushes the body that way at each value and lets it settle again, to look for another equilibrium.",
+      "sources": [
+        "gui/fluid/sweepdialog.cpp:designSweepPushes",
+        "gui/user-guide.html#fluid-sweep"
+      ],
+      "manual": "../gui/user-guide.html#fluid-sweep",
+      "act": "select",
+      "how": "Choose Sweep on the STUDY tab of Design to open the Sweep dialog. The run without a push (none) is always made and cannot be unchecked. OK stores the whole dialog as one Design Undo step; nothing is sent to the engine until Run sweep.",
+      "inputs": [
+        {
+          "name": "pushes",
+          "range": "none, +axis, -axis, +y, -y, +x, -x",
+          "meaning": "Direction of the acceleration. axis is the axis of the selected container."
+        }
+      ],
+      "related": [
+        "design.study_sweep",
+        "design.study_run_sweep"
+      ],
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "since": "D-304 T44"
+    },
+    {
+      "id": "design.designSweepPushBond",
+      "object": "designSweepPushBond",
+      "workspace": "design",
+      "title": "Push Bond",
+      "short": "Strength of the starting pushes, as a Bond number.",
+      "what": "The Bond number of the acceleration that a starting push uses. The push is taken away before the body settles.",
+      "sources": [
+        "gui/fluid/sweepdialog.cpp:designSweepPushBond",
+        "gui/user-guide.html#fluid-sweep"
+      ],
+      "manual": "../gui/user-guide.html#fluid-sweep",
+      "act": "set",
+      "how": "Choose Sweep on the STUDY tab of Design to open the Sweep dialog. OK stores the whole dialog as one Design Undo step; nothing is sent to the engine until Run sweep.",
+      "when": "It has an effect only when a direction other than none is checked.",
+      "inputs": [
+        {
+          "name": "push Bond",
+          "range": "0 or more",
+          "meaning": "Number or design expression."
+        }
+      ],
+      "related": [
+        "design.study_sweep",
+        "design.study_run_sweep"
+      ],
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "since": "D-304 T44"
+    },
+    {
+      "id": "design.designSweepPushSteps",
+      "object": "designSweepPushSteps",
+      "workspace": "design",
+      "title": "Push steps",
+      "short": "Iterations made while a starting push acts.",
+      "what": "The number of iterations that a starting push acts on the surface in a zero-gravity vane design.",
+      "sources": [
+        "gui/fluid/sweepdialog.cpp:designSweepPushSteps",
+        "gui/user-guide.html#fluid-sweep"
+      ],
+      "manual": "../gui/user-guide.html#fluid-sweep",
+      "act": "set",
+      "how": "Choose Sweep on the STUDY tab of Design to open the Sweep dialog. OK stores the whole dialog as one Design Undo step; nothing is sent to the engine until Run sweep.",
+      "when": "Only designs with vanes and no gravity use it. Other designs relax under the push for up to Max iterations.",
+      "inputs": [
+        {
+          "name": "push steps",
+          "unit": "iterations",
+          "range": "1 to 1000000",
+          "meaning": "Whole number."
+        }
+      ],
+      "related": [
+        "design.study_sweep",
+        "design.study_run_sweep"
+      ],
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "since": "D-304 T44"
+    },
+    {
+      "id": "design.designSweepStartingShapes",
+      "object": "designSweepStartingShapes",
+      "workspace": "design",
+      "title": "Starting shapes",
+      "short": "The saved seed shapes that the sweep runs.",
+      "what": "Lists the saved starting shapes of a zero-gravity vane design. Each shape you check runs in a fresh engine.",
+      "sources": [
+        "gui/fluid/sweepdialog.cpp:designSweepStartingShapes",
+        "gui/user-guide.html#fluid-sweep"
+      ],
+      "manual": "../gui/user-guide.html#fluid-sweep",
+      "act": "select",
+      "how": "Choose Sweep on the STUDY tab of Design to open the Sweep dialog. The list shows only for a zero-gravity vane design. OK stores the whole dialog as one Design Undo step; nothing is sent to the engine until Run sweep.",
+      "inputs": [
+        {
+          "name": "starting shapes",
+          "range": "one or more saved shapes",
+          "meaning": "A shape that cannot be used shows the reason."
+        }
+      ],
+      "related": [
+        "design.study_sweep",
+        "design.study_run_sweep"
+      ],
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "since": "D-304 T44"
+    },
+    {
+      "id": "design.designSweepIterations",
+      "object": "designSweepIterations",
+      "workspace": "design",
+      "title": "Max iterations",
+      "short": "Most iterations for one relaxation.",
+      "what": "The most iterations that one relaxation of the surface makes at a value of the sweep.",
+      "sources": [
+        "gui/fluid/sweepdialog.cpp:designSweepIterations",
+        "gui/user-guide.html#fluid-sweep"
+      ],
+      "manual": "../gui/user-guide.html#fluid-sweep",
+      "act": "set",
+      "how": "Choose Sweep on the STUDY tab of Design to open the Sweep dialog. OK stores the whole dialog as one Design Undo step; nothing is sent to the engine until Run sweep.",
+      "when": "Raise it when rows end before the energy has settled.",
+      "inputs": [
+        {
+          "name": "max iterations",
+          "unit": "iterations",
+          "range": "1 to 1000000",
+          "meaning": "Whole number."
+        }
+      ],
+      "related": [
+        "design.study_sweep",
+        "design.study_run_sweep"
+      ],
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "since": "D-304 T44"
+    },
+    {
+      "id": "design.designSweepTolerance",
+      "object": "designSweepTolerance",
+      "workspace": "design",
+      "title": "Tolerance",
+      "short": "Relative energy change that ends a relaxation.",
+      "what": "A relaxation ends when 10 iterations change the energy by less than this part of one plus the energy.",
+      "sources": [
+        "gui/fluid/sweepdialog.cpp:designSweepTolerance",
+        "gui/user-guide.html#fluid-sweep"
+      ],
+      "manual": "../gui/user-guide.html#fluid-sweep",
+      "act": "set",
+      "how": "Choose Sweep on the STUDY tab of Design to open the Sweep dialog. OK stores the whole dialog as one Design Undo step; nothing is sent to the engine until Run sweep.",
+      "when": "A small energy change does not prove that the surface is at an equilibrium.",
+      "inputs": [
+        {
+          "name": "tolerance",
+          "range": "more than 0",
+          "meaning": "Number or design expression, such as 1e-7."
+        }
+      ],
+      "related": [
+        "design.study_sweep",
+        "design.study_run_sweep"
+      ],
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "since": "D-304 T44"
+    },
+    {
+      "id": "design.regimeFamily",
+      "object": "regimeFamily",
+      "workspace": "design",
+      "title": "Family",
+      "short": "Include this fluid shape in the regime map.",
+      "what": "One check box for each fluid shape of the design. A checked shape is a family of the map: its branch is followed for each contact angle.",
+      "sources": [
+        "gui/fluid/regimepanel.cpp:regimeFamily",
+        "gui/user-guide.html#regime-map"
+      ],
+      "manual": "../gui/user-guide.html#regime-map",
+      "act": "toggle",
+      "how": "Choose Regime map on the STUDY tab of Design to open the Regime map form. Each edit is one Design Undo step. Nothing runs until Run map.",
+      "when": "Place a fluid shape on a Tube wall first; without one the list is empty.",
+      "inputs": [
+        {
+          "name": "family",
+          "range": "on or off",
+          "meaning": "The shape and its kind: drop, plug, sleeve or bridge."
+        }
+      ],
+      "related": [
+        "design.regime_map",
+        "design.study_run_regime"
+      ],
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "since": "D-304 T44"
+    },
+    {
+      "id": "design.regimeSeeds",
+      "object": "regimeSeeds",
+      "workspace": "design",
+      "title": "Seed volumes",
+      "short": "Volumes at which the map starts to look for this family.",
+      "what": "The volumes at which the run first looks for an equilibrium of the family. They are tried in order until one converges.",
+      "sources": [
+        "gui/fluid/regimepanel.cpp:regimeSeeds",
+        "gui/user-guide.html#regime-map"
+      ],
+      "manual": "../gui/user-guide.html#regime-map",
+      "act": "set",
+      "how": "Choose Regime map on the STUDY tab of Design to open the Regime map form. You can edit it when the family is checked. Each edit is one Design Undo step. Nothing runs until Run map.",
+      "inputs": [
+        {
+          "name": "seed volumes",
+          "unit": "V*, or design units without report scales",
+          "range": "more than 0",
+          "meaning": "A list, or a range from:step:to."
+        }
+      ],
+      "related": [
+        "design.regime_map",
+        "design.study_run_regime"
+      ],
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "since": "D-304 T44"
+    },
+    {
+      "id": "design.regimeStage",
+      "object": "regimeStage",
+      "workspace": "design",
+      "title": "Stage",
+      "short": "Which stage of the map to run: Existence or Energy.",
+      "what": "Existence finds the volumes at which each family exists. Energy then compares the energies of the families that exist.",
+      "sources": [
+        "gui/fluid/regimepanel.cpp:regimeStage",
+        "gui/user-guide.html#regime-map"
+      ],
+      "manual": "../gui/user-guide.html#regime-map",
+      "act": "select",
+      "how": "Choose Regime map on the STUDY tab of Design to open the Regime map form. Energy starts no engine. Each edit is one Design Undo step. Nothing runs until Run map.",
+      "inputs": [
+        {
+          "name": "stage",
+          "range": "Existence or Energy",
+          "meaning": "Energy needs a complete Existence output of this design."
+        }
+      ],
+      "related": [
+        "design.regime_map",
+        "design.study_run_regime"
+      ],
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "since": "D-304 T44"
+    },
+    {
+      "id": "design.regimeAngles",
+      "object": "regimeAngles",
+      "workspace": "design",
+      "title": "Contact angles",
+      "short": "The contact angles of the map.",
+      "what": "The contact angles at which each family is followed.",
+      "sources": [
+        "gui/fluid/regimepanel.cpp:regimeAngles",
+        "gui/user-guide.html#regime-map"
+      ],
+      "manual": "../gui/user-guide.html#regime-map",
+      "act": "set",
+      "how": "Choose Regime map on the STUDY tab of Design to open the Regime map form. Each edit is one Design Undo step. Nothing runs until Run map.",
+      "inputs": [
+        {
+          "name": "contact angles",
+          "unit": "degrees",
+          "range": "more than 0 and less than 90",
+          "meaning": "A range from:step:to such as 10:10:80, or a list."
+        }
+      ],
+      "related": [
+        "design.regime_map",
+        "design.study_run_regime"
+      ],
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "since": "D-304 T44"
+    },
+    {
+      "id": "design.regimeDerived",
+      "object": "regimeDerived",
+      "workspace": "design",
+      "title": "Derived families",
+      "short": "Add the split sleeve that comes from a drop.",
+      "what": "Adds a family without an engine run: a sleeve that is split in two equal drops, at twice the volume of the drop.",
+      "sources": [
+        "gui/fluid/regimepanel.cpp:regimeDerived",
+        "gui/user-guide.html#regime-map"
+      ],
+      "manual": "../gui/user-guide.html#regime-map",
+      "act": "toggle",
+      "how": "Choose Regime map on the STUDY tab of Design to open the Regime map form. You can change it when the drop is checked. Each edit is one Design Undo step. Nothing runs until Run map.",
+      "inputs": [
+        {
+          "name": "split sleeve",
+          "range": "on or off",
+          "meaning": "One check box for each Drop family."
+        }
+      ],
+      "related": [
+        "design.regime_map",
+        "design.study_run_regime"
+      ],
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "since": "D-304 T44"
+    },
+    {
+      "id": "design.regimeVolumeFrom",
+      "object": "regimeVolumeFrom",
+      "workspace": "design",
+      "title": "V from",
+      "short": "Smallest volume of the map.",
+      "what": "The lower end of the volume range in which a branch is followed.",
+      "sources": [
+        "gui/fluid/regimepanel.cpp:regimeVolumeFrom",
+        "gui/user-guide.html#regime-map"
+      ],
+      "manual": "../gui/user-guide.html#regime-map",
+      "act": "set",
+      "how": "Choose Regime map on the STUDY tab of Design to open the Regime map form. Each edit is one Design Undo step. Nothing runs until Run map.",
+      "inputs": [
+        {
+          "name": "V from",
+          "unit": "V*, or design units without report scales",
+          "range": "less than V to",
+          "meaning": "Number."
+        }
+      ],
+      "related": [
+        "design.regime_map",
+        "design.study_run_regime"
+      ],
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "since": "D-304 T44"
+    },
+    {
+      "id": "design.regimeVolumeTo",
+      "object": "regimeVolumeTo",
+      "workspace": "design",
+      "title": "V to",
+      "short": "Largest volume of the map.",
+      "what": "The upper end of the volume range in which a branch is followed.",
+      "sources": [
+        "gui/fluid/regimepanel.cpp:regimeVolumeTo",
+        "gui/user-guide.html#regime-map"
+      ],
+      "manual": "../gui/user-guide.html#regime-map",
+      "act": "set",
+      "how": "Choose Regime map on the STUDY tab of Design to open the Regime map form. Each edit is one Design Undo step. Nothing runs until Run map.",
+      "inputs": [
+        {
+          "name": "V to",
+          "unit": "V*, or design units without report scales",
+          "range": "more than V from",
+          "meaning": "Number."
+        }
+      ],
+      "related": [
+        "design.regime_map",
+        "design.study_run_regime"
+      ],
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "since": "D-304 T44"
+    },
+    {
+      "id": "design.regimeVolumeStep",
+      "object": "regimeVolumeStep",
+      "workspace": "design",
+      "title": "V step",
+      "short": "Volume step along a branch.",
+      "what": "The change of volume from one accepted state to the next.",
+      "sources": [
+        "gui/fluid/regimepanel.cpp:regimeVolumeStep",
+        "gui/user-guide.html#regime-map"
+      ],
+      "manual": "../gui/user-guide.html#regime-map",
+      "act": "set",
+      "how": "Choose Regime map on the STUDY tab of Design to open the Regime map form. The run halves the step when an event ends the branch. Each edit is one Design Undo step. Nothing runs until Run map.",
+      "inputs": [
+        {
+          "name": "V step",
+          "unit": "V*, or design units without report scales",
+          "range": "more than 0",
+          "meaning": "Number."
+        }
+      ],
+      "related": [
+        "design.regime_map",
+        "design.study_run_regime"
+      ],
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "since": "D-304 T44"
+    },
+    {
+      "id": "design.regimeVolumeMinStep",
+      "object": "regimeVolumeMinStep",
+      "workspace": "design",
+      "title": "V min step",
+      "short": "Smallest volume step; it brackets the limit of a branch.",
+      "what": "The volume step at which the run stops halving. It is the width of the bracket around the end of a branch.",
+      "sources": [
+        "gui/fluid/regimepanel.cpp:regimeVolumeMinStep",
+        "gui/user-guide.html#regime-map"
+      ],
+      "manual": "../gui/user-guide.html#regime-map",
+      "act": "set",
+      "how": "Choose Regime map on the STUDY tab of Design to open the Regime map form. Each edit is one Design Undo step. Nothing runs until Run map.",
+      "inputs": [
+        {
+          "name": "V min step",
+          "unit": "V*, or design units without report scales",
+          "range": "more than 0, at most V step",
+          "meaning": "Number."
+        }
+      ],
+      "related": [
+        "design.regime_map",
+        "design.study_run_regime"
+      ],
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "since": "D-304 T44"
+    },
+    {
+      "id": "design.regimeGeometryParameter",
+      "object": "regimeGeometryParameter",
+      "workspace": "design",
+      "title": "Geometry parameter",
+      "short": "A design parameter that gives one map for each value.",
+      "what": "Chooses a parameter of the design, such as the aspect ratio of a tube. The design is generated again and mapped for each of its values.",
+      "sources": [
+        "gui/fluid/regimepanel.cpp:regimeGeometryParameter",
+        "gui/user-guide.html#regime-map"
+      ],
+      "manual": "../gui/user-guide.html#regime-map",
+      "act": "select",
+      "how": "Choose Regime map on the STUDY tab of Design to open the Regime map form. Each edit is one Design Undo step. Nothing runs until Run map.",
+      "inputs": [
+        {
+          "name": "geometry parameter",
+          "range": "(none) or a parameter that is not a runtime parameter",
+          "meaning": "Parameter name."
+        }
+      ],
+      "related": [
+        "design.regime_map",
+        "design.study_run_regime"
+      ],
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "since": "D-304 T44"
+    },
+    {
+      "id": "design.regimeGeometryValues",
+      "object": "regimeGeometryValues",
+      "workspace": "design",
+      "title": "Geometry values",
+      "short": "The values of the geometry parameter.",
+      "what": "The values of the geometry parameter; each one gives its own map.",
+      "sources": [
+        "gui/fluid/regimepanel.cpp:regimeGeometryValues",
+        "gui/user-guide.html#regime-map"
+      ],
+      "manual": "../gui/user-guide.html#regime-map",
+      "act": "set",
+      "how": "Choose Regime map on the STUDY tab of Design to open the Regime map form. You can edit it when a geometry parameter is chosen. Each edit is one Design Undo step. Nothing runs until Run map.",
+      "inputs": [
+        {
+          "name": "geometry values",
+          "unit": "as the parameter",
+          "meaning": "A list such as 1.1, 1.5, 2, or a range from:step:to."
+        }
+      ],
+      "related": [
+        "design.regime_map",
+        "design.study_run_regime"
+      ],
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "since": "D-304 T44"
+    },
+    {
+      "id": "design.regimeTie",
+      "object": "regimeTie",
+      "workspace": "design",
+      "title": "Tie tolerance",
+      "short": "Relative energy difference that counts as a tie.",
+      "what": "Two families whose energies differ by less than this part are shown as a tie.",
+      "sources": [
+        "gui/fluid/regimepanel.cpp:regimeTie",
+        "gui/user-guide.html#regime-map"
+      ],
+      "manual": "../gui/user-guide.html#regime-map",
+      "act": "set",
+      "how": "Choose Regime map on the STUDY tab of Design to open the Regime map form. Each edit is one Design Undo step. Nothing runs until Run map.",
+      "when": "Used in the Energy stage.",
+      "inputs": [
+        {
+          "name": "tie tolerance",
+          "unit": "relative",
+          "range": "0 or more",
+          "meaning": "Number."
+        }
+      ],
+      "related": [
+        "design.regime_map",
+        "design.study_run_regime"
+      ],
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "since": "D-304 T44"
+    },
+    {
+      "id": "design.regimeEvent",
+      "object": "regimeEvent",
+      "workspace": "design",
+      "title": "Events",
+      "short": "End a branch when this event happens.",
+      "what": "One check box for each event that the run looks for at every accepted state, such as unstable, wall_touch or contact_fold.",
+      "sources": [
+        "gui/fluid/regimepanel.cpp:regimeEvent",
+        "gui/user-guide.html#regime-map"
+      ],
+      "manual": "../gui/user-guide.html#regime-map",
+      "act": "toggle",
+      "how": "Choose Regime map on the STUDY tab of Design to open the Regime map form. class_change is recorded and does not end the branch. Each edit is one Design Undo step. Nothing runs until Run map.",
+      "when": "The events are advisory; look at the states before you rely on a limit.",
+      "inputs": [
+        {
+          "name": "event",
+          "range": "on or off",
+          "meaning": "Name of the event."
+        }
+      ],
+      "related": [
+        "design.regime_map",
+        "design.study_run_regime"
+      ],
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "since": "D-304 T44"
+    },
+    {
+      "id": "design.regimeEngines",
+      "object": "regimeEngines",
+      "workspace": "design",
+      "title": "Engines",
+      "short": "Most engines that run at the same time.",
+      "what": "The number of private engines that the run uses. Each job uses two.",
+      "sources": [
+        "gui/fluid/regimepanel.cpp:regimeEngines",
+        "gui/user-guide.html#regime-map"
+      ],
+      "manual": "../gui/user-guide.html#regime-map",
+      "act": "set",
+      "how": "Choose Regime map on the STUDY tab of Design to open the Regime map form. It is a setting of the run and is not saved in the design.",
+      "inputs": [
+        {
+          "name": "engines",
+          "range": "1 to 64",
+          "meaning": "Whole number. The budget of the project can allow fewer."
+        }
+      ],
+      "related": [
+        "design.regime_map",
+        "design.study_run_regime"
+      ],
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "D-304 T44"
+    },
+    {
+      "id": "design.regimeRun",
+      "object": "regimeRun",
+      "workspace": "design",
+      "title": "Run map",
+      "short": "Run the chosen stage of the regime map.",
+      "what": "Starts the stage that Stage shows. Existence runs private engines; Energy reads the last complete Existence output.",
+      "sources": [
+        "gui/fluid/regimepanel.cpp:regimeRun",
+        "gui/user-guide.html#regime-map"
+      ],
+      "manual": "../gui/user-guide.html#regime-map",
+      "act": "trigger",
+      "how": "Choose Regime map on the STUDY tab of Design to open the Regime map form. The line below the button shows the number of jobs and points. The run asks before it goes above the budget of the project. The open model is not used.",
+      "related": [
+        "design.regime_map",
+        "design.study_run_regime"
+      ],
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "since": "D-304 T44"
+    },
+    {
+      "id": "design.regimeStop",
+      "object": "regimeStop",
+      "workspace": "design",
+      "title": "Stop",
+      "short": "Stop the regime map run.",
+      "what": "Stops the run and keeps the tables of the jobs that are done.",
+      "sources": [
+        "gui/fluid/regimepanel.cpp:regimeStop",
+        "gui/user-guide.html#regime-map"
+      ],
+      "manual": "../gui/user-guide.html#regime-map",
+      "act": "trigger",
+      "how": "Choose Regime map on the STUDY tab of Design to open the Regime map form. The side files of the tables say that they are not complete, and the Energy stage refuses them.",
+      "related": [
+        "design.regime_map",
+        "design.study_run_regime"
+      ],
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "since": "D-304 T44"
+    },
+    {
       "id": "design.design_studyConvergenceIterations",
       "object": "design_studyConvergenceIterations",
       "workspace": "design",
@@ -34326,7 +35170,7 @@
         "gui/user-guide.html#fluid-design"
       ],
       "act": "trigger",
-      "how": "Writes the design file only; nothing is sent to the engine.",
+      "how": "Choose Save design for a design with problems or warnings to open the Review before saving dialog. Writes the design file only; nothing is sent to the engine.",
       "effects": [
         "file"
       ],
@@ -34346,7 +35190,7 @@
         "gui/user-guide.html#fluid-design"
       ],
       "act": "trigger",
-      "how": "Nothing is written and nothing is sent to the engine.",
+      "how": "Choose Save design for a design with problems or warnings to open the Review before saving dialog. Nothing is written and nothing is sent to the engine.",
       "effects": [
         "none"
       ],
@@ -34366,7 +35210,7 @@
         "gui/user-guide.html#fluid-design"
       ],
       "act": "toggle",
-      "how": "A window preference; the design and the engine do not change.",
+      "how": "Choose Save design for a design with problems or warnings to open the Review before saving dialog. A window preference; the design and the engine do not change.",
       "effects": [
         "none"
       ],
@@ -34924,7 +35768,7 @@
       "command": "clip_coeff[{plane}][1] := {a}; clip_coeff[{plane}][2] := {b}; clip_coeff[{plane}][3] := {c}; clip_coeff[{plane}][4] := {d}; clip_view on",
       "manual": "../gui/user-guide.html#section-plane",
       "act": "trigger",
-      "how": "In Design it sends nothing and is not part of Design Undo. In Evolve, release sends clip_coeff assignments and clip_view on through History.",
+      "how": "In Design it sends nothing and is not part of Design Undo. In Evolve: turning it on opens the section panel and draws the arrow; nothing is sent and nothing is cut yet. The cut starts when you choose X, Y or Z or drag the arrow. Each choice, and the release of a drag, sends `clip_coeff` assignments and `clip_view on` through History, so the engine clips the display and exports too. Turning it off sends `clip_view off`. The kept side is normal . x <= offset.",
       "effects": [
         "history"
       ],
@@ -35610,7 +36454,7 @@
         "gui/user-guide.html#editor"
       ],
       "act": "trigger",
-      "how": "Disabled while the preview shows a refusal. The change is an ordinary text edit that one Editor Undo removes. Nothing is sent to the engine.",
+      "how": "Press F2 on a name in the Editor to open the Rename preview dialog. Disabled while the preview shows a refusal. The change is an ordinary text edit that one Editor Undo removes. Nothing is sent to the engine.",
       "effects": [
         "none"
       ],
@@ -35630,7 +36474,7 @@
         "gui/user-guide.html#editor"
       ],
       "act": "trigger",
-      "how": "Nothing is sent to the engine.",
+      "how": "Press F2 on a name in the Editor to open the Rename preview dialog. Nothing is sent to the engine.",
       "effects": [
         "none"
       ],
@@ -35650,7 +36494,7 @@
         "gui/user-guide.html#editor"
       ],
       "act": "set",
-      "how": "The list below shows every change; a name that cannot be used shows why in red. Nothing is sent to the engine.",
+      "how": "Press F2 on a name in the Editor to open the Rename preview dialog. The list below shows every change; a name that cannot be used shows why in red. Nothing is sent to the engine.",
       "effects": [
         "none"
       ],
@@ -41105,6 +41949,26 @@
       "since": "D-297"
     },
     {
+      "id": "global.makerTryPattern",
+      "object": "makerTryPattern",
+      "workspace": "global",
+      "title": "Pattern of the command",
+      "short": "Which commands count.",
+      "what": "A regular expression for the command that has to finish. It starts as the recorded command. The line below says whether it still matches that command.",
+      "sources": [
+        "gui/learn/makertry.cpp:makerTryPattern",
+        "gui/user-guide.html#tutorials"
+      ],
+      "act": "set",
+      "how": "Replace the part the learner may choose with .*. A pattern that matches every command, or is no regular expression, is not used. Undo in the maker takes it back. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#tutorials",
+      "since": "D-297"
+    },
+    {
       "id": "global.makerTryName",
       "object": "makerTryName",
       "workspace": "global",
@@ -42117,7 +42981,7 @@
         "gui/user-guide.html#tutorials"
       ],
       "act": "select",
-      "how": "Choose a page. In a narrow window only the icons show; point at one to read its name. Nothing is sent to the engine.",
+      "how": "Press Ctrl+Alt+G to open the Learn window. Choose a page. In a narrow window only the icons show; point at one to read its name. Nothing is sent to the engine.",
       "effects": [
         "none"
       ],
@@ -42157,7 +43021,7 @@
         "gui/user-guide.html#tutorials"
       ],
       "act": "set",
-      "how": "Type what you want to do. Up and Down choose a result, Enter opens it, and Esc clears the field. Nothing is sent to the engine.",
+      "how": "Press Ctrl+Alt+G to open the Learn window. Type what you want to do. Up and Down choose a result, Enter opens it, and Esc clears the field. Nothing is sent to the engine.",
       "effects": [
         "none"
       ],
@@ -43592,7 +44456,7 @@
         "gui/export/stlexport.cpp"
       ],
       "act": "select",
-      "how": "Current pages the live engine's exact vertex and facet data at an idle boundary. Saved mesh... asks for a file, hashes it (SHA-256) and reads it in a disposable sandboxed engine; the live engine is not queried.",
+      "how": "Choose Export STL in the Results panel of Design to open the Export STL tab. Current pages the live engine's exact vertex and facet data at an idle boundary. Saved mesh... asks for a file, hashes it (SHA-256) and reads it in a disposable sandboxed engine; the live engine is not queried.",
       "when": "Use a saved mesh to export a retained state without changing the open document, its revision or History.",
       "effects": [
         "none"
@@ -43613,7 +44477,7 @@
         "gui/export/stlexport.cpp"
       ],
       "act": "select",
-      "how": "Body normals point out of the body (facets with the body behind them are reversed); free and all-facet selections keep engine facet orientation, as fe/stl.cmd does. Changing it clears the open-film acknowledgement.",
+      "how": "Choose Export STL in the Results panel of Design to open the Export STL tab. Body normals point out of the body (facets with the body behind them are reversed); free and all-facet selections keep engine facet orientation, as fe/stl.cmd does. Changing it clears the open-film acknowledgement.",
       "when": "Pick a body for a closed solid; free facets for a film.",
       "effects": [
         "none"
@@ -43634,7 +44498,7 @@
         "gui/export/stlexport.cpp"
       ],
       "act": "set",
-      "how": "Only the export changes; the model is untouched. The factor is recorded in the .stl.json sidecar.",
+      "how": "Choose Export STL in the Results panel of Design to open the Export STL tab. Only the export changes; the model is untouched. The factor is recorded in the .stl.json sidecar.",
       "when": "Use when the target program expects millimetres or another length.",
       "effects": [
         "none"
@@ -43655,7 +44519,7 @@
         "gui/export/stlexport.cpp"
       ],
       "act": "select",
-      "how": "STL stores no unit, so the unit is written only to the .stl.json sidecar. It does not rescale; set Scale for that.",
+      "how": "Choose Export STL in the Results panel of Design to open the Export STL tab. STL stores no unit, so the unit is written only to the .stl.json sidecar. It does not rescale; set Scale for that.",
       "when": "Set it so a reader of the sidecar knows the length unit.",
       "effects": [
         "none"
@@ -43676,7 +44540,7 @@
         "gui/export/stlexport.cpp"
       ],
       "act": "select",
-      "how": "ASCII writes each coordinate with the chosen significant digits; binary writes IEEE float32 (about 7 digits).",
+      "how": "Choose Export STL in the Results panel of Design to open the Export STL tab. ASCII writes each coordinate with the chosen significant digits; binary writes IEEE float32 (about 7 digits).",
       "when": "Binary for small files; ASCII 17 digits to keep engine precision.",
       "effects": [
         "none"
@@ -43697,7 +44561,7 @@
         "gui/export/stlexport.cpp"
       ],
       "act": "trigger",
-      "how": "For Current it pages vertex and facet data from the engine and records generation and revision; for a saved mesh it rereads the file in a separate engine. It sends no command that changes the model.",
+      "how": "Choose Export STL in the Results panel of Design to open the Export STL tab. For Current it pages vertex and facet data from the engine and records generation and revision; for a saved mesh it rereads the file in a separate engine. It sends no command that changes the model.",
       "when": "Use after the surface changed, or to refresh a stale preview.",
       "effects": [
         "none"
@@ -43718,7 +44582,7 @@
         "gui/export/stlexport.cpp"
       ],
       "act": "toggle",
-      "how": "Save stays unavailable for an open selection until this is checked. It resets when the selection or source changes.",
+      "how": "Choose Export STL in the Results panel of Design to open the Export STL tab. Save stays unavailable for an open selection until this is checked. It resets when the selection or source changes.",
       "when": "Check only if an open film is what you want to write.",
       "effects": [
         "none"
@@ -43739,7 +44603,7 @@
         "gui/export/stlexport.cpp"
       ],
       "act": "trigger",
-      "how": "Never writes a file. A cancelled read leaves the engine and the model unchanged.",
+      "how": "Choose Export STL in the Results panel of Design to open the Export STL tab. Never writes a file. A cancelled read leaves the engine and the model unchanged.",
       "when": "Use to abandon a read or a preview.",
       "effects": [
         "none"
@@ -43761,7 +44625,7 @@
         "gui/atomicwrite.h"
       ],
       "act": "trigger",
-      "how": "Rechecks that the source is unchanged (revision, or file SHA-256 for a saved mesh) and writes both files atomically; a refused, cancelled or failed write leaves an existing file unchanged. Unavailable while reading, with a preview problem, a stale source or an unacknowledged open film; the tooltip names the reason.",
+      "how": "Choose Export STL in the Results panel of Design to open the Export STL tab. Rechecks that the source is unchanged (revision, or file SHA-256 for a saved mesh) and writes both files atomically; a refused, cancelled or failed write leaves an existing file unchanged. Unavailable while reading, with a preview problem, a stale source or an unacknowledged open film; the tooltip names the reason.",
       "when": "Use after the preview shows the expected triangles and diagnostics.",
       "effects": [
         "file"
@@ -43782,7 +44646,7 @@
         "gui/export/stlexport.cpp"
       ],
       "act": "select",
-      "how": "Copies are built from the engine's exact fundamental-region data; the model, its display transforms and the engine are never changed. View transform items come from the engine's view transform matrices and appear only when the source has more than one; facets marked no_transform are not copied. Changing it clears the open-film acknowledgement.",
+      "how": "Choose Export STL in the Results panel of Design to open the Export STL tab. Copies are built from the engine's exact fundamental-region data; the model, its display transforms and the engine are never changed. View transform items come from the engine's view transform matrices and appear only when the source has more than one; facets marked no_transform are not copied. Changing it clears the open-film acknowledgement.",
       "when": "Use a reflection to complete a symmetric half model, or the view transforms to write the whole displayed surface.",
       "effects": [
         "none"
@@ -43803,7 +44667,7 @@
         "gui/export/stlexport.cpp"
       ],
       "act": "set",
-      "how": "Copy k uses the operation matrix to the power k. A copy equal to an earlier one (within 1e-12, identity included) is skipped and counted, so a reflection gives one copy. The export is refused above 64 copies or 2,000,000 triangles. Disabled for None and All view transforms.",
+      "how": "Choose Export STL in the Results panel of Design to open the Export STL tab. Copy k uses the operation matrix to the power k. A copy equal to an earlier one (within 1e-12, identity included) is skipped and counted, so a reflection gives one copy. The export is refused above 64 copies or 2,000,000 triangles. Disabled for None and All view transforms.",
       "when": "Raise it for a rotation or translation that should repeat several times.",
       "effects": [
         "none"
@@ -43824,7 +44688,7 @@
         "gui/export/stlexport.cpp"
       ],
       "act": "select",
-      "how": "Merge coincident edges welds vertices of different copies closer than 1e-9 of the bounding-box diagonal and removes faces two copies share: same orientation keeps one, opposite orientation is an interior wall and both are removed. Keep copies separate writes every copy unchanged. Disabled when no operation is chosen.",
+      "how": "Choose Export STL in the Results panel of Design to open the Export STL tab. Merge coincident edges welds vertices of different copies closer than 1e-9 of the bounding-box diagonal and removes faces two copies share: same orientation keeps one, opposite orientation is an interior wall and both are removed. Keep copies separate writes every copy unchanged. Disabled when no operation is chosen.",
       "when": "Merge for a watertight solid across a mirror plane; Keep to inspect copies individually.",
       "effects": [
         "none"
@@ -43844,7 +44708,7 @@
         "gui/export/stlexportpanel.cpp:stlExport_reflectedNormals",
         "gui/export/stlexport.cpp"
       ],
-      "how": "A copy whose homogeneous matrix has a negative determinant is a mirror image; its triangle corners are reversed so normals still point out of the body, as the engine's display does. The count is also written to the .stl.json sidecar.",
+      "how": "Choose Export STL in the Results panel of Design to open the Export STL tab. A copy whose homogeneous matrix has a negative determinant is a mirror image; its triangle corners are reversed so normals still point out of the body, as the engine's display does. The count is also written to the .stl.json sidecar.",
       "when": "Check it after choosing a reflection or a view transform that mirrors.",
       "effects": [
         "none"
@@ -45156,6 +46020,1307 @@
         "design.import_cavity"
       ],
       "since": "SE-FIT D2"
+    },
+    {
+      "id": "global.interfaceMotion",
+      "object": "interfaceMotion",
+      "workspace": "global",
+      "title": "Interface motion",
+      "short": "How much the interface animates: full, reduced or off.",
+      "what": "Full animates selection marks, panels and the camera. Reduced keeps short fades. Off makes every change at once. System default follows the operating system.",
+      "sources": [
+        "gui/appearancedialog.cpp:interfaceMotion",
+        "gui/user-guide.html#appearance"
+      ],
+      "manual": "../gui/user-guide.html#appearance",
+      "act": "select",
+      "how": "Choose Appearance in the Preferences menu to open the Appearance dialog. Nothing is sent to the engine.",
+      "inputs": [
+        {
+          "name": "motion",
+          "range": "System default, Full, Reduced or Off",
+          "meaning": "The motion setting, saved for your account."
+        }
+      ],
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "global.appearancePreferencesAction"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.reportKind",
+      "object": "reportKind",
+      "workspace": "global",
+      "title": "Kind of problem",
+      "short": "Say how the control fails.",
+      "what": "Chooses the kind that the entry gets in the fix ledger, such as broken or unusable.",
+      "sources": [
+        "gui/assist/reportdialog.cpp:reportKind"
+      ],
+      "act": "select",
+      "how": "Press Report broken on a help card to open the Report broken dialog. Record writes one entry to the fix ledger. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.reportTried",
+      "object": "reportTried",
+      "workspace": "global",
+      "title": "What you tried",
+      "short": "The action that failed.",
+      "what": "One line, at most 2000 characters, for the Tried field of the entry.",
+      "sources": [
+        "gui/assist/reportdialog.cpp:reportTried"
+      ],
+      "act": "set",
+      "how": "Press Report broken on a help card to open the Report broken dialog. Record writes one entry to the fix ledger. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.reportObserved",
+      "object": "reportObserved",
+      "workspace": "global",
+      "title": "What happened",
+      "short": "The result, with any message shown. Record needs this field.",
+      "what": "Text for the Observed field of the entry, at most 2000 characters. Record stays disabled while it is empty.",
+      "sources": [
+        "gui/assist/reportdialog.cpp:reportObserved"
+      ],
+      "act": "set",
+      "how": "Press Report broken on a help card to open the Report broken dialog. Record writes one entry to the fix ledger. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.reportExpected",
+      "object": "reportExpected",
+      "workspace": "global",
+      "title": "What you expected",
+      "short": "The result that you expected.",
+      "what": "One line for the Expected field of the entry.",
+      "sources": [
+        "gui/assist/reportdialog.cpp:reportExpected"
+      ],
+      "act": "set",
+      "how": "Press Report broken on a help card to open the Report broken dialog. Record writes one entry to the fix ledger. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.reportError",
+      "object": "reportError",
+      "workspace": "global",
+      "title": "Error message",
+      "short": "The exact text of the error, if there was one.",
+      "what": "One line for the error text of the entry.",
+      "sources": [
+        "gui/assist/reportdialog.cpp:reportError"
+      ],
+      "act": "set",
+      "how": "Press Report broken on a help card to open the Report broken dialog. Record writes one entry to the fix ledger. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.reportWorkaround",
+      "object": "reportWorkaround",
+      "workspace": "global",
+      "title": "Workaround",
+      "short": "What you used instead, if anything.",
+      "what": "One line for the Workaround field of the entry.",
+      "sources": [
+        "gui/assist/reportdialog.cpp:reportWorkaround"
+      ],
+      "act": "set",
+      "how": "Press Report broken on a help card to open the Report broken dialog. Record writes one entry to the fix ledger. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "D-304 T47"
+    },
+    {
+      "id": "design.cadImportUnits",
+      "object": "cadImportUnits",
+      "workspace": "design",
+      "title": "Units",
+      "short": "The length unit of the numbers in the file.",
+      "what": "The dialog guesses the unit from the size of the part. The size line shows the result of the choice, and the faces are recognised again.",
+      "sources": [
+        "gui/cad/importdialog.cpp:cadImportUnits",
+        "gui/user-guide.html#importing-cad"
+      ],
+      "manual": "../gui/user-guide.html#importing-cad",
+      "act": "select",
+      "how": "Choose Import CAD in the File menu of Design to open the Import dialog. OK adds the part under References as one Design Undo step; nothing is sent to the engine.",
+      "inputs": [
+        {
+          "name": "unit",
+          "range": "mm, cm, m, um, in or ft",
+          "meaning": "The unit of the file."
+        }
+      ],
+      "effects": [
+        "design"
+      ],
+      "undo": "none",
+      "related": [
+        "design.import_cad"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "design.cadImportUp",
+      "object": "cadImportUp",
+      "workspace": "design",
+      "title": "Up axis",
+      "short": "The axis of the file that points up in the design.",
+      "what": "Turns the part so that this axis of the file becomes the vertical axis of the design.",
+      "sources": [
+        "gui/cad/importdialog.cpp:cadImportUp",
+        "gui/user-guide.html#importing-cad"
+      ],
+      "manual": "../gui/user-guide.html#importing-cad",
+      "act": "select",
+      "how": "Choose Import CAD in the File menu of Design to open the Import dialog. OK adds the part under References as one Design Undo step; nothing is sent to the engine.",
+      "inputs": [
+        {
+          "name": "axis",
+          "range": "+z, +y, +x, -z, -y or -x",
+          "meaning": "The up axis of the file."
+        }
+      ],
+      "effects": [
+        "design"
+      ],
+      "undo": "none",
+      "related": [
+        "design.import_cad"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "design.cadImportPlace",
+      "object": "cadImportPlace",
+      "workspace": "design",
+      "title": "Place",
+      "short": "Where the part goes: file origin, centred, or base on XY.",
+      "what": "Keeps the position in the file, centres the part on the origin, or puts its base on the XY plane.",
+      "sources": [
+        "gui/cad/importdialog.cpp:cadImportPlace",
+        "gui/user-guide.html#importing-cad"
+      ],
+      "manual": "../gui/user-guide.html#importing-cad",
+      "act": "select",
+      "how": "Choose Import CAD in the File menu of Design to open the Import dialog. OK adds the part under References as one Design Undo step; nothing is sent to the engine.",
+      "effects": [
+        "design"
+      ],
+      "undo": "none",
+      "related": [
+        "design.import_cad"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "design.cadImportAccuracy",
+      "object": "cadImportAccuracy",
+      "workspace": "design",
+      "title": "Display accuracy",
+      "short": "How closely the triangles follow a STEP or IGES part.",
+      "what": "A smaller value gives more triangles. It is disabled for a mesh file, which keeps its own triangles. A change reads the file again.",
+      "sources": [
+        "gui/cad/importdialog.cpp:cadImportAccuracy",
+        "gui/user-guide.html#importing-cad"
+      ],
+      "manual": "../gui/user-guide.html#importing-cad",
+      "act": "set",
+      "how": "Choose Import CAD in the File menu of Design to open the Import dialog. OK adds the part under References as one Design Undo step; nothing is sent to the engine.",
+      "inputs": [
+        {
+          "name": "accuracy",
+          "range": "0.001 to 10 mm",
+          "meaning": "The tessellation accuracy."
+        }
+      ],
+      "effects": [
+        "design"
+      ],
+      "undo": "none",
+      "related": [
+        "design.import_cad"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "design.cadImportHeal",
+      "object": "cadImportHeal",
+      "workspace": "design",
+      "title": "Heal",
+      "short": "Weld points, drop flat triangles and fix orientation.",
+      "what": "Repairs the mesh while the file is read.",
+      "sources": [
+        "gui/cad/importdialog.cpp:cadImportHeal",
+        "gui/user-guide.html#importing-cad"
+      ],
+      "manual": "../gui/user-guide.html#importing-cad",
+      "act": "toggle",
+      "how": "Choose Import CAD in the File menu of Design to open the Import dialog. OK adds the part under References as one Design Undo step; nothing is sent to the engine.",
+      "effects": [
+        "design"
+      ],
+      "undo": "none",
+      "related": [
+        "design.import_cad"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "design.cadImportChecks",
+      "object": "cadImportChecks",
+      "workspace": "design",
+      "title": "File check",
+      "short": "What the reader found in the file.",
+      "what": "Lists the result of the file check, for example whether the surface is closed, and the faces that were recognised. It is read-only.",
+      "sources": [
+        "gui/cad/importdialog.cpp:cadImportChecks",
+        "gui/user-guide.html#importing-cad"
+      ],
+      "manual": "../gui/user-guide.html#importing-cad",
+      "act": "select",
+      "how": "Choose Import CAD in the File menu of Design to open the Import dialog. OK adds the part under References as one Design Undo step; nothing is sent to the engine.",
+      "effects": [
+        "design"
+      ],
+      "undo": "none",
+      "related": [
+        "design.import_cad"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "design.cadSectionField",
+      "object": "cadSectionField",
+      "workspace": "design",
+      "title": "Section to sketch fields",
+      "short": "The plane, the fit and the name of the new sketch.",
+      "what": "The section of the reference on this plane becomes a new sketch in one Design Undo step. Lengths are in design units.",
+      "sources": [
+        "gui/cad/facespanel.cpp:cadSectionField",
+        "gui/user-guide.html#section-to-sketch"
+      ],
+      "manual": "../gui/user-guide.html#section-to-sketch",
+      "act": "set",
+      "how": "Choose Section to sketch on the DESIGN tab of Design to open the Section to sketch dialog. Nothing is sent to the engine.",
+      "inputs": [
+        {
+          "name": "Name",
+          "meaning": "The name of the sketch."
+        },
+        {
+          "name": "Plane",
+          "range": "XY, XZ, YZ or a construction plane",
+          "meaning": "The plane of the section."
+        },
+        {
+          "name": "Offset",
+          "range": "a length",
+          "meaning": "The distance of the section from the plane."
+        },
+        {
+          "name": "Fit tolerance",
+          "range": "a length; 0.05 mm at first",
+          "meaning": "How far the curves may be from the section."
+        },
+        {
+          "name": "Fit to",
+          "range": "Lines and arcs; Lines, arcs and splines",
+          "meaning": "The curves that the fit may use."
+        },
+        {
+          "name": "Snap to",
+          "range": "a length",
+          "meaning": "Rounds the values that the fit finds."
+        },
+        {
+          "name": "Add constraints",
+          "range": "on or off",
+          "meaning": "Adds the constraints that the fit finds."
+        }
+      ],
+      "effects": [
+        "design"
+      ],
+      "undo": "none",
+      "related": [
+        "design.section_to_sketch"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "design.cadFaceField",
+      "object": "cadFaceField",
+      "workspace": "design",
+      "title": "Convert face and Fit as fields",
+      "short": "What the selected faces become.",
+      "what": "Convert face makes one feature for each selected face. Fit as fits one kind of surface to the face, and its residual shows in the Faces panel.",
+      "sources": [
+        "gui/cad/facespanel.cpp:cadFaceField",
+        "gui/user-guide.html#converting-faces"
+      ],
+      "manual": "../gui/user-guide.html#converting-faces",
+      "act": "set",
+      "how": "Choose Convert face on the DESIGN tab of Design to open the Convert face dialog. Fit as opens the same form with one field. Nothing is sent to the engine.",
+      "inputs": [
+        {
+          "name": "Convert to",
+          "meaning": "The feature that each face becomes."
+        },
+        {
+          "name": "Name",
+          "meaning": "The name of the new features."
+        },
+        {
+          "name": "Contact angle",
+          "range": "degrees",
+          "meaning": "The contact angle of a new wall."
+        },
+        {
+          "name": "Fit as",
+          "range": "Plane, Cylinder, Sphere, Cone or Torus",
+          "meaning": "The surface that Fit as uses."
+        }
+      ],
+      "effects": [
+        "design"
+      ],
+      "undo": "none",
+      "related": [
+        "design.cad_convert_face",
+        "design.cad_fit_face"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "design.cadConvertBodyField",
+      "object": "cadConvertBodyField",
+      "workspace": "design",
+      "title": "Convert body fields",
+      "short": "How the reference body becomes a wall.",
+      "what": "The report below the fields follows each change. OK makes one Design Undo step.",
+      "sources": [
+        "gui/cad/facespanel.cpp:cadConvertBodyField",
+        "gui/user-guide.html#convert-body"
+      ],
+      "manual": "../gui/user-guide.html#convert-body",
+      "act": "set",
+      "how": "Choose Convert body on the DESIGN tab of Design to open the Convert body dialog. Nothing is sent to the engine.",
+      "inputs": [
+        {
+          "name": "Classify as",
+          "range": "Detected, Axisymmetric or Prismatic",
+          "meaning": "The class of the body."
+        },
+        {
+          "name": "Use surface",
+          "range": "Wetted or Outer",
+          "meaning": "The side of the body that the wall follows."
+        },
+        {
+          "name": "Fit tolerance",
+          "range": "a length; 0.05 mm at first",
+          "meaning": "How far the wall may be from the part."
+        },
+        {
+          "name": "Name",
+          "meaning": "The name of the new wall."
+        }
+      ],
+      "effects": [
+        "design"
+      ],
+      "undo": "none",
+      "related": [
+        "design.convert"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "design.reimportAccept",
+      "object": "reimportAccept",
+      "workspace": "design",
+      "title": "Accept a new value",
+      "short": "Take the value of the new file for this feature.",
+      "what": "Each row compares a value of the design with the new file. A value that you edited by hand since the import is unchecked and marked kept. The box is disabled when the value did not change.",
+      "sources": [
+        "gui/cad/cadshell.cpp:reimportAccept",
+        "gui/user-guide.html#reimport"
+      ],
+      "manual": "../gui/user-guide.html#reimport",
+      "act": "toggle",
+      "how": "Choose Re-import in the menu of a reference in the Browser to open the Re-import dialog. OK applies the checked rows as one Design Undo step; nothing is sent to the engine.",
+      "effects": [
+        "design"
+      ],
+      "undo": "none",
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.connectConfiguration",
+      "object": "connectConfiguration",
+      "workspace": "global",
+      "title": "Client configuration",
+      "short": "The server entry for the configuration of your agent client.",
+      "what": "Read-only text in JSON with the path of evolver-mcp, the engine and the project. Copy Claude Desktop config copies it.",
+      "sources": [
+        "gui/connectdialog.cpp:connectConfiguration",
+        "gui/user-guide.html#connect-agent"
+      ],
+      "manual": "../gui/user-guide.html#connect-agent",
+      "act": "select",
+      "how": "Choose Connect an agent in Help to open the Connect an agent dialog. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "help.connect_agent"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.automationAllowAttach",
+      "object": "automationAllowAttach",
+      "workspace": "global",
+      "title": "Allow agents to attach to this window",
+      "short": "Let an agent ask to connect to this window.",
+      "what": "When it is off, agents can use only their own private engines. Each new client still needs your consent.",
+      "sources": [
+        "gui/consentdialog.cpp:automationAllowAttach",
+        "gui/user-guide.html#automation"
+      ],
+      "manual": "../gui/user-guide.html#automation",
+      "act": "toggle",
+      "how": "Choose Automation in the Preferences menu to open the Automation dialog. OK saves the preferences; nothing is sent to the engine.",
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "related": [
+        "automation.preferences"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.automationAskNewClients",
+      "object": "automationAskNewClients",
+      "workspace": "global",
+      "title": "Ask before new clients",
+      "short": "Always on: a new client needs your consent.",
+      "what": "It cannot be changed. Allow for this session in the consent dialog remembers a client in this window.",
+      "sources": [
+        "gui/consentdialog.cpp:automationAskNewClients",
+        "gui/user-guide.html#automation"
+      ],
+      "manual": "../gui/user-guide.html#automation",
+      "act": "toggle",
+      "how": "Choose Automation in the Preferences menu to open the Automation dialog. OK saves the preferences; nothing is sent to the engine.",
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "related": [
+        "automation.preferences"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.automationProjectFolders",
+      "object": "automationProjectFolders",
+      "workspace": "global",
+      "title": "Project folders",
+      "short": "The folders that agents may use, one on each line.",
+      "what": "Each line is an existing absolute folder. The first is the active project, which agents can write to; the others are read-only.",
+      "sources": [
+        "gui/consentdialog.cpp:automationProjectFolders",
+        "gui/user-guide.html#automation"
+      ],
+      "manual": "../gui/user-guide.html#automation",
+      "act": "set",
+      "how": "Choose Automation in the Preferences menu to open the Automation dialog. OK saves the preferences; nothing is sent to the engine.",
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "related": [
+        "automation.preferences"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.automationEngines",
+      "object": "automationEngines",
+      "workspace": "global",
+      "title": "Private engines",
+      "short": "How many private engines agents may run at once.",
+      "what": "The limit of the project for private workers.",
+      "sources": [
+        "gui/consentdialog.cpp:automationEngines",
+        "gui/user-guide.html#automation"
+      ],
+      "manual": "../gui/user-guide.html#automation",
+      "act": "set",
+      "how": "Choose Automation in the Preferences menu to open the Automation dialog. OK saves the preferences; nothing is sent to the engine.",
+      "inputs": [
+        {
+          "name": "engines",
+          "range": "1 to 64",
+          "meaning": "Private engines at once."
+        }
+      ],
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "related": [
+        "automation.preferences"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.automationJobHours",
+      "object": "automationJobHours",
+      "workspace": "global",
+      "title": "Job hours",
+      "short": "The time limit for jobs, in hours.",
+      "what": "The ceiling for one job and for all jobs together.",
+      "sources": [
+        "gui/consentdialog.cpp:automationJobHours",
+        "gui/user-guide.html#automation"
+      ],
+      "manual": "../gui/user-guide.html#automation",
+      "act": "set",
+      "how": "Choose Automation in the Preferences menu to open the Automation dialog. OK saves the preferences; nothing is sent to the engine.",
+      "inputs": [
+        {
+          "name": "hours",
+          "range": "0.001 to 1000000",
+          "meaning": "Job time."
+        }
+      ],
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "related": [
+        "automation.preferences"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.automationDiskGb",
+      "object": "automationDiskGb",
+      "workspace": "global",
+      "title": "Disk per project",
+      "short": "How much disk space the jobs of a project may use.",
+      "what": "The limit for the files of the project runs.",
+      "sources": [
+        "gui/consentdialog.cpp:automationDiskGb",
+        "gui/user-guide.html#automation"
+      ],
+      "manual": "../gui/user-guide.html#automation",
+      "act": "set",
+      "how": "Choose Automation in the Preferences menu to open the Automation dialog. OK saves the preferences; nothing is sent to the engine.",
+      "inputs": [
+        {
+          "name": "disk",
+          "range": "0.001 to 1000000 GB",
+          "meaning": "Disk space."
+        }
+      ],
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "related": [
+        "automation.preferences"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.automationSweepPoints",
+      "object": "automationSweepPoints",
+      "workspace": "global",
+      "title": "Sweep points without asking",
+      "short": "The size of a sweep that needs no question.",
+      "what": "A sweep with more points needs your approval.",
+      "sources": [
+        "gui/consentdialog.cpp:automationSweepPoints",
+        "gui/user-guide.html#automation"
+      ],
+      "manual": "../gui/user-guide.html#automation",
+      "act": "set",
+      "how": "Choose Automation in the Preferences menu to open the Automation dialog. OK saves the preferences; nothing is sent to the engine.",
+      "inputs": [
+        {
+          "name": "points",
+          "range": "1 to 1000000",
+          "meaning": "Points of one sweep."
+        }
+      ],
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "related": [
+        "automation.preferences"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.automationAskOverwrite",
+      "object": "automationAskOverwrite",
+      "workspace": "global",
+      "title": "Ask before overwriting",
+      "short": "Ask when an agent wants to overwrite a file.",
+      "what": "Applies to requests that say they overwrite.",
+      "sources": [
+        "gui/consentdialog.cpp:automationAskOverwrite",
+        "gui/user-guide.html#automation"
+      ],
+      "manual": "../gui/user-guide.html#automation",
+      "act": "toggle",
+      "how": "Choose Automation in the Preferences menu to open the Automation dialog. OK saves the preferences; nothing is sent to the engine.",
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "related": [
+        "automation.preferences"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.automationAskOverBudget",
+      "object": "automationAskOverBudget",
+      "workspace": "global",
+      "title": "Ask before going over budget",
+      "short": "Always on: the limits hold until you change them here.",
+      "what": "It cannot be changed.",
+      "sources": [
+        "gui/consentdialog.cpp:automationAskOverBudget",
+        "gui/user-guide.html#automation"
+      ],
+      "manual": "../gui/user-guide.html#automation",
+      "act": "toggle",
+      "how": "Choose Automation in the Preferences menu to open the Automation dialog. OK saves the preferences; nothing is sent to the engine.",
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "related": [
+        "automation.preferences"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.automationAskSolve",
+      "object": "automationAskSolve",
+      "workspace": "global",
+      "title": "Ask before each solve",
+      "short": "Ask before a solve, sweep, console command or action.",
+      "what": "When it is on, each such request of an agent waits for your answer.",
+      "sources": [
+        "gui/consentdialog.cpp:automationAskSolve",
+        "gui/user-guide.html#automation"
+      ],
+      "manual": "../gui/user-guide.html#automation",
+      "act": "toggle",
+      "how": "Choose Automation in the Preferences menu to open the Automation dialog. OK saves the preferences; nothing is sent to the engine.",
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "related": [
+        "automation.preferences"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.automationAssistConsent",
+      "object": "automationAssistConsent",
+      "workspace": "global",
+      "title": "Agent may",
+      "short": "What the agent of the chat may change.",
+      "what": "Only explain changes nothing. Ask before each change uses a plan that you approve. Change things this session needs no plan, and each change still shows.",
+      "sources": [
+        "gui/consentdialog.cpp:automationAssistConsent",
+        "gui/user-guide.html#automation"
+      ],
+      "manual": "../gui/user-guide.html#automation",
+      "act": "select",
+      "how": "Choose Automation in the Preferences menu to open the Automation dialog. OK saves the preferences; nothing is sent to the engine.",
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "related": [
+        "automation.preferences"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.helpScope",
+      "object": "helpScope",
+      "workspace": "global",
+      "title": "Help on",
+      "short": "Choose help on a topic or the one-letter overview.",
+      "what": "A topic sends `help` with the topic. The overview sends `help` alone and prints the one-letter commands.",
+      "sources": [
+        "gui/session.cpp:helpScope"
+      ],
+      "act": "select",
+      "how": "Choose Command help in the Help menu to open the Command help dialog.",
+      "effects": [
+        "history"
+      ],
+      "undo": "none",
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.helpTopic",
+      "object": "helpTopic",
+      "workspace": "global",
+      "title": "Topic",
+      "short": "A keyword, command or name to look up.",
+      "what": "The Command line shows what will be sent, and the Manual line shows the matching place in the manual. Typing sends nothing.",
+      "sources": [
+        "gui/session.cpp:helpTopic"
+      ],
+      "act": "set",
+      "how": "Choose Command help in the Help menu to open the Command help dialog.",
+      "effects": [
+        "history"
+      ],
+      "undo": "none",
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.helpText",
+      "object": "helpText",
+      "workspace": "global",
+      "title": "Help text",
+      "short": "The text that the engine printed for the last request.",
+      "what": "Read-only output of the `help` command.",
+      "sources": [
+        "gui/session.cpp:helpText"
+      ],
+      "act": "select",
+      "how": "Choose Command help in the Help menu to open the Command help dialog.",
+      "effects": [
+        "history"
+      ],
+      "undo": "none",
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.wdTarget",
+      "object": "wdTarget",
+      "workspace": "global",
+      "title": "New directory",
+      "short": "The directory that the engine should use.",
+      "what": "An existing directory. A relative one is taken from the directory of the engine. Typing sends nothing; the button sends `chdir`.",
+      "sources": [
+        "gui/session.cpp:wdTarget"
+      ],
+      "act": "set",
+      "how": "Choose Working directory in the File menu to open the Working directory dialog.",
+      "effects": [
+        "history"
+      ],
+      "undo": "none",
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.settingsSearch",
+      "object": "settingsSearch",
+      "workspace": "global",
+      "title": "Search settings",
+      "short": "Find a setting by its name or description.",
+      "what": "Filters the settings of all categories while you type. It changes no setting.",
+      "sources": [
+        "gui/settings/settingswindow.cpp:settingsSearch",
+        "gui/user-guide.html#settings"
+      ],
+      "manual": "../gui/user-guide.html#settings",
+      "act": "set",
+      "how": "Choose Settings in the Preferences menu to open the Settings window.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.settingsCategories",
+      "object": "settingsCategories",
+      "workspace": "global",
+      "title": "Settings categories",
+      "short": "Choose which group of settings is shown.",
+      "what": "Shows the settings of one category. It changes no setting.",
+      "sources": [
+        "gui/settings/settingswindow.cpp:settingsCategories",
+        "gui/user-guide.html#settings"
+      ],
+      "manual": "../gui/user-guide.html#settings",
+      "act": "select",
+      "how": "Choose Settings in the Preferences menu to open the Settings window.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.profileExportModifiedOnly",
+      "object": "profileExportModifiedOnly",
+      "workspace": "global",
+      "title": "Only changed settings",
+      "short": "Leave out the settings that have their default value.",
+      "what": "The file holds Application and Window settings. Engine settings and the AI help key are never exported.",
+      "sources": [
+        "gui/settings/profilemenu.cpp:profileExportModifiedOnly",
+        "gui/user-guide.html#settings"
+      ],
+      "manual": "../gui/user-guide.html#settings",
+      "act": "toggle",
+      "how": "Choose Export in the menu of the settings profile to open the Export settings dialog. Nothing is sent to the engine.",
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.profileManageList",
+      "object": "profileManageList",
+      "workspace": "global",
+      "title": "Your profiles",
+      "short": "Choose the profile that Delete removes.",
+      "what": "Lists the profiles that you saved. Delete asks first, and the settings stay as they are.",
+      "sources": [
+        "gui/settings/profilemenu.cpp:profileManageList",
+        "gui/user-guide.html#settings"
+      ],
+      "manual": "../gui/user-guide.html#settings",
+      "act": "select",
+      "how": "Choose Manage in the menu of the settings profile to open the Manage profiles dialog. Nothing is sent to the engine.",
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "since": "D-304 T47"
+    },
+    {
+      "id": "evolve.startupCommandFile",
+      "object": "startupCommandFile",
+      "workspace": "evolve",
+      "title": "Command file",
+      "short": "A file of commands that runs after the datafile is read.",
+      "what": "Passes `-f` with the path. An error stops the file and returns input to the console.",
+      "sources": [
+        "gui/startup.cpp:startupCommandFile"
+      ],
+      "act": "set",
+      "how": "Choose Startup options in the Files panel to open the Startup options dialog. The choices apply when you press Restart engine with these options.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "evolve.filesStartupOptions"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "evolve.startupExitOnError",
+      "object": "startupExitOnError",
+      "workspace": "evolve",
+      "title": "Exit on error",
+      "short": "End the engine at the first error.",
+      "what": "Passes `-x`. The exit code is the number of the error.",
+      "sources": [
+        "gui/startup.cpp:startupExitOnError"
+      ],
+      "act": "toggle",
+      "how": "Choose Startup options in the Files panel to open the Startup options dialog. The choices apply when you press Restart engine with these options.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "evolve.filesStartupOptions"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "evolve.startupExitOnWarning",
+      "object": "startupExitOnWarning",
+      "workspace": "evolve",
+      "title": "Exit on warning",
+      "short": "End the engine at the first warning or error.",
+      "what": "Passes `-w`, which also sets `-x`. The exit code is the number of the warning.",
+      "sources": [
+        "gui/startup.cpp:startupExitOnWarning"
+      ],
+      "act": "toggle",
+      "how": "Choose Startup options in the Files panel to open the Startup options dialog. The choices apply when you press Restart engine with these options.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "evolve.filesStartupOptions"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "evolve.startupEcho",
+      "object": "startupEcho",
+      "workspace": "evolve",
+      "title": "Echo input",
+      "short": "Print every input line in the console.",
+      "what": "Passes `-e`. The lines that this window sends by itself appear too.",
+      "sources": [
+        "gui/startup.cpp:startupEcho"
+      ],
+      "act": "toggle",
+      "how": "Choose Startup options in the Files panel to open the Startup options dialog. The choices apply when you press Restart engine with these options.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "evolve.filesStartupOptions"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "evolve.startupQuantities",
+      "object": "startupQuantities",
+      "workspace": "evolve",
+      "title": "Named quantities",
+      "short": "When the engine converts to named quantities.",
+      "what": "The default converts when a feature needs it, and `-a` says so explicitly. `-a-` never converts by itself. `-q` converts everything when the datafile loads.",
+      "sources": [
+        "gui/startup.cpp:startupQuantities"
+      ],
+      "act": "select",
+      "how": "Choose Startup options in the Files panel to open the Startup options dialog. The choices apply when you press Restart engine with these options.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "evolve.filesStartupOptions"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "evolve.startupPreserveIds",
+      "object": "startupPreserveIds",
+      "workspace": "evolve",
+      "title": "Keep datafile element numbers",
+      "short": "Elements keep the numbers of the datafile.",
+      "what": "Passes `-i`. Without it the elements get consecutive numbers.",
+      "sources": [
+        "gui/startup.cpp:startupPreserveIds"
+      ],
+      "act": "toggle",
+      "how": "Choose Startup options in the Files panel to open the Startup options dialog. The choices apply when you press Restart engine with these options.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "evolve.filesStartupOptions"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "evolve.startupThreads",
+      "object": "startupThreads",
+      "workspace": "evolve",
+      "title": "Worker threads",
+      "short": "How many threads the engine uses.",
+      "what": "Passes `-p` with the number. At 0 the option is left out.",
+      "sources": [
+        "gui/startup.cpp:startupThreads"
+      ],
+      "act": "set",
+      "how": "Choose Startup options in the Files panel to open the Startup options dialog. The choices apply when you press Restart engine with these options.",
+      "inputs": [
+        {
+          "name": "threads",
+          "range": "0 to 256",
+          "meaning": "Worker threads."
+        }
+      ],
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "evolve.filesStartupOptions"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "evolve.startupParserDebug",
+      "object": "startupParserDebug",
+      "workspace": "evolve",
+      "title": "Parser trace",
+      "short": "For developers: trace the parser.",
+      "what": "Passes `-d`. The trace has thousands of lines for each command.",
+      "sources": [
+        "gui/startup.cpp:startupParserDebug"
+      ],
+      "act": "toggle",
+      "how": "Choose Startup options in the Files panel to open the Startup options dialog. The choices apply when you press Restart engine with these options.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "evolve.filesStartupOptions"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "evolve.startupMemoryDebug",
+      "object": "startupMemoryDebug",
+      "workspace": "evolve",
+      "title": "Memory debugging",
+      "short": "For developers: log each allocation and check the heap.",
+      "what": "Passes `-m`.",
+      "sources": [
+        "gui/startup.cpp:startupMemoryDebug"
+      ],
+      "act": "toggle",
+      "how": "Choose Startup options in the Files panel to open the Startup options dialog. The choices apply when you press Restart engine with these options.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "evolve.filesStartupOptions"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "evolve.startupErrorToken",
+      "object": "startupErrorToken",
+      "workspace": "evolve",
+      "title": "Generated error token",
+      "short": "For developers: test the recovery from an error.",
+      "what": "Passes `-E`, which replaces the first token of the datafile, so the load fails.",
+      "sources": [
+        "gui/startup.cpp:startupErrorToken"
+      ],
+      "act": "toggle",
+      "how": "Choose Startup options in the Files panel to open the Startup options dialog. The choices apply when you press Restart engine with these options.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "evolve.filesStartupOptions"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "evolve.startupLexFlag",
+      "object": "startupLexFlag",
+      "workspace": "evolve",
+      "title": "Lexer flag",
+      "short": "For developers: this flag has no effect.",
+      "what": "Passes `-l`, which nothing in this Evolver reads.",
+      "sources": [
+        "gui/startup.cpp:startupLexFlag"
+      ],
+      "act": "toggle",
+      "how": "Choose Startup options in the Files panel to open the Startup options dialog. The choices apply when you press Restart engine with these options.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "evolve.filesStartupOptions"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "evolve.startupPause",
+      "object": "startupPause",
+      "workspace": "evolve",
+      "title": "Pause for a debugger",
+      "short": "For developers: wait before the datafile is loaded.",
+      "what": "Passes `-Z`. The engine asks for Enter in the console, so that you can attach a debugger first.",
+      "sources": [
+        "gui/startup.cpp:startupPause"
+      ],
+      "act": "toggle",
+      "how": "Choose Startup options in the Files panel to open the Startup options dialog. The choices apply when you press Restart engine with these options.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "evolve.filesStartupOptions"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.tutorialCatalogSearch",
+      "object": "tutorialCatalogSearch",
+      "workspace": "global",
+      "title": "Filter the catalog",
+      "short": "Show only the names that match.",
+      "what": "Filters targets, events and checkers by id, control, workspace or description.",
+      "sources": [
+        "gui/tutorial/catalogview.cpp:tutorialCatalogSearch"
+      ],
+      "act": "set",
+      "how": "Choose Author catalog in Help, Tutorials to open the Tutorial author catalog dialog. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "global.tutorialAuthorCatalog"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "design.designTemplateList",
+      "object": "designTemplateList",
+      "workspace": "design",
+      "title": "Templates",
+      "short": "Choose the design to start from.",
+      "what": "Shows a picture and a description of the chosen template. OK replaces the open design with it, and a double click does the same.",
+      "sources": [
+        "gui/fluid/designpanel.cpp:designTemplateList",
+        "gui/user-guide.html#fluid-templates"
+      ],
+      "manual": "../gui/user-guide.html#fluid-templates",
+      "act": "select",
+      "how": "Choose New design from template in the File menu of Design to open the New design from template dialog. Nothing is sent to the engine.",
+      "effects": [
+        "design"
+      ],
+      "undo": "none",
+      "related": [
+        "design.new_template"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.actionFormField",
+      "object": "actionFormField",
+      "workspace": "global",
+      "title": "Field of an operation form",
+      "short": "A value for the command of this operation.",
+      "what": "The label and the line below the field explain the value. The preview at the bottom shows the command with your values. Typing sends nothing.",
+      "sources": [
+        "gui/actionform.cpp:actionFormField"
+      ],
+      "act": "set",
+      "how": "Choose an operation that needs values to open the Operation form.",
+      "effects": [
+        "history"
+      ],
+      "undo": "none",
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.useCurrentDefinition",
+      "object": "useCurrentDefinition",
+      "workspace": "global",
+      "title": "Run my current definition instead",
+      "short": "Use the single-letter command as you redefined it.",
+      "what": "The form then sends the letter alone, so the engine runs your definition and not the built-in command.",
+      "sources": [
+        "gui/actionform.cpp:useCurrentDefinition"
+      ],
+      "act": "toggle",
+      "how": "Choose an operation that needs values to open the Operation form.",
+      "effects": [
+        "history"
+      ],
+      "undo": "none",
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.actionSearchFilter",
+      "object": "actionSearchFilter",
+      "workspace": "global",
+      "title": "Search by name, command or keyword",
+      "short": "Find an operation or a setting.",
+      "what": "Filters the list while you type. Opening and searching send nothing to the engine.",
+      "sources": [
+        "gui/actionform.cpp:actionSearchFilter"
+      ],
+      "act": "set",
+      "how": "Choose Search actions in the toolbar to open the Search actions window.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "global.actionSearchAction"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.actionSearchResults",
+      "object": "actionSearchResults",
+      "workspace": "global",
+      "title": "Matching actions",
+      "short": "Choose the operation to run.",
+      "what": "Choosing an operation runs it, or opens its form when it needs values. The line below the list shows what it sends.",
+      "sources": [
+        "gui/actionform.cpp:actionSearchResults"
+      ],
+      "act": "select",
+      "how": "Choose Search actions in the toolbar to open the Search actions window.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "global.actionSearchAction"
+      ],
+      "since": "D-304 T47"
     }
   ]
 }

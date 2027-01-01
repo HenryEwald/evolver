@@ -398,8 +398,8 @@ void registerSession(QList<ActionSpec> &list)
         list.last().coverageRow="toggle.numeric";
     }
     list << make("numeric.approx_curv","Switch approx_curv off","Evolve",
-        "Switch off approximate polyhedral curvature. Switching it on is not offered: "
-        "g then crashes this engine on many models.",
+        "Switch off approximate polyhedral curvature. To switch it on, type "
+        "approx_curv on at the command prompt.",
         "approx_curv approximate curvature polyhedral","toggle.htm","approx_curv",
         "numeric_approx_curv","","approx_curv off");
     list.last().coverageRow="toggle.numeric";
@@ -2474,7 +2474,7 @@ void registerViewport(QList<ActionSpec> &list)
         list << make("viewport."+navigationIds[i],navigationTitles[i],"View",
             i==8?"Local viewing aid; never changes the engine camera or exports.":"Navigate the viewport camera; nothing is sent to the engine.",
             "viewport navigation orientation camera","graphics.htm","graphics commands","model_loaded","",
-            i==8?QString("// Perspective is display only"):QString("view_matrix[{row}][{column}] := {value}"));
+            i==8?QString("// Perspective is display only"):QString("// Local viewport camera"));
         list.last().coverageRow=i==8?"display.zoom_fit_center":i<7?"display.rotate":"display.zoom_fit_center";
     }
     const QStringList localIds={"iso2","iso3","iso4","set_home","save_view","preset0","preset1","preset2","animate","roll_left","roll_right"};
@@ -2484,7 +2484,7 @@ void registerViewport(QList<ActionSpec> &list)
         list << make("viewport."+localIds[i],localTitles[i],"View",
             camera?"Navigate the viewport camera; nothing is sent to the engine.":"Local navigation preference or saved camera; no engine command.",
             "viewport navigation camera preference","graphics.htm","graphics commands","model_loaded","",
-            camera?"view_matrix[{row}][{column}] := {value}":"// Local navigation preference");
+            camera?"// Local viewport camera":"// Local navigation preference");
         list.last().coverageRow=camera?"display.rotate":"display.zoom_fit_center";
     }
     list << make("viewport.section","Section plane","View",

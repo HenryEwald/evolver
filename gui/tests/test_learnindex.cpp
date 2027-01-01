@@ -111,6 +111,14 @@ UNIT_SUITE(learnIndex)
             const auto *found = Learn::fixFor(index, "engine-error", text);
             u.check((found ? found->id : QString()) == id, QString("the guide for \"%1\" is \"%2\"").arg(text, id));
         }
+        // Warnings (iterate.c 1865 and 1055).
+        for (const auto &[text, id] : {std::pair{"Motion would have increased energy. Restoring coordinates.", "fix-up"},
+                                       {"Volume or quantity constraints don't converge in 10 projections.\nTotal difference 12 times tolerance", "fix-vol"},
+                                       {"Max normal change: 2.  Restoring coordinates.", ""}}) {
+            const auto *found = Learn::fixFor(index, "engine-warning", text);
+            u.check((found ? found->id : QString()) == id, QString("the guide for the warning \"%1\" is \"%2\"").arg(text, id));
+            u.check(!Learn::fixFor(index, "engine-error", text), "a warning's text is not an error's");
+        }
         // A failed load, and the rows of Problems (lexinit.c, skeleton.c, problemsmodel.cpp, felint.cpp).
         for (const auto &[source, text, id] : {std::tuple{"load-error", "Edge 11: vertex 70 is not defined.", "fix-load"}, {"load-error", "Unexpected token: 1.O", "fix-load"},
                                                {"load-error", "Cannot open file cube.fe", ""},

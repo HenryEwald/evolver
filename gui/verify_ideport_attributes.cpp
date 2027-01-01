@@ -258,8 +258,8 @@ int verifyIdePortAttributes(Shell &shell,Engine &active,const QString &engineExe
         {"v_edge_on_vertex",d("edge attribute ee real"),"ee 5","","","",false,false,{},{},{"2511"},"2511",""},
         {"v_twice",d("vertex attribute aa real"),"aa 1 aa 2","","","",false,true,{"vertex[1].aa"},{"2"},{},"twice",
          "the reader keeps the last"},
-        {"f_function",d("vertex attribute fz real function {self.fz := 7;}"),"","","","",false,false,{},{},{"2099"},
-         "2099",""},
+        {"f_function",d("vertex attribute fz real function {self.fz := 7;}"),"","","","",false,true,{"vertex[1].fz"},{"7"},{},
+         "function attribute","read by the engine (FIX-473), not held by the author document (FIX-747)"},
         {"all",d("vertex attribute ref_coord real[3]")+d("vertex attribute old_vid integer")+
                d("edge attribute hooke_size real")+d("facet attribute form_factors real[2][2]")+d("body attribute bb real"),
          "ref_coord {0.5, 2*pi, -3}","hooke_size 0.25","form_factors {{1, 2}, {3, 4}}","bb 2.5",true,true,

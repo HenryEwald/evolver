@@ -68,6 +68,8 @@ parameter neg = -2
 parameter half = 0.5
 parameter none = 0
 parameter one = 1
+parameter big = 1e200
+parameter small = 1e-200
 gravity_constant 9.8
 '''
 BODY = '''vertices
@@ -115,7 +117,7 @@ def slopes(name, out, datafile):
                [n for n in notes if formula[:-2] in n][:6]))
         # An error in the branch that is not taken must not send the point to the tree.
         shown = text.get(formula.split('1_vertex')[0], '')
-        if name == 'edge cases' and not re.search(r'atan2|\^y|\^\(y|exp|\^\(-|sinh|none', shown.replace('(x*y+z)^(-1)', '').replace('none^1.5', '')):
+        if name == 'edge cases' and not re.search(r'atan2|\^y|\^\(y|exp|\^\(-|sinh|cosh|none', shown.replace('(x*y+z)^(-1)', '').replace('none^1.5', '')):
             check(declined == 0, f'{name}: derivatives of {shown} left to the tree', declined)
         for i, n in enumerate([int(points), errors, declined, extreme, steep]):
             slope_totals[kind][i] += n
@@ -176,7 +178,11 @@ def term(rng, depth, powers):
     def leaf():
         return rng.choice([sub, sub, lambda: rng.choice(['pa', 'pb', 'two', 'half', 'one', 'none', 'G', 'pi', 'e']),
                            lambda: f'{rng.uniform(0.1, 4):.3g}'])()
-    kind = rng.randrange(14 if powers else 12)
+    kind = rng.randrange(15 if powers else 13) - 1
+    if kind < 0:  # large and small arguments with a derivative of ordinary size
+        s = rng.choice(['big', 'small', '1e200', '1e-200'])
+        return rng.choice([f'atan2({s}*({term(rng, depth-1, powers)}),{s}*({leaf()}))', f'acosh(1 + {rng.choice(["big", "1e200"])}*abs({term(rng, depth-1, powers)}))',
+                           f'{rng.choice(["sinh", "cosh"])}(709.5 + sin({term(rng, depth-1, powers)})/4)'])
     if kind < 4:
         pair = [term(rng, depth-1, powers), leaf()]
         rng.shuffle(pair)
@@ -230,7 +236,7 @@ def randoms(number):
     for formula, row in zip(formulas, rows):
         check(row[1], f'compiles: {formula}', row[2])
         # none*x is 0 also where x or a power of it overflows
-        judge('random', formula, row, not powers and not re.search('sqrt|acosh', formula), 'none' in formula)
+        judge('random', formula, row, not powers and 'sqrt' not in formula, 'none' in formula)
         totals[0] += 1
         totals[1] += row[3]
         totals[2] += row[6]
@@ -259,7 +265,10 @@ EDGES = ['x^0', '(1/x)^0', '(log(x))^none', 'x^none', 'x^(-1)', 'x^(-2)', 'x^(-9
          '(x*x)^(y > 0)', '(asin(x) < 1) ? x : y', '(x^0.5 > 1) ? x : y', '(acosh(x) > 1) ? x : y', '(x > 0 && asin(x) < 1) ? x : y',
          'asin(x > 0)', 'asin(pa)*x', 'acos(two)*x', 'none^half + x', 'sqrt(x*x + y*y)', 'x/sqrt(x*x + y*y)', 'x/(y*z)', '(x+y)/z', '(y+y)/(y+y)', '(x*y+z)/(x*y+z)', 'exp(x*y)/exp(x*y)', '1/exp(700+y)', 'x/3 - y/7',
          # errors and lost digits that only the second derivatives have
-         'none^1.5 + x', 'x^1.2', 'x^2.5', 'abs(x)^2.5', 'asinh(y^20)', 'asin(z)*acos(z)*atanh(z)', 'tanh(x*y)', 'atan2(y+3,z*z+1)', 'x*abs(x)']
+         'none^1.5 + x', 'x^1.2', 'x^2.5', 'abs(x)^2.5', 'asinh(y^20)', 'asin(z)*acos(z)*atanh(z)', 'tanh(x*y)', 'atan2(y+3,z*z+1)', 'x*abs(x)',
+         # arguments whose squares or exponentials are out of range
+         'atan2(big*x,big)', 'atan2(small*x,small)', 'atan2(big,big*x)', 'atan2(big*x,big*(y+3))', 'atan2(small*(y+3),small*x)', 'acosh(big*(x*x+1))', 'acosh(1+x*x)',
+         'sinh(709.5 + sin(x)/4)', 'cosh(709.5 + sin(x*y)/4)']
 REFUSED = ['id', 'x + valence', 'floor(x)', 'ceil(x)', 'x % 2', 'x imod 2', 'x idiv 2', 'ellipticK(x/9)', 'ellipticE(x/9)',
            'incompleteEllipticF(x,0.1)', 'myattr*x', 'arr[2]*x', 'usr1', 'x*fun(y)', 'x + total_energy', 'x + q0.value',
            'vertex[1].x + y', 'original', '(x > 0) ? id : x', 'x*random']
@@ -274,7 +283,7 @@ def edges():
     check(len(rows) == len(EDGES), 'all edge cases ran', (len(rows), out[-900:]))
     for formula, row in zip(EDGES, rows):
         check(row[1], f'compiles: {formula}', row[2])
-        judge('edge case', formula, row, not re.search('none|neg|half|sqrt|acosh', formula), formula.startswith('none*'))
+        judge('edge case', formula, row, not re.search('none|neg|half|sqrt', formula), formula.startswith('none*'))
         # Leaving a value to the tree is for the sign of a zero and for conditions on inf - inf only.
         check(row[7] <= (300 if 'atan2(0*x' in formula else 60 if 'atan2' in formula else 0), f'edge case {formula} is left to the tree', row)
 

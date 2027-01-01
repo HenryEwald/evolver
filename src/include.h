@@ -656,6 +656,8 @@ extern "C" {
 #define hypot hypotq
 #define exp expq
 #define log logq
+#define log1p log1pq
+#define expm1 expm1q
 #define pow powq
 #define sqrt sqrtq
 #define ceil ceilq
@@ -682,6 +684,8 @@ extern "C" {
 #define hypot hypotl
 #define exp expl
 #define log logl
+#define log1p log1pl
+#define expm1 expm1l
 #define pow powl
 #define sqrt sqrtl
 #define ceil ceill

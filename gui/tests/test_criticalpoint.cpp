@@ -488,6 +488,52 @@ UNIT_SUITE(criticalRestore) {
     }
 }
 
+// FIX-483: the colours of a mode go when Perturb or Load puts another shape in
+// its place, and colours the user gives the facets after that stay.
+UNIT_SUITE(criticalColours) {
+    using namespace Critical;
+    const QString cli = restoreCli();
+    if (cli.isEmpty()) {
+        QTextStream(stdout) << "NOT RUN criticalColours: no bin/evolver above this program and EVOLVER_CAD_GATE_CLI is not set\n";
+        return;
+    }
+    QTemporaryDir dir;
+    QFile fe(dir.filePath("film.fe"));
+    u.check(fe.open(QIODevice::WriteOnly) && fe.write("vertices\n1 0 0 0 fixed\n2 1 0 0 fixed\n3 1 1 0 fixed\n4 0 1 0 fixed\n5 0.5 0.5 0.1\n"
+        "edges\n1 1 2 fixed\n2 2 3 fixed\n3 3 4 fixed\n4 4 1 fixed\n5 1 5\n6 2 5\n7 3 5\n8 4 5\nfaces\n1 1 6 -5\n2 2 7 -6\n3 3 8 -7\n4 4 5 -8\n") > 0, "film written");
+    fe.close();
+    auto colours = [](const char *tag) { return QString("foreach facet ff do printf \"%1 %d %d %d\\n\", ff.id, ff.frontcolor, ff.backcolor\n").arg(tag); };
+    ModeOptions mode; mode.lambda = 1;
+    PerturbOptions perturb; perturb.lambda = 1; perturb.maxSteps = 5; perturb.classify = false; perturb.saved = true;
+    const QString own = "set facet frontcolor green where id < 20\nset facet backcolor yellow where id > 10\n";
+    QFile cmd(dir.filePath("commands.cmd"));
+    u.check(cmd.open(QIODevice::WriteOnly) && cmd.write((definitions() + "r\nr\ng 20\n" + own + colours("BEFORE") + modeCommand(mode) + "\n" + colours("MODE")
+        + perturbCommand(perturb) + "\n" + colours("PERTURB") + modeCommand(([&] { auto again = mode; again.saved = true; return again; })()) + "\n"
+        + loadSideCommand(EngineState{}, 1) + "\n" + colours("LOAD") + "set facet color magenta\n" + colours("USER") + perturbCommand(perturb) + "\n"
+        + loadSideCommand(EngineState{}, -1) + "\n" + restoreCommand(EngineState{}) + "\n" + colours("KEPT") + "print \"DONE\"\n").toUtf8()) > 0, "commands written");
+    cmd.close();
+    QProcess p;
+    p.setProcessChannelMode(QProcess::MergedChannels);
+    p.setWorkingDirectory(dir.path());
+    p.start(cli, {"-x", "-f", "commands.cmd", "film.fe"});
+    p.write("q\nq\n");
+    p.closeWriteChannel();
+    if (!p.waitForFinished(60000)) { p.kill(); p.waitForFinished(5000); }
+    const QString log = QString::fromLocal8Bit(p.readAll());
+    u.check(log.contains("DONE") && !log.contains("ERROR"), "the engine ran every command");
+    if (!log.contains("DONE")) QTextStream(stdout) << log.right(1500) << '\n';
+    const auto before = stateOf(log, "BEFORE"), shown = stateOf(log, "MODE");
+    u.check(before.size() >= 64 && shown.size() == before.size() && shown != before, "Show mode colours the facets");
+    if (before.size() < 64 || shown.size() != before.size() || shown == before)
+        QTextStream(stdout) << before.size() << " rows before, " << shown.size() << " with the mode: " << before.mid(0, 3).join(" | ") << " / " << shown.mid(0, 3).join(" | ") << '\n'
+                            << log.mid(log.indexOf("gui_mode ")).left(300) << '\n';
+    u.check(stateOf(log, "PERTURB") == before, "Perturb gives every facet its own two colours back");
+    u.check(stateOf(log, "LOAD") == before, "a loaded side has them too");
+    u.check(stateOf(log, "USER") != before && stateOf(log, "KEPT") == stateOf(log, "USER"), "later colours of the user stay through Perturb, Load and Restore");
+    const QString text = perturbCommand(perturb);
+    u.check(text.indexOf("gui_cp_f.frontcolor :=") > 0 && text.indexOf("gui_cp_f.frontcolor :=") < text.indexOf("eigenprobe"), "the colours go back before the first push, so a stop keeps them");
+}
+
 // A model may redefine g and r; the generated solves and checks still take the
 // built-in step, so they print and reach the same as without it (FIX-252).
 UNIT_SUITE(builtInLetters) {

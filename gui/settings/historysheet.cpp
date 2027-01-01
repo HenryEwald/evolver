@@ -178,7 +178,7 @@ void HistorySheet::rebuild()
         layout->setContentsMargins(4,4,4,4);
         layout->setSpacing(6);
         auto icon=new QLabel;
-        icon->setPixmap(Theme::icon(sourceIcon(entry.source)).pixmap(16,16));
+        Theme::themed(icon,sourceIcon(entry.source));
         icon->setToolTip(sourceText(entry.source));
         icon->setAccessibleName(sourceText(entry.source));
         layout->addWidget(icon,0,Qt::AlignTop);

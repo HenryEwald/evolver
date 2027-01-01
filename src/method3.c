@@ -61,7 +61,7 @@ REAL facet_2form_integral(struct qinfo *f_info)
 
   for ( m = 0 ; m < gauss2D_num ; m++ )
   { 
-    f_info->gauss_pt[m][2*SDIM] = m; /* kludge for attr interpolation. */
+    f_info->gauss_pt[m][POINT_NUMBER] = m; /* kludge for attr interpolation. */
     for ( i = 0, k = 0 ; i < SDIM ; i++ )
       for ( j = i+1 ; j < SDIM ; j++,k++ )
       { REAL  form = gauss2Dwt[m]*
@@ -96,7 +96,7 @@ REAL facet_2form_integral_grad(struct qinfo *f_info)
   for ( i = 0 ; i < SDIM  ; i++ ) form[i][i] = 0.0;
   for ( m = 0 ; m < gauss2D_num ; m++ )
   { REAL weight = sign*gauss2Dwt[m];
-    f_info->gauss_pt[m][2*SDIM] = m; /* kludge for attr interpolation. */
+    f_info->gauss_pt[m][POINT_NUMBER] = m; /* kludge for attr interpolation. */
     for ( i = 0, k = 0 ; i < SDIM ; i++ ) 
     { for ( n = 0 ; n < SDIM ;n++ ) derivs[i][i][n] = 0.0;
       for ( j = i+1 ; j < SDIM ; j++,k++ ) 
@@ -167,7 +167,7 @@ REAL facet_2form_integral_hess(struct qinfo *f_info)
   }
   for ( m = 0 ; m < gauss2D_num ; m++ )
   { REAL weight = sign*gauss2Dwt[m];
-    f_info->gauss_pt[m][2*SDIM] = m; /* kludge for attr interpolation. */
+    f_info->gauss_pt[m][POINT_NUMBER] = m; /* kludge for attr interpolation. */
     for ( i = 0, k = 0 ; i < SDIM ; i++ ) 
     { for ( j = i+1 ; j < SDIM ; j++,k++ ) 
       { eval_second(mi->expr[k],f_info->gauss_pt[m],SDIM,
@@ -248,7 +248,7 @@ REAL facet_2form_integral_lagrange(struct qinfo *f_info)
      for ( j = i+1 ; j < SDIM ; j++,k++ )
      { for ( m = 0 ; m < gl->gnumpts ; m++ )
        {
-          f_info->gauss_pt[m][2*SDIM] = m; /* kludge for attr interpolation. */
+          f_info->gauss_pt[m][POINT_NUMBER] = m; /* kludge for attr interpolation. */
           form = gl->gausswt[m]*
              eval(mi->expr[k],f_info->gauss_pt[m],f_info->id,NULL);
           value += (f_info->sides[m][0][i]*f_info->sides[m][1][j]
@@ -284,7 +284,7 @@ REAL facet_2form_integral_lagrange_grad(struct qinfo *f_info)
   }
   for ( m = 0 ; m < gl->gnumpts ; m++ )
   { REAL weight = sign*gl->gausswt[m]/2;
-    f_info->gauss_pt[m][2*SDIM] = m; /* kludge for attr interpolation. */
+    f_info->gauss_pt[m][POINT_NUMBER] = m; /* kludge for attr interpolation. */
     for ( i = 0, k = 0 ; i < SDIM ; i++ ) 
     { for ( j = i+1 ; j < SDIM ; j++,k++ ) 
       { eval_all(mi->expr[k],f_info->gauss_pt[m],SDIM,
@@ -347,7 +347,7 @@ REAL facet_2form_integral_lagrange_hess(struct qinfo *f_info)
   }
   for ( m = 0 ; m < gl->gnumpts ; m++ )
     { REAL weight = sign*gl->gausswt[m]/2;
-      f_info->gauss_pt[m][2*SDIM] = m; /* kludge for attr interpolation. */
+      f_info->gauss_pt[m][POINT_NUMBER] = m; /* kludge for attr interpolation. */
       for ( i = 0, k = 0 ; i < SDIM ; i++ ) 
         { for ( j = i+1 ; j < SDIM ; j++,k++ ) 
           { eval_second(mi->expr[k],f_info->gauss_pt[m],
@@ -414,7 +414,7 @@ REAL facet_2form_integral_lagrange_hess(struct qinfo *f_info)
 
                     facet_2form_sq_integral method
 
-Integral of facetwise square of 2-form over facet.  Works in n dim.
+Square of the integral of a 2-form over each facet.  Works in n dim.
 2-form components in method instance expr list in lexicographic order,
 i.e. 01,02,03,12,13,23.  For Andy Hanson's symplectic area minimization.
 
@@ -455,7 +455,7 @@ REAL facet_2form_sq_integral(struct qinfo *f_info)
 
   for ( m = 0 ; m < gauss2D_num ; m++ )
   { 
-    f_info->gauss_pt[m][2*SDIM] = m; /* kludge for attr interpolation. */
+    f_info->gauss_pt[m][POINT_NUMBER] = m; /* kludge for attr interpolation. */
     for ( i = 0, k = 0 ; i < SDIM ; i++ )
       for ( j = i+1 ; j < SDIM ; j++,k++ )
       { REAL  form = gauss2Dwt[m]*
@@ -486,7 +486,7 @@ REAL facet_2form_sq_integral_grad(struct qinfo *f_info)
   for ( i = 0 ; i < SDIM  ; i++ ) form[i][i] = 0.0;
   for ( m = 0 ; m < gauss2D_num ; m++ )
   { REAL weight = gauss2Dwt[m];
-    f_info->gauss_pt[m][2*SDIM] = m; /* kludge for attr interpolation. */
+    f_info->gauss_pt[m][POINT_NUMBER] = m; /* kludge for attr interpolation. */
     for ( i = 0, k = 0 ; i < SDIM ; i++ ) 
     { for ( n = 0 ; n < SDIM ;n++ ) derivs[i][i][n] = 0.0;
       for ( j = i+1 ; j < SDIM ; j++,k++ ) 
@@ -560,11 +560,33 @@ void full_gravity_init(
   struct method_instance *mi
 )
 {
-  /* method modulus is gravitation constant */
-  mi->flags &= FAKE_IMPLICIT;
-  GEN_QUANT(gravity_quantity_num)->modulus = 
-         web.gravflag ? web.grav_const : 0.0;
+  /* tells facet_gravity_density() to include G */
+  mi->flags |= FAKE_IMPLICIT;
 } // end full_gravity_init()
+
+/**********************************************************************************
+*
+*  function: facet_gravity_density()
+*
+*  purpose: density difference across a facet, times G for full_gravity_method
+*/
+
+static REAL facet_gravity_density(
+  facet_id f_id,
+  struct method_instance *mi
+)
+{ REAL gdensity = 0.0;
+  body_id b_id = get_facet_body(f_id);
+
+  if ( valid_id(b_id) )
+    gdensity += get_body_density(b_id);
+  b_id = get_facet_body(facet_inverse(f_id));
+  if ( valid_id(b_id) )
+    gdensity -= get_body_density(b_id);
+  if ( mi->flags & FAKE_IMPLICIT )
+    gdensity *= web.gravflag ? web.grav_const : 0.0;
+  return gdensity;
+} // end facet_gravity_density()
 
 /**************************************************************
 *
@@ -590,7 +612,6 @@ REAL gravity_all(
   REAL sum = 0.0;  /* quadratic z sum of facet */
   REAL djdx[MAXCOORD],djdy[MAXCOORD],dsdz[MAXCOORD];
   REAL c = 1/24.;  /* coefficient */
-  body_id b_id;
   REAL gdensity;
   struct method_instance *mi = METH_INSTANCE(f_info->method);
 
@@ -598,15 +619,9 @@ REAL gravity_all(
   if ( web.modeltype == LAGRANGE )  
       return gravity_all_lagrange(f_info,mode);
 
-  b_id = get_facet_body(f_info->id);
   if ( mi->flags & (IMPLICIT_INSTANCE|FAKE_IMPLICIT) )
   { /* include density difference */
-     gdensity = 0.0;
-     if ( valid_id(b_id) )
-          gdensity += get_body_density(b_id);
-     b_id = get_facet_body(facet_inverse(f_info->id));
-     if ( valid_id(b_id) )
-          gdensity -= get_body_density(b_id);
+     gdensity = facet_gravity_density(f_info->id,mi);
      if ( gdensity == 0.0 )
         return 0.0;
      c *= gdensity;
@@ -684,7 +699,6 @@ REAL gravity_all_q(
   REAL **x,**tang;
   REAL **g=NULL,****h=NULL;
   REAL value = 0.0;
-  body_id b_id;
   REAL gdensity = 1.0;
   struct method_instance *mi = METH_INSTANCE(f_info->method);
 
@@ -700,13 +714,7 @@ REAL gravity_all_q(
 
   if ( mi->flags & (IMPLICIT_INSTANCE|FAKE_IMPLICIT) )
   { /* include density difference */
-     b_id = get_facet_body(f_info->id);
-     gdensity = 0.0;
-     if ( valid_id(b_id) )
-          gdensity += get_body_density(b_id);
-     b_id = get_facet_body(facet_inverse(f_info->id));
-     if ( valid_id(b_id) )
-          gdensity -= get_body_density(b_id);
+     gdensity = facet_gravity_density(f_info->id,mi);
      if ( gdensity == 0.0 ) return 0.0;
   }
 
@@ -773,7 +781,6 @@ REAL gravity_all_lagrange(
 )
 {
   REAL value = 0.0;
-  body_id b_id;
   REAL gdensity = 1.0;
   int i,m,j,k,jj,ii,kk;
   REAL z;
@@ -787,13 +794,7 @@ REAL gravity_all_lagrange(
 
   if ( mi->flags & (IMPLICIT_INSTANCE|FAKE_IMPLICIT) )
   { /* include density difference */
-     b_id = get_facet_body(f_info->id);
-     gdensity = 0.0;
-     if ( valid_id(b_id) )
-          gdensity += get_body_density(b_id);
-     b_id = get_facet_body(facet_inverse(f_info->id));
-     if ( valid_id(b_id) )
-          gdensity -= get_body_density(b_id);
+     gdensity = facet_gravity_density(f_info->id,mi);
      if ( gdensity == 0.0 ) return 0.0;
   }
 
@@ -1151,6 +1152,14 @@ void stress_integral_init(
   if ( web.modeltype != LINEAR )
      kb_error(1783,"stress_integral method only for LINEAR model.\n",RECOVERABLE);
 
+  /* the integrand is evaluated without a point */
+  { struct treenode *node;
+    for ( node = mi->expr[0]->start ; node && node <= mi->expr[0]->root ; node++ )
+      if ( node->type == PUSHPARAM_NODE )
+        kb_error(5920,
+          "stress_integral: scalar_integrand must be a constant component number.\n",
+          RECOVERABLE);
+  }
 } // end stress_integral_init()
 
 /*********************************************************************
@@ -1164,20 +1173,22 @@ void stress_integral_init(
 REAL stress_integral(struct qinfo *f_info)
 { REAL value = 0.0;
   REAL area;
-  REAL ss,st,tt;
-  int stress_comp;
+  REAL big,len;
+  int i,stress_comp;
   REAL un[MAXCOORD];
   REAL density = get_facet_density(f_info->id);
   struct method_instance *mi = METH_INSTANCE(f_info->method);
 
-  ss = SDIM_dot(f_info->sides[0][0],f_info->sides[0][0]);
-  st = SDIM_dot(f_info->sides[0][0],f_info->sides[0][1]);
-  tt = SDIM_dot(f_info->sides[0][1],f_info->sides[0][1]);
-  area = sqrt(ss*tt-st*st)/2;
-  un[0] = f_info->normal[0]/(2*area);
-  un[1] = f_info->normal[1]/(2*area);
-  un[2] = f_info->normal[2]/(2*area);
-
+  /* The area is taken from the normal, since the Gram determinant of the
+     sides of a thin facet can round to 0.  Dividing by the largest component
+     first keeps the squares in range. */
+  for ( i = 0, big = 0.0 ; i < 3 ; i++ )
+    if ( fabs(f_info->normal[i]) > big ) big = fabs(f_info->normal[i]);
+  if ( big == 0.0 ) return 0.0;
+  for ( i = 0 ; i < 3 ; i++ ) un[i] = f_info->normal[i]/big;
+  len = sqrt(un[0]*un[0] + un[1]*un[1] + un[2]*un[2]);
+  for ( i = 0 ; i < 3 ; i++ ) un[i] /= len;
+  area = big*len/2;
 
   stress_comp = (int)eval(mi->expr[0],NULL,f_info->id,NULL);
 
@@ -1267,7 +1278,7 @@ void q_facet_volume_init(
 *  purpose: value of volume integral on facet
 */
 
-REAL q_facet_volume(struct qinfo *f_info)
+static REAL facet_volume_value(struct qinfo *f_info)
 { REAL **x,**s;
   REAL vol;
 
@@ -1281,7 +1292,7 @@ REAL q_facet_volume(struct qinfo *f_info)
   vol =  (x[0][2]+x[1][2]+x[2][2])*(s[0][0]*s[1][1] - s[0][1]*s[1][0])/6;
  
   return vol;
-} // end q_facet_volume()
+} // end facet_volume_value()
 
 /**********************************************************************
 *
@@ -1290,7 +1301,7 @@ REAL q_facet_volume(struct qinfo *f_info)
 *  purpose: gradient and value of volume integral on quadratic facet
 */
 
-REAL q_facet_volume_grad(struct qinfo *f_info)
+static REAL facet_volume_grad(struct qinfo *f_info)
 { REAL **x;
   REAL zsum,ssum;
 
@@ -1313,7 +1324,7 @@ REAL q_facet_volume_grad(struct qinfo *f_info)
    f_info->grad[2][1] = zsum*(x[1][0]-x[0][0]);
    f_info->grad[2][2] = ssum/6;
    return zsum*ssum;
-} // end q_facet_volume_grad()
+} // end facet_volume_grad()
 
 /**********************************************************************
 *
@@ -1322,7 +1333,7 @@ REAL q_facet_volume_grad(struct qinfo *f_info)
 *  purpose: hessian, grad, and value of volume integral on quadratic facet
 */
 
-REAL q_facet_volume_hess(struct qinfo *f_info)
+static REAL facet_volume_hess(struct qinfo *f_info)
 { REAL **x,****h;
   REAL zsum,ssum;
   int i;
@@ -1362,7 +1373,54 @@ REAL q_facet_volume_hess(struct qinfo *f_info)
   }
 
   return zsum*ssum;
-} // end  q_facet_volume_hess()
+} // end  facet_volume_hess()
+
+/**********************************************************************
+*
+*  functions: q_facet_volume(), q_facet_volume_grad(), q_facet_volume_hess()
+*             and the same for facet_torus_volume
+*
+*  purpose: apply facet_method_sign() to the volume integrals above
+*/
+
+static REAL signed_volume(
+  struct qinfo *f_info,
+  REAL value,
+  int order  /* 0 value, 1 gradient, 2 hessian */
+)
+{ int i,j,k,m;
+
+  if ( facet_method_sign(f_info) > 0.0 ) return value;
+  if ( order > 0 )
+    for ( i = 0 ; i < f_info->vcount ; i++ )
+      for ( j = 0 ; j < SDIM ; j++ )
+        f_info->grad[i][j] = -f_info->grad[i][j];
+  if ( order > 1 )
+    for ( i = 0 ; i < f_info->vcount ; i++ )
+      for ( k = 0 ; k < f_info->vcount ; k++ )
+        for ( j = 0 ; j < SDIM ; j++ )
+          for ( m = 0 ; m < SDIM ; m++ )
+            f_info->hess[i][k][j][m] = -f_info->hess[i][k][j][m];
+  return -value;
+} // end signed_volume()
+
+REAL q_facet_volume(struct qinfo *f_info)
+{ return signed_volume(f_info,facet_volume_value(f_info),0); }
+
+REAL q_facet_volume_grad(struct qinfo *f_info)
+{ return signed_volume(f_info,facet_volume_grad(f_info),1); }
+
+REAL q_facet_volume_hess(struct qinfo *f_info)
+{ return signed_volume(f_info,facet_volume_hess(f_info),2); }
+
+REAL facet_torus_volume_value(struct qinfo *f_info)
+{ return signed_volume(f_info,q_facet_torus_volume(f_info),0); }
+
+REAL facet_torus_volume_grad(struct qinfo *f_info)
+{ return signed_volume(f_info,q_facet_torus_volume_grad(f_info),1); }
+
+REAL facet_torus_volume_hess(struct qinfo *f_info)
+{ return signed_volume(f_info,q_facet_torus_volume_hess(f_info),2); }
 
 
 
@@ -1439,6 +1497,9 @@ void facet_general_init(
   if ( web.dimension != 2 )
      kb_error(1788,"facet_general_integral method only for surface dimension 2.\n",RECOVERABLE);
 
+  if ( SDIM != 3 ) /* the normal is a cross product */
+     kb_error(5904,"facet_general_integral method only for 3D space; use facet_general_hi_d_integral in higher dimensions.\n",RECOVERABLE);
+
 } // end facet_general_init()
 
 /*********************************************************************
@@ -1452,7 +1513,7 @@ void facet_general_init(
 REAL facet_general_value(struct qinfo *f_info)
 { int m,k;
   REAL value = 0.0;
-  REAL z[2*MAXCOORD+1];  /*  pointers to coord and tangent */
+  REAL z[MAXPARTIALS+1];  /*  pointers to coord and tangent */
   REAL sign = (get_fattr(f_info->id) & NEGBOUNDARY) ? -1.0 : 1.0;
   REAL *normal = z+SDIM;
   struct method_instance *mi = METH_INSTANCE(f_info->method);
@@ -1467,7 +1528,7 @@ REAL facet_general_value(struct qinfo *f_info)
     cross_prod(f_info->sides[m][0],f_info->sides[m][1],normal);
     if ( sign == -1.0 ) 
         for ( k = 0 ; k < SDIM ; k++ ) z[k+SDIM] *= sign ; 
-    z[2*SDIM] = m; /* kludge for attr interpolation. */
+    z[POINT_NUMBER] = m; /* kludge for attr interpolation. */
     value += gauss2Dwt[m]*eval(mi->expr[0],z,f_info->id,NULL);
   }
   facet_general_flag = 0;
@@ -1487,7 +1548,7 @@ REAL facet_general_grad(struct qinfo *f_info)
   REAL value = 0.0;
   REAL val;
   REAL derivs[2*MAXCOORD];
-  REAL z[2*MAXCOORD+1];  /*  pointers to coord and tangent */
+  REAL z[MAXPARTIALS+1];  /*  pointers to coord and tangent */
   REAL sign = (get_fattr(f_info->id) & NEGBOUNDARY) ? -1.0 : 1.0;
   REAL *normal = z+SDIM;
   struct method_instance *mi = METH_INSTANCE(f_info->method);
@@ -1500,7 +1561,7 @@ REAL facet_general_grad(struct qinfo *f_info)
   { 
      REAL coeff = gauss2Dwt[m]/web.simplex_factorial; 
      REAL **s = f_info->sides[m];
-     z[2*SDIM] = m; /* kludge for attr interpolation. */
+     z[POINT_NUMBER] = m; /* kludge for attr interpolation. */
      for ( k = 0 ; k < SDIM ; k++ ) z[k] = f_info->gauss_pt[m][k]; 
      cross_prod(f_info->sides[m][0],f_info->sides[m][1],normal);
      if ( sign == -1.0 ) 
@@ -1535,7 +1596,7 @@ REAL facet_general_hess(struct qinfo *f_info)
   REAL value = 0.0;
   REAL val;
   REAL derivs[2*MAXCOORD];
-  REAL z[2*MAXCOORD+1];  /*  pointers to coord and tangent */
+  REAL z[MAXPARTIALS+1];  /*  pointers to coord and tangent */
   MAT2D(second,2*MAXCOORD,2*MAXCOORD); /* second derivatives */
   REAL sign = (get_fattr(f_info->id) & NEGBOUNDARY) ? -1.0 : 1.0;
   REAL *normal = z+SDIM;
@@ -1550,7 +1611,7 @@ REAL facet_general_hess(struct qinfo *f_info)
      REAL coeff = gauss2Dwt[m]/web.simplex_factorial;
      REAL **gpd = gpolypartial[m];
      REAL **s = f_info->sides[m];
-     z[2*SDIM] = m; /* kludge for attr interpolation. */
+     z[POINT_NUMBER] = m; /* kludge for attr interpolation. */
      for ( k = 0 ; k < SDIM ; k++ ) z[k] = f_info->gauss_pt[m][k]; 
      cross_prod(f_info->sides[m][0],f_info->sides[m][1],normal);
      if ( sign == -1.0 ) 
@@ -1629,7 +1690,7 @@ REAL facet_general_hess(struct qinfo *f_info)
 REAL facet_general_value_lagr(struct qinfo *f_info)
 { int m,k;
   REAL value = 0.0;
-  REAL z[2*MAXCOORD+1];  /*  pointers to coord and tangent */
+  REAL z[MAXPARTIALS+1];  /*  pointers to coord and tangent */
   REAL sign = (get_fattr(f_info->id) & NEGBOUNDARY) ? -1.0 : 1.0;
   int dim = web.dimension;
   struct gauss_lag *gl = &gauss_lagrange[dim][web.gauss2D_order];
@@ -1642,7 +1703,7 @@ REAL facet_general_value_lagr(struct qinfo *f_info)
     cross_prod(f_info->sides[m][0],f_info->sides[m][1],normal);
     if ( sign == -1.0 ) 
         for ( k = 0 ; k < SDIM ; k++ ) z[k+SDIM] *= sign ; 
-    z[2*SDIM] = m; /* kludge for attr interpolation. */
+    z[POINT_NUMBER] = m; /* kludge for attr interpolation. */
     value += gl->gausswt[m]*eval(mi->expr[0],z,f_info->id,NULL);
   }
   facet_general_flag = 0;
@@ -1662,7 +1723,7 @@ REAL facet_general_grad_lagr(struct qinfo *f_info)
   REAL value = 0.0;
   REAL val;
   REAL derivs[2*MAXCOORD];
-  REAL z[2*MAXCOORD+1];  /*  pointers to coord and tangent */
+  REAL z[MAXPARTIALS+1];  /*  pointers to coord and tangent */
   REAL sign = (get_fattr(f_info->id) & NEGBOUNDARY) ? -1.0 : 1.0;
   int dim = web.dimension;
   struct gauss_lag *gl = &gauss_lagrange[dim][web.gauss2D_order];
@@ -1674,7 +1735,7 @@ REAL facet_general_grad_lagr(struct qinfo *f_info)
   { 
      REAL coeff = gl->gausswt[m]/web.simplex_factorial;
      REAL **s = f_info->sides[m];
-     z[2*SDIM] = m; /* kludge for attr interpolation. */
+     z[POINT_NUMBER] = m; /* kludge for attr interpolation. */
      for ( k = 0 ; k < SDIM ; k++ ) z[k] = f_info->gauss_pt[m][k]; 
      cross_prod(f_info->sides[m][0],f_info->sides[m][1],normal);
      if ( sign == -1.0 ) 
@@ -1709,7 +1770,7 @@ REAL facet_general_hess_lagr(struct qinfo *f_info)
   REAL value = 0.0;
   REAL val;
   REAL derivs[2*MAXCOORD];
-  REAL z[2*MAXCOORD+1];  /*  pointers to coord and tangent */
+  REAL z[MAXPARTIALS+1];  /*  pointers to coord and tangent */
   MAT2D(second,2*MAXCOORD,2*MAXCOORD); /* second derivatives */
   REAL sign = (get_fattr(f_info->id) & NEGBOUNDARY) ? -1.0 : 1.0;
   int dim = web.dimension;
@@ -1723,7 +1784,7 @@ REAL facet_general_hess_lagr(struct qinfo *f_info)
      REAL coeff = gl->gausswt[m]/web.simplex_factorial;
      REAL **gpd = gl->gpolypart[m];
      REAL **s = f_info->sides[m];
-     z[2*SDIM] = m; /* kludge for attr interpolation. */
+     z[POINT_NUMBER] = m; /* kludge for attr interpolation. */
      for ( k = 0 ; k < SDIM ; k++ ) z[k] = f_info->gauss_pt[m][k]; 
      cross_prod(f_info->sides[m][0],f_info->sides[m][1],normal);
      if ( sign == -1.0 ) 
@@ -1815,7 +1876,7 @@ void facet_general_hi_d_init(
   if ( web.modeltype == LAGRANGE )
       kb_error(3679,"facet_general_hi_d_integral method does not do Lagrange model.\n",RECOVERABLE);
 
-} // end facet_general_init()
+} // end facet_general_hi_d_init()
 
 /*********************************************************************
 *
@@ -1828,7 +1889,7 @@ void facet_general_hi_d_init(
 REAL facet_general_hi_d_value(struct qinfo *f_info)
 { int m,k,kk,j;
   REAL value = 0.0;
-  REAL z[MAXCOORD+(MAXCOORD*(MAXCOORD-1))/2+1];  /* coords and 2-vector components */
+  REAL z[MAXPARTIALS+1];  /* coords and 2-vector components */
   REAL sign = (get_fattr(f_info->id) & NEGBOUNDARY) ? -1.0 : 1.0;
   struct method_instance *mi = METH_INSTANCE(f_info->method);
 
@@ -1841,7 +1902,7 @@ REAL facet_general_hi_d_value(struct qinfo *f_info)
       for ( kk = k+1 ; kk < SDIM ; kk++, j++ )
       { z[j] = sign*(s[0][k]*s[1][kk] - s[0][kk]*s[1][k]);
       } 
-    z[SDIM+(SDIM*(SDIM-1))/2] = m; /* kludge for attr interpolation. */
+    z[POINT_NUMBER] = m; /* kludge for attr interpolation. */
     value += gauss2Dwt[m]*eval(mi->expr[0],z,f_info->id,NULL);
   }
   facet_general_flag = 0;
@@ -1860,8 +1921,8 @@ REAL facet_general_hi_d_grad(struct qinfo *f_info)
 { int m,j,k,kk,n;
   REAL value = 0.0;
   REAL val;
-  REAL derivs[MAXCOORD+(MAXCOORD*(MAXCOORD-1))/2];
-  REAL z[MAXCOORD+(MAXCOORD*(MAXCOORD-1))/2+1];  /*  pointers to coord and tangent */
+  REAL derivs[MAXPARTIALS];
+  REAL z[MAXPARTIALS+1];  /*  pointers to coord and tangent */
   REAL sign = (get_fattr(f_info->id) & NEGBOUNDARY) ? -1.0 : 1.0;
   struct method_instance *mi = METH_INSTANCE(f_info->method);
 
@@ -1876,7 +1937,7 @@ REAL facet_general_hi_d_grad(struct qinfo *f_info)
       for ( kk = k+1 ; kk < SDIM ; kk++, j++ )
       { z[j] = sign*(s[0][k]*s[1][kk] - s[0][kk]*s[1][k]);
       } 
-    z[SDIM+(SDIM*(SDIM-1))/2] = m; /* kludge for attr interpolation. */
+    z[POINT_NUMBER] = m; /* kludge for attr interpolation. */
 
      eval_all(mi->expr[0],z,SDIM+(SDIM*(SDIM-1))/2,&val,derivs,f_info->id);
      value += coeff*val;
@@ -1908,9 +1969,9 @@ REAL facet_general_hi_d_hess(struct qinfo *f_info)
 { int m,j,k,kk,J,n,K,I,N,i;
   REAL value = 0.0;
   REAL val;
-  REAL derivs[MAXCOORD+(MAXCOORD*(MAXCOORD-1))/2];
-  REAL z[MAXCOORD+(MAXCOORD*(MAXCOORD-1))/2+1];  /*  pointers to coord and tangent */
-  MAT2D(second,MAXCOORD+(MAXCOORD*(MAXCOORD-1))/2,MAXCOORD+(MAXCOORD*(MAXCOORD-1))/2); /* second derivatives */
+  REAL derivs[MAXPARTIALS];
+  REAL z[MAXPARTIALS+1];  /*  pointers to coord and tangent */
+  MAT2D(second,MAXPARTIALS,MAXPARTIALS); /* second derivatives */
   REAL sign = (get_fattr(f_info->id) & NEGBOUNDARY) ? -1.0 : 1.0;
   struct method_instance *mi = METH_INSTANCE(f_info->method);
 
@@ -1924,15 +1985,13 @@ REAL facet_general_hi_d_hess(struct qinfo *f_info)
       for ( kk = k+1 ; kk < SDIM ; kk++, j++ )
       { z[j] = sign*(s[0][k]*s[1][kk] - s[0][kk]*s[1][k]);
       } 
-    z[SDIM+(SDIM*(SDIM-1))/2] = m; /* kludge for attr interpolation. */
+    z[POINT_NUMBER] = m; /* kludge for attr interpolation. */
 
     eval_second(mi->expr[0],z,SDIM+(SDIM*(SDIM-1))/2,&val,derivs,second,f_info->id);
     value += coeff*val;
      
      for ( n = 0 ; n < ctrl_num ; n++ )
-     {  
-
-       for ( k = 0 ; k < SDIM ; k++ )
+     { for ( k = 0 ; k < SDIM ; k++ )
          f_info->grad[n][k] += coeff*gpoly[m][n]*derivs[k];
        for ( k = 0, j = SDIM ; k < SDIM ; k++ )
          for ( kk = k+1 ; kk < SDIM ; kk++,j++ )
@@ -1940,14 +1999,16 @@ REAL facet_general_hi_d_hess(struct qinfo *f_info)
              f_info->grad[n][k] += coeff*sign*derivs[j]*(s[1][kk]*gpd[0][n]-s[0][kk]*gpd[1][n]);
              f_info->grad[n][kk] += coeff*sign*derivs[j]*(s[0][k]*gpd[1][n]-s[1][k]*gpd[0][n]);
          }
-      
- 
-#define INX(i,j) (SDIM + i*SDIM -(i*(i+1))/2 + j - i - 1)
-#define ziknk(i,k,n) (s[0][i]*gpd[1][n]-s[1][i]*gpd[0][n])
-#define zkjnk(j,k,n) (s[1][j]*gpd[0][n]-s[0][j]*gpd[1][n])
+     }
 
-       /* hessian, see facet_general_hi_d.tex */
-       for ( n = 0 ; n < ctrl_num ; n++ )
+/* Place of the oriented component z_ij, i < j, and its derivatives by
+   coordinates k of control point n: z_ik by k, and z_kj by k. */
+#define INX(i,j) (SDIM + i*SDIM -(i*(i+1))/2 + j - i - 1)
+#define ziknk(i,k,n) (sign*(s[0][i]*gpd[1][n]-s[1][i]*gpd[0][n]))
+#define zkjnk(j,k,n) (sign*(s[1][j]*gpd[0][n]-s[0][j]*gpd[1][n]))
+
+     /* hessian, see facet_general_hi_d.tex */
+     for ( n = 0 ; n < ctrl_num ; n++ )
          for ( N = 0 ; N < ctrl_num ; N++ )
            for ( k = 0 ; k < SDIM ; k++ )
              for ( K = 0 ; K < SDIM ; K++ )
@@ -1978,14 +2039,12 @@ REAL facet_general_hi_d_hess(struct qinfo *f_info)
                  sum += sum2*ziknk(i,k,n);
                }
                if ( k < K ) 
-                 sum += derivs[INX(k,K)]*(gpd[1][N]*gpd[0][n] - gpd[1][n]*gpd[0][N]);
+                 sum += sign*derivs[INX(k,K)]*(gpd[1][N]*gpd[0][n] - gpd[1][n]*gpd[0][N]);
                if ( K < k )
-                 sum += derivs[INX(K,k)]*(gpd[1][n]*gpd[0][N] - gpd[1][N]*gpd[0][n]);
+                 sum += sign*derivs[INX(K,k)]*(gpd[1][n]*gpd[0][N] - gpd[1][N]*gpd[0][n]);
 
                f_info->hess[n][N][k][K] += coeff*sum;
-                              
-         }
-     }
+             }
   }
   facet_general_flag = 0;
   return value; 

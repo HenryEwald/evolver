@@ -973,7 +973,8 @@ Escape closes it, warnings and errors stay until closed, and the clock button
 in the status bar lists the last 20. A failed command opens a banner under the
 header with <b>Edit in Console</b>. When Learn has a guide for the error, the
 banner also has <b>Fix guide</b>, which opens the guide&rsquo;s details; so do the
-right-click menus of the Editor&rsquo;s Problems and of the Design checks. When the
+right-click menus of the Editor&rsquo;s Problems and of the Design checks. A notice offers
+the guide for an engine warning, once for each command. When the
 Console is scrolled up, new output
 is counted in a &ldquo;&darr; n new lines&rdquo; button; Ctrl+End jumps to the
 end. Double-clicking a splitter handle, or the edge of the Evolve panel or
@@ -1052,12 +1053,12 @@ and Detach. Solver settings follow. Stop is enabled while a command runs.
 Changing the displayed stage sends no engine command and creates no Undo entry.</p>
 <p>Matching provenance enables translucent wall ghosts in Explore / Evolve.
 Ghosts cannot be selected. Loading another model clears them. Pinned rings use
-sliding circle boundaries; the missing disks' volume and gravity are retained
+circle boundaries with fixed vertices and edges; the missing disks' volume and gravity are retained
 as constants. Spherical cap support_radius declares a curved base. Cylinder
 inner_radius and top_shift_x/y declare annular or skewed initial geometry.
 Liquid target_volume uses cubed design length units.</p>
 <p>Pinned straight curves accept a declared convex closed line loop in a sketch.
-Corners stay fixed and interior vertices slide along the lines. The omitted
+Their vertices and edges are fixed. The omitted
 polygon contributes exact volume and gravity constants. The constrained sketch
 solver and interactive sketch editor arrive in the Sketch phase.</p>
 <h2 id="section-plane">Section plane</h2>
@@ -1668,7 +1669,11 @@ select its feature. A row may carry one Fix (for example <i>Change shape to
 Plug</i> for <code>seed_too_big</code>, <i>Move anchor onto the wall</i> for
 <code>seed_outside</code>, <i>Use a finer mesh</i> for
 <code>mesh_coarse</code>); a Fix is one Undo entry. Errors block Generate, and
-its tooltip names the first one. Warnings join the study warnings. Checks are
+its tooltip names the first one. <i>Make it a Tube wall</i>, for
+<code>guard_missing</code>, puts the wall into the model as a one-sided
+constraint on a liquid that starts inside it. The contact angle acts only if the
+liquid starts on the wall. A liquid that starts across the wall or just outside it
+is not held, so the warning stays. Warnings join the study warnings. Checks are
 advisory geometry: the engine decides energies and stability. Contact angles of
 90&deg; or more on a Tube wall are reported as unvalidated
 (<code>theta_unvalidated</code>).</p>
@@ -2922,7 +2927,10 @@ the first must pass and the second must not.</p>
 engine or the open design and say whether it has to be near, below or above a number,
 or exactly a text. Use the current value fills in what it is now, with a suggested
 tolerance to change. Add outcome asks for something that has to finish, from what was
-seen while Test or Record was on. A <strong>challenge</strong> is a list of
+seen while Test or Record was on. For a command, Pattern of the command says which
+commands count: write <code>.*</code> for a part the learner may choose, such as a file
+name. The line below the field says whether the pattern still matches the recorded
+command. A pattern that matches every command is not used. A <strong>challenge</strong> is a list of
 operations in the order the learner has to carry them out.</p>
 <h4 id="learn-make-test">Test, check and save</h4>
 <p>Test plays the tutorial from the start, and the button beside it from the selected

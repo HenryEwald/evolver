@@ -80,6 +80,47 @@ REAL real_asinh(
   return asinh(x);
 }
 
+/*************************************************************************
+*
+*  functions: real_acosh(), acosh_slope()
+*
+*  purpose: acosh(x) for x >= 1 and its derivative for x > 1. They use x-1,
+*           which is exact near 1, and do not square a large argument.
+*/
+
+REAL real_acosh(
+  REAL x
+)
+{ REAL t = x - 1;
+  if ( x > 1e20 )  /* sqrt(x*x-1) is x to all digits */
+    return log(x) + log(2.0);
+  return log1p(t + sqrt(t*(t + 2)));
+}
+
+REAL acosh_slope(
+  REAL x
+)
+{ return x > 1e20 ? 1/x : 1/sqrt((x - 1)*(x + 1));
+}
+
+/*************************************************************************
+*
+*  function: atan2_scale()
+*
+*  purpose: Number to divide both arguments of atan2() by, and also their
+*           derivatives, before the derivatives of atan2() are formed. These
+*           do not depend on a common factor, but the squares of the arguments
+*           can be out of range. It is 1 for arguments of ordinary size.
+*/
+
+REAL atan2_scale(
+  REAL y,
+  REAL x
+)
+{ REAL size = fabs(x) > fabs(y) ? fabs(x) : fabs(y);
+  return (size > 1e50 || (size < 1e-50 && size > 0.0)) ? size : 1.0;
+}
+
 /*****************************************************************
 *
 *  Function power_partials()
@@ -188,11 +229,17 @@ static void eval_all_nodes(
 {
   int i,n;
   REAL x,y;
-  struct estack { REAL value, deriv[2*MAXCOORD]; } localstack[100];
+  struct estack { REAL value, deriv[MAXPARTIALS]; } localstack[100];
   struct estack *stacktop = localstack;
   struct treenode *node;
   element_id id;
   struct locallist_t *localbase = ex->locals;
+
+  if ( pcount > MAXPARTIALS )
+  { sprintf(errmsg,"More variables (%d) than the maximum %d in eval_all().\n",
+      pcount,MAXPARTIALS);
+    kb_error(7009,errmsg,RECOVERABLE);
+  }
 
   for ( i = 0 ; i < pcount ; i++ )
       stacktop->deriv[i] = 0.0;
@@ -201,9 +248,6 @@ static void eval_all_nodes(
   if ( ex->start == NULL )
      kb_error(1017,"Internal error: eval_all expression node null.\n",
        RECOVERABLE);
-
-  if ( pcount > 2*MAXCOORD )
-      kb_error(7009,"More variables than 2*MAXCOORD in eval_all().\n",RECOVERABLE);
 
   if ( perf_enabled ) perf_formula_begin(PERF_TREE_WALKS);
   for ( node = ex->start+1 ; ; node++ )
@@ -505,11 +549,14 @@ static void eval_all_nodes(
            break;
   
       case DYNAMIC_LOAD_FUNC_NODE:
-           (*node->op1.funcptr)(FUNC_DERIV,params,(struct dstack*)(++stacktop));
+           stacktop++;
+           FIRST = 0.0;  /* the function may not set all of them */
+           (*node->op1.funcptr)(FUNC_DERIV,params,(struct dstack*)stacktop);
            break;
 
       case USERFUNC_NODE:
            stacktop++;
+           FIRST = 0.0;
            stacktop->value =
              (*userfunc_deriv[node->op1.userfunc])(params,stacktop->deriv);
            break;
@@ -799,6 +846,16 @@ static void eval_all_nodes(
         y = stacktop[0].value;
         x = stacktop[1].value;
         stacktop->value = atan2(y,x);
+        { REAL scale = atan2_scale(y,x);
+          if ( scale != 1.0 )
+          { x /= scale;
+            y /= scale;
+            for ( i = 0 ; i < pcount ; i++ )
+            { stacktop[0].deriv[i] /= scale;
+              stacktop[1].deriv[i] /= scale;
+            }
+          }
+        }
         for ( i = 0 ; i < pcount ; i++ )
              stacktop->deriv[i] = (x*stacktop[0].deriv[i]
                  - y*stacktop[1].deriv[i])/(x*x + y*y);
@@ -920,19 +977,17 @@ static void eval_all_nodes(
         break;
 
       case SINH_NODE:
-        y = exp(stacktop->value);
-        x = (y+1/y)/2;
+        x = cosh(stacktop->value);
         for ( i = 0 ; i < pcount ; i++ )
              stacktop->deriv[i] *= x;
-        stacktop->value = (y-1/y)/2;
+        stacktop->value = sinh(stacktop->value);
         break;
 
       case COSH_NODE:
-        y = exp(stacktop->value);
-        x = (y-1/y)/2;
+        x = sinh(stacktop->value);
         for ( i = 0 ; i < pcount ; i++ )
              stacktop->deriv[i] *= x;
-        stacktop->value = (y+1/y)/2;
+        stacktop->value = cosh(stacktop->value);
         break;
 
       case TANH_NODE:
@@ -950,10 +1005,9 @@ static void eval_all_nodes(
       case ACOSH_NODE:
            if ( stacktop->value <= 1.0 )
              kb_error(2490,"Acosh argument less than 1.\n",RECOVERABLE);
-           y = 1/sqrt(stacktop->value*stacktop->value - 1);
+           y = acosh_slope(stacktop->value);
            FIRST *= y;
-           stacktop->value = 2*log(sqrt(stacktop->value + 1) +
-                 sqrt(stacktop->value - 1)) - log(2.0);
+           stacktop->value = real_acosh(stacktop->value);
            break;
 
       case ATANH_NODE:
@@ -1333,14 +1387,14 @@ static void eval_all_nodes(
          if ( id_type(id) != node->op2.eltype )
          { if ( (id_type(id)==EDGE) && (node->op2.eltype==VERTEX) && params )
            { ext = EXTRAS(VERTEX) + n;
-             (++stacktop)->value = interp_edge_attribute(id,ext,spot,(int)params[2*SDIM]);
+             (++stacktop)->value = interp_edge_attribute(id,ext,spot,(int)params[POINT_NUMBER]);
              FIRST = 0.0;
              break;
            }
            else 
            if ( (id_type(id)==FACET) && (node->op2.eltype==VERTEX) && params )
            { ext = EXTRAS(VERTEX) + n;
-             (++stacktop)->value = interp_facet_attribute(id,ext,spot,(int)params[2*SDIM]);
+             (++stacktop)->value = interp_facet_attribute(id,ext,spot,(int)params[POINT_NUMBER]);
              FIRST = 0.0;
              break;
            }
@@ -1709,6 +1763,7 @@ void eval_all(
 {
   int entry = EF_HAS_ENTRY(ex,params);
 
+  if ( valid_id(q_id) ) SET_FILE_ELEMENT(q_id);
   if ( entry && ef_eval(ex,params,pcount,1,fval,partials,NULL) ) return;
   eval_all_nodes(ex,params,pcount,fval,partials,q_id);
   if ( entry ) ef_check(ex,params,pcount,1,fval,partials,NULL);
