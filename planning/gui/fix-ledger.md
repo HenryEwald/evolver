@@ -6456,7 +6456,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: the card puts the dialog's place first when the dialog is built ("Editor > Rename preview").
 - Session: Claude Code, 2026-12-27 (Learn relay, T5)
 - Recorded: Class "product"; Origin "Control help"
-- Status: open
+- Status: Verified | (a96eea94, [checks](validation/open-issues/help/checks.txt))
 
 ### FIX-478: cancelling the Rename preview can complete a target.changed step
 
@@ -6644,7 +6644,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: The lessons target the Study panel and name the field in the text; the walks use object names.
 - Session: Claude Code, 2026-12-29 (Learn Task 60)
 - Triage: open
-- Status: Reported
+- Status: Verified | (a96eea94, [checks](validation/open-issues/help/checks.txt))
 
 ### FIX-503: Run sweep stays off after Study apply and asks to configure a sweep that is configured
 
@@ -6742,7 +6742,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-29 (Learn Task 55)
 - Triage: `gui/help/controls.json`, the entry whose related control is `display.clip_view`.
 - Recorded: Class "product"; Origin "writing the tutorial `view`"
-- Status: open
+- Status: Verified | (a96eea94, [checks](validation/open-issues/help/checks.txt))
 
 ### FIX-497: Help of the camera controls says they send view_matrix
 
@@ -6758,7 +6758,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-29 (Learn Task 55)
 - Triage: about 20 entries; search the catalog for `view_matrix`. Their `command` fields need the same check.
 - Recorded: Class "product"; Origin "writing the tutorial `view`"
-- Status: open
+- Status: Verified | (a96eea94, [checks](validation/open-issues/help/checks.txt))
 
 ### FIX-496: manual_lookup does not find the user guide sections that control help names
 
@@ -6773,7 +6773,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: `learn_search` finds the tutorial and the controls.
 - Session: Claude Code, 2026-12-29 (Learn Task 54)
 - Recorded: Class "product"; Origin "agent trial, "how do I turn my drop into something I can 3D print?""
-- Status: open
+- Status: Verified | (a96eea94, [checks](validation/open-issues/help/checks.txt))
 
 ### FIX-495: Tutorials cannot write their files in test mode
 
@@ -7122,7 +7122,7 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2026-12-25 (SE-FIT lesson)
 - Triage: not investigated.
 - Recorded: Origin "Control help"
-- Status: open
+- Status: Verified | (a96eea94, [checks](validation/open-issues/help/checks.txt))
 
 ### FIX-513: Full gravity can write before the quantity array during initialization
 
@@ -9937,4 +9937,36 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Workaround: not tried; more Hessian steps may reach the value
 - Session: Claude Code, 2027-01-01 (open issues relay, task 42)
 - Triage: reproduced, cause not known. Typed into the command line program, `g 5; r; g 5; r; g 5` and five Hessian steps on mound.fe give the same digits as the baseline program, so compare the sessions of the lessons next.
+- Status: Reproduced
+
+### FIX-744: most dialogs have no control help
+
+- Date: 2027-01-01
+- Build: a96eea94
+- Kind: unusable
+- Class: application
+- Origin: existing
+- Tried: compared the inputs of each file that makes a dialog with `gui/help/controls.json`.
+- Observed: the inputs of these dialogs have no entry: Appearance, Report broken, Import CAD and its section, face and body dialogs, Reimport, Connect agent, Automation, Command help, Working directory, Settings, Profiles, Startup options, the tutorial list and the template list.
+- Expected: each input has an entry whose `how` starts with the way to open the dialog.
+- Evidence: the list `formsWithoutHelp()` in `gui/tests/test_controlhelp_lint.cpp`; [checks](validation/open-issues/help/checks.txt)
+- Workaround: the labels and tooltips of the dialogs
+- Session: Claude Code, 2027-01-01 (open issues relay, task 44)
+- Triage: move each file from `formsWithoutHelp()` to `forms()` when its entries are written. Files with entries for controls outside their dialog stay in the list.
+- Status: Reproduced
+
+### FIX-745: Section plane stays disabled after a switch from Design to Explore / Evolve
+
+- Date: 2027-01-01
+- Build: a96eea94
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: route control-help: select Design, select Evolve, then trigger `actionSectionPlane`.
+- Observed: nothing happens, although `sectionRefusal()` gives no reason. The control is enabled again with the next state of the engine.
+- Expected: Section plane can be used at once.
+- Evidence: [checks](validation/open-issues/help/checks.txt)
+- Workaround: send a command, or press Refresh state.
+- Session: Claude Code, 2027-01-01 (open issues relay, task 44)
+- Triage: read in the source: `Viewport::setCameraMode()` calls `cancelSection()`, which renews the control, before it changes the mode, and does not renew it after. A call of `notifySection()` at its end should do.
 - Status: Reproduced

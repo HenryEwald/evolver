@@ -101,7 +101,7 @@ Close documentation entries with the code of their group, so the manual describe
 | 22 | Evolve panels, settings and sketch | 479 483 484 486 487 630 | `evolution.cpp`, `learnwindow.cpp`, Stability panel | `critical-point`, `evolution`, `settings`, `learn`, `sketch-tools` |
 | 23 | Tutorials: coach and maker | 478 482 491 492 500 | `gui/tutorial/` | `tutorial-coach`, `tutorial-practice`, `learn-maker` |
 | 24 | Control help and agent tools | 349 477 496 497 498 504 499 502 | help catalog, `gui/mcp/` | `control-help`, `agent-drive`, `agent-attach` |
-| 25 | Test tools | 474 489 501 511 629 742 743 | `verify_learnwalk.cpp`, `test_mcppool.cpp`, method catalog | Each failing check 10 times, alone and under load |
+| 25 | Test tools | 474 489 501 511 629 742 743 744 745 | `verify_learnwalk.cpp`, `test_mcppool.cpp`, method catalog | Each failing check 10 times, alone and under load |
 
 ### Can run beside
 
