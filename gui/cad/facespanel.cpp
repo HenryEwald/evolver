@@ -1,4 +1,5 @@
 #include "facespanel.h"
+#include "../help/controlhelp.h"
 #include "cadshell.h"
 #include "bodyconvert.h"
 #include "recognise.h"
@@ -433,6 +434,7 @@ QDialog *openSectionCommand(Shell &shell)
         if (f.type == Fluid::CommandField::Choice) {
             auto box = new QComboBox;
             box->setObjectName("cadSectionField_" + f.key);
+            box->setProperty(Help::HelpObjectProperty, "cadSectionField");
             box->addItems(f.choices);
             box->setCurrentText(f.value);
             form->addRow(f.label, box);
@@ -440,12 +442,14 @@ QDialog *openSectionCommand(Shell &shell)
         } else if (f.type == Fluid::CommandField::Check) {
             auto box = new QCheckBox;
             box->setObjectName("cadSectionField_" + f.key);
+            box->setProperty(Help::HelpObjectProperty, "cadSectionField");
             box->setChecked(f.value == "true");
             form->addRow(f.label, box);
             readers[f.key] = [box] { return QString(box->isChecked() ? "true" : "false"); };
         } else {
             auto edit = new QLineEdit(f.value);
             edit->setObjectName("cadSectionField_" + f.key);
+            edit->setProperty(Help::HelpObjectProperty, "cadSectionField");
             form->addRow(f.label, edit);
             readers[f.key] = [edit] { return edit->text(); };
         }
@@ -487,6 +491,7 @@ QDialog *openFaceCommand(Shell &shell, Fluid::CommandKind kind)
         if (f.type == Fluid::CommandField::Choice) {
             auto box = new QComboBox;
             box->setObjectName("cadFaceField_" + f.key);
+            box->setProperty(Help::HelpObjectProperty, "cadFaceField");
             box->addItems(f.choices);
             box->setCurrentText(f.value);
             form->addRow(f.label, box);
@@ -494,6 +499,7 @@ QDialog *openFaceCommand(Shell &shell, Fluid::CommandKind kind)
         } else {
             auto edit = new QLineEdit(f.value);
             edit->setObjectName("cadFaceField_" + f.key);
+            edit->setProperty(Help::HelpObjectProperty, "cadFaceField");
             form->addRow(f.label, edit);
             readers[f.key] = [edit] { return edit->text(); };
         }
@@ -576,6 +582,7 @@ QDialog *openConvertBodyCommand(Shell &shell)
         if (f.type == Fluid::CommandField::Choice) {
             auto box = new QComboBox;
             box->setObjectName("cadConvertBodyField_" + f.key);
+            box->setProperty(Help::HelpObjectProperty, "cadConvertBodyField");
             box->addItems(f.choices);
             box->setCurrentText(f.value);
             form->addRow(f.label, box);
@@ -584,6 +591,7 @@ QDialog *openConvertBodyCommand(Shell &shell)
         } else {
             auto edit = new QLineEdit(f.value);
             edit->setObjectName("cadConvertBodyField_" + f.key);
+            edit->setProperty(Help::HelpObjectProperty, "cadConvertBodyField");
             form->addRow(f.label, edit);
             readers[f.key] = [edit] { return edit->text(); };
             edits << edit;

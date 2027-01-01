@@ -1,4 +1,5 @@
 #include "cadshell.h"
+#include "../help/controlhelp.h"
 #include "facespanel.h"
 #include "importdialog.h"
 #include "importjob.h"
@@ -760,6 +761,7 @@ QDialog *openReimportReview(Shell &shell, const Fluid::Id &id)
             const auto &v = review->values[i];
             auto box = new QCheckBox(table);
             box->setObjectName(QString("reimportAccept_%1").arg(i));
+            box->setProperty(Help::HelpObjectProperty, "reimportAccept");
             box->setChecked(v.changed && !v.kept);
             box->setEnabled(v.changed);
             box->setAccessibleName("Accept " + v.featureName + " " + v.key);

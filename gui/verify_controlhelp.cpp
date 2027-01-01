@@ -351,9 +351,14 @@ int verifyControlHelp(Shell &shell, Engine &engine, const QString &directory)
               "the viewport menu helper adds Help on this control");
     }
     // FIX-497, FIX-498: what the camera and the section plane send, compared
-    // with History and with their entries. Before the switch to Design, which
-    // leaves Section plane disabled until the next engine state (FIX-745).
+    // with History and with their entries. After a visit to Design, which must
+    // not leave Section plane disabled (FIX-745).
     {
+        auto *section = shell.findChild<QAction *>("actionSectionPlane");
+        shell.selectWorkspace(Shell::Workspace::Design, Shell::WorkspaceReason::User);
+        const bool designOff = section && !section->isEnabled();
+        shell.selectWorkspace(Shell::Workspace::Evolve, Shell::WorkspaceReason::User);
+        check(designOff && section->isEnabled(), "Section plane is off in Design and can be used at once back in Evolve");
         auto sent = [&](int start) {
             QStringList out;
             for (const auto &r : Verify::commandsSince(shell.historyRecords, start)) out << r.command;

@@ -125,7 +125,9 @@ void Engine::launch(const QString &executable,const QString &model,const QString
     if(!model.isEmpty()) { launchModel=QFileInfo(model).absoluteFilePath(); args<<launchModel; }
     process.setProgram(executable); process.setArguments(args);
     if(status) status("STARTING: isolated real C engine");
-    startup.start(5000); process.start();
+    // A process that ends reports itself, so this limit is only for an engine
+    // that stays silent. On a loaded PC the start can take many seconds (FIX-746).
+    startup.start(StartupLimit); process.start();
 }
 bool Engine::send(const QString &type,QJsonObject payload,QJsonObject fields)
 {

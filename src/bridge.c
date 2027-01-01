@@ -2583,11 +2583,15 @@ int bridge_open(int *argc,char ***argv)
   if(pthread_create(&receiver_handle,NULL,receiver,NULL) ||
       pthread_create(&writer_handle,NULL,writer,NULL)) exit(2);
 #endif
-  deadline=now_ms()+5000;
+  /* A client that goes away closes the socket, which sets failed.  This limit
+     is for a silent one; on a loaded PC either side can stand still for many
+     seconds, so a finished handshake counts however late it is. */
+  deadline=now_ms()+60000;
   for(;;) {
     int done,failed; LOCK(); done=bridge.negotiated; failed=bridge.failed; UNLOCK();
-    if(failed || now_ms()>deadline) exit(3);
+    if(failed) exit(3);
     if(done) break;
+    if(now_ms()>deadline) exit(3);
 #ifdef WIN32
     Sleep(10);
 #else

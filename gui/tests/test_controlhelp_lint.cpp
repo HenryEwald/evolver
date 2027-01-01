@@ -70,38 +70,60 @@ const QHash<QString, QString> &forms()
         {"gui/learn/learnwindow.cpp", "Learn window"},
         {"gui/export/stlexportpanel.cpp", "Export STL tab"},
         {"gui/fluid/sweepdialog.cpp", "Sweep dialog"},
-        {"gui/fluid/regimepanel.cpp", "Regime map form"}};
+        {"gui/fluid/regimepanel.cpp", "Regime map form"},
+        {"gui/appearancedialog.cpp", "Appearance dialog"},
+        {"gui/assist/reportdialog.cpp", "Report broken dialog"},
+        {"gui/cad/importdialog.cpp", "Import dialog"},
+        {"gui/connectdialog.cpp", "Connect an agent dialog"},
+        {"gui/consentdialog.cpp", "Automation dialog|Allow agent connection dialog"},
+        {"gui/settings/settingswindow.cpp", "Settings window"},
+        {"gui/settings/profilemenu.cpp", "Export settings dialog|Manage profiles dialog"},
+        {"gui/startup.cpp", "Startup options dialog"},
+        {"gui/tutorial/catalogview.cpp", "Tutorial author catalog dialog"},
+        {"gui/actionform.cpp", "Operation form|Search actions window"}};
     return list;
 }
 
-// Dialogs whose controls have no help entries yet (FIX-744), and files whose
-// entries are for controls outside the dialog that they also make. A new file
-// with a dialog belongs in forms().
+// Dialog inputs in files that also build controls outside the dialog.
+const QHash<QString, QString> &formInputs()
+{
+    static const QHash<QString, QString> list{
+        {"cadSectionField", "Section to sketch dialog"}, {"cadFaceField", "Convert face dialog"},
+        {"cadConvertBodyField", "Convert body dialog"}, {"reimportAccept", "Re-import dialog"},
+        {"designTemplateList", "New design from template dialog"}, {"helpScope", "Command help dialog"},
+        {"helpTopic", "Command help dialog"}, {"helpText", "Command help dialog"}, {"wdTarget", "Working directory dialog"}};
+    return list;
+}
+
+// Files whose dialogs have no input, or whose entries are for controls outside
+// the dialog that they also make (their dialog inputs are in formInputs()).
+// A new file with a dialog belongs in forms().
 const QSet<QString> &formsWithoutHelp()
 {
     static const QSet<QString> list{
-        "gui/about.cpp", "gui/actionform.cpp", "gui/appearancedialog.cpp", "gui/assist/agentdrive.cpp",
-        "gui/assist/assisthostimpl.cpp", "gui/assist/reportdialog.cpp", "gui/cad/cadshell.cpp", "gui/cad/facespanel.cpp",
-        "gui/cad/importdialog.cpp", "gui/connectdialog.cpp", "gui/consentdialog.cpp", "gui/fluid/designpanel.cpp",
-        "gui/fluid/designworkspace.cpp", "gui/help/coveragedialog.cpp", "gui/learn/share.cpp", "gui/researchpanel.cpp",
-        "gui/session.cpp", "gui/settings/profilemenu.cpp", "gui/settings/settingswindow.cpp", "gui/startup.cpp",
-        "gui/tutorial/catalogview.cpp"};
+        "gui/about.cpp", "gui/assist/agentdrive.cpp", "gui/assist/assisthostimpl.cpp", "gui/cad/cadshell.cpp",
+        "gui/cad/facespanel.cpp", "gui/fluid/designpanel.cpp", "gui/fluid/designworkspace.cpp", "gui/help/coveragedialog.cpp",
+        "gui/learn/share.cpp", "gui/researchpanel.cpp", "gui/session.cpp"};
     return list;
 }
 
 // The names that a form's source gives to its inputs: setObjectName() after
-// `x=new QLineEdit`, or the name that a helper `text("Title","name",...)` gets.
-// An input with a generated name ("family_"+id) counts with its helpObject.
+// `x=new QLineEdit`, or the name that a helper such as `text("Title","name",...)`
+// or `check("name",...)` gets. An input with a generated name ("family_"+id) or
+// none counts with its helpObject.
 QStringList inputNames(const QString &text)
 {
     static const QRegularExpression made("\\b(\\w+)\\s*=\\s*new Q(?:LineEdit|ComboBox|SpinBox|DoubleSpinBox|CheckBox|RadioButton|PlainTextEdit|Slider|ListWidget)\\b");
     static const QRegularExpression helper("\\btext\\(\"[^\"]*\"(?:\\+\\w+\\+\"[^\"]*\")?,\\s*\"(\\w+)\"");
+    static const QRegularExpression first("\\b(?:check|integer|number|consentCombo|line)\\(\"(\\w+)\"");
     QStringList names;
     for (auto it = made.globalMatch(text); it.hasNext();) {
         const auto m = it.next();
         const QString after = text.mid(m.capturedEnd(), 600), variable = m.captured(1);
         const QRegularExpression named("\\b" + variable + "->setObjectName\\((?:\"(\\w+)\"(\\+?)|(\\w+)\\))");
         const auto n = named.match(after);
+        const QRegularExpression own("^[^;]*;\\s*" + variable + "->setProperty\\(Help::HelpObjectProperty,\\s*\"(\\w+)\"");
+        if (const auto o = own.match(after); o.hasMatch()) { names << o.captured(1); continue; }
         if (!n.captured(3).isEmpty()) continue;   // the helper itself; its calls give the names
         if (n.captured(2).isEmpty()) { names << (n.hasMatch() ? n.captured(1) : "unnamed " + variable); continue; }
         const QRegularExpression shared("\\b" + variable + "->setProperty\\(Help::HelpObjectProperty,\\s*\"(\\w+)\"");
@@ -109,6 +131,7 @@ QStringList inputNames(const QString &text)
         names << (s.hasMatch() ? s.captured(1) : "no helpObject for " + n.captured(1));
     }
     for (auto it = helper.globalMatch(text); it.hasNext();) names << it.next().captured(1);
+    for (auto it = first.globalMatch(text); it.hasNext();) names << it.next().captured(1);
     names.removeDuplicates();
     return names;
 }
@@ -164,9 +187,14 @@ UNIT_SUITE(controlHelpLint)
         for (const QString &s : e.sources) {
             if (!s.contains(':') || !forms().contains(sourcePath(s))) continue;
             ++inForms;
-            if (Help::opens(e) != forms().value(sourcePath(s))) bad << e.id;
+            if (!forms().value(sourcePath(s)).split('|').contains(Help::opens(e))) bad << e.id;
         }
-    u.check(inForms >= 48 && bad.isEmpty(), QString("how of each of %1 controls in a dialog or form starts with the way to open it").arg(inForms)
+    for (auto it = formInputs().cbegin(); it != formInputs().cend(); ++it) {
+        const Help::Entry *e = Help::findByObject(it.key());
+        if (!e || Help::opens(*e) != it.value()) bad << it.key();
+        else ++inForms;
+    }
+    u.check(inForms >= 100 && bad.isEmpty(), QString("how of each of %1 controls in a dialog or form starts with the way to open it").arg(inForms)
                 + offenders(bad));
     // FIX-504: every input of these forms has an entry.
     bad.clear();

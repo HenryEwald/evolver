@@ -10,6 +10,7 @@
 #include "actions.h"
 #include "theme.h"
 #include "engine.h"
+#include "help/controlhelp.h"
 #include "help/controllocator.h"
 #include "learn/index.h"
 #include "learn/levelbadge.h"
@@ -93,7 +94,7 @@ ActionForm::ActionForm(const ActionSpec &action,Shell *owner,QWidget *parent)
         case ParamSpec::SelectedElement: {
             auto row=new QWidget;
             auto rowLayout=new QHBoxLayout(row); rowLayout->setContentsMargins(0,0,0,0);
-            auto edit=new QLineEdit; edit->setReadOnly(true);
+            auto edit=new QLineEdit; edit->setProperty(Help::HelpObjectProperty,"actionFormField"); edit->setReadOnly(true);
             edit->setObjectName("edit_"+parameter.id);
             auto capture=new QPushButton("Capture current selection");
             capture->setObjectName("capture_"+parameter.id);
@@ -111,7 +112,7 @@ ActionForm::ActionForm(const ActionSpec &action,Shell *owner,QWidget *parent)
             break;
         }
         case ParamSpec::Enum: {
-            auto box=new QComboBox;
+            auto box=new QComboBox; box->setProperty(Help::HelpObjectProperty,"actionFormField");
             box->addItems(parameter.choices);
             box->setCurrentText(parameter.defaultValue);
             connect(box,&QComboBox::currentTextChanged,this,[this] { refresh(); });
@@ -122,7 +123,7 @@ ActionForm::ActionForm(const ActionSpec &action,Shell *owner,QWidget *parent)
             auto row=new QWidget;
             auto rowLayout=new QHBoxLayout(row);
             rowLayout->setContentsMargins(0,0,0,0);
-            auto edit=new QLineEdit(parameter.defaultValue);
+            auto edit=new QLineEdit(parameter.defaultValue); edit->setProperty(Help::HelpObjectProperty,"actionFormField");
             edit->setObjectName("edit_"+parameter.id);
             connect(edit,&QLineEdit::textChanged,this,[this] { refresh(); });
             auto browse=new QPushButton("Browse...");
@@ -150,7 +151,7 @@ ActionForm::ActionForm(const ActionSpec &action,Shell *owner,QWidget *parent)
         case ParamSpec::Count: {
             // A spin box cannot produce a value outside the schema's range, so
             // the range is a property of the control as well as of validation.
-            auto spin=new QSpinBox;
+            auto spin=new QSpinBox; spin->setProperty(Help::HelpObjectProperty,"actionFormField");
             spin->setAlignment(Qt::AlignRight);
             spin->setRange(int(qMin<qlonglong>(parameter.minimum,INT_MAX)),
                            int(qMin<qlonglong>(parameter.maximum,INT_MAX)));
@@ -166,7 +167,7 @@ ActionForm::ActionForm(const ActionSpec &action,Shell *owner,QWidget *parent)
             auto row=new QWidget;
             auto rowLayout=new QHBoxLayout(row);
             rowLayout->setContentsMargins(0,0,0,0);
-            auto edit=new QLineEdit(parameter.defaultValue);
+            auto edit=new QLineEdit(parameter.defaultValue); edit->setProperty(Help::HelpObjectProperty,"actionFormField");
             edit->setObjectName("edit_"+parameter.id);
             connect(edit,&QLineEdit::textChanged,this,[this] { refresh(); });
             auto use=new QPushButton("Use selection");
@@ -191,13 +192,13 @@ ActionForm::ActionForm(const ActionSpec &action,Shell *owner,QWidget *parent)
         }
         default: {
             if(parameter.multiline) {
-                auto edit=new QPlainTextEdit(parameter.defaultValue);
+                auto edit=new QPlainTextEdit(parameter.defaultValue); edit->setProperty(Help::HelpObjectProperty,"actionFormField");
                 edit->setMaximumHeight(110);
                 connect(edit,&QPlainTextEdit::textChanged,this,[this] { refresh(); });
                 field=edit;
                 break;
             }
-            auto edit=new QLineEdit(parameter.defaultValue);
+            auto edit=new QLineEdit(parameter.defaultValue); edit->setProperty(Help::HelpObjectProperty,"actionFormField");
             connect(edit,&QLineEdit::textChanged,this,[this] { refresh(); });
             if(parameter.kind==ParamSpec::Number) Responsive::alignNumericInput(edit);
             field=edit;

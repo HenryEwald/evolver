@@ -867,7 +867,7 @@ input, recovery and real Stop.
 
 ## Deadlines and disconnect recovery
 
-Handshake: 5 seconds from spawn. Frame assembly: 5 seconds **absolute** from first
+Handshake: 60 seconds from spawn on both sides (D-305; 5 seconds before). Frame assembly: 5 seconds **absolute** from first
 byte, not extended by a slow drip. Input assembly and geometry transaction:
 10 seconds absolute from first chunk/begin. Writes that cannot progress: 2 seconds.
 No running-command or human-prompt idle timeout. Implement timer checks even with

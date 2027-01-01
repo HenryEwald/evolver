@@ -50,7 +50,31 @@ int verifyBridge(Shell &shell,Engine &engine,const QString &directory)
         QTest::keyClick(shell.input,Qt::Key_Return);
         check(shell.input->text().isEmpty(),"console answers NO_MODEL filename prompt");
     }
-    check(wait([&] { return engine.ready; }),"real engine startup at READY_MAIN");
+    const bool started=wait([&] { return engine.ready; });
+    check(started,"real engine startup at READY_MAIN");
+    if(!started) log<<"     "<<shell.transcript->toPlainText().right(400).simplified()<<'\n';
+#ifdef Q_OS_WIN
+    {
+        // FIX-746: a loaded PC gives a new engine no time for many seconds. Here it is stopped for 7 s right after its start.
+        using Change=LONG(NTAPI *)(HANDLE);
+        const auto nt=GetModuleHandleW(L"ntdll.dll");
+        const auto hold=reinterpret_cast<Change>(reinterpret_cast<void *>(GetProcAddress(nt,"NtSuspendProcess")));
+        const auto go=reinterpret_cast<Change>(reinterpret_cast<void *>(GetProcAddress(nt,"NtResumeProcess")));
+        Engine late(nullptr);
+        QString said;
+        late.status=[&](const QString &text) {if(text.startsWith("FAILED"))said=text;};
+        late.launch(engine.executablePath(),QFileInfo("fe/cube.fe").absoluteFilePath(),QDir::currentPath());
+        const HANDLE process=OpenProcess(PROCESS_SUSPEND_RESUME,FALSE,static_cast<DWORD>(late.childProcessId()));
+        const bool held=process && hold && go && hold(process)>=0;
+        const bool early=late.ready;
+        QTest::qWait(7000);
+        const bool silent=!late.ready;
+        if(held) go(process);
+        if(process) CloseHandle(process);
+        check(held && !early && silent && wait([&]{return late.ready || late.failed;}) && late.ready,
+              "an engine that starts 7 s late is used "+said);
+    }
+#endif
     // Opt in to long-session traffic before the normal parity and Stop checks.
     const bool stress=qEnvironmentVariableIsSet("EVOLVER_VERIFY_RETENTION");
     const auto child=engine.childProcessId();

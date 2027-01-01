@@ -185,7 +185,7 @@ const Entry *findByObject(const QString &objectOrActionId)
 
 QString opens(const Entry &e)
 {
-    static const QRegularExpression way("^(?:Press|Choose) [^.]+ to open the ([A-Z][\\w ]* (?:dialog|window|form|tab))\\.(?: |$)");
+    static const QRegularExpression way("^(?:Press|Choose) [^.]+ to open the ([A-Z][\\w -]* (?:dialog|window|form|tab))\\.(?: |$)");
     return way.match(e.how).captured(1);
 }
 

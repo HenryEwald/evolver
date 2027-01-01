@@ -6908,3 +6908,10 @@ computed it after the last change that can affect it. Otherwise it is published 
   The automatic recalculation does not, because these quantities can be slow.
 - The rule may call a right value old (a new modulus makes all values old), never the reverse, except for attributes that
   a method reads by a fixed name and not through its formula.
+
+## D-305 - Sixty seconds for the handshake of a new engine (2027-01-01)
+
+FIX-746. The window and the engine each gave the handshake 5 seconds, so a busy PC could end a healthy start. Both limits
+are now 60 seconds. They only matter for a side that stays silent: a process that ends and a socket that closes are still
+reported at once. The engine accepts a handshake that is complete even when the limit has passed. Messages and fields of
+protocol v1 are unchanged.

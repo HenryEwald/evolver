@@ -27,6 +27,7 @@ inline QString engineThreadOption(int threads=kDefaultEngineThreads)
 class Engine : public QObject
 {
     friend struct EngineFrameTest;
+    static constexpr int StartupLimit=60000;   // ms without a first message
 public:
     struct Diagnostic {
         QString severity,code,text,sourceFile,sourceKind;

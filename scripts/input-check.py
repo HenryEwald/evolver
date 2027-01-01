@@ -42,6 +42,13 @@ for form in ('%g', '%e', '%f', '%G', '%E'):
         check(len(got) == 1 and got[0] != '(NaN)' and abs(float(got[0])/float(value) - 1) < 1e-5,
               f'printf {form} of {value}', text)
 
+# A letter command that asks for a number and gets something else keeps its value, and the next commands run.
+for first, times in (('m', 1), ('{ m }', 1), ('{ m } 4', 4)):
+    for answer in ('q', ')', 'vertex'):
+        text = run([first, *[answer]*times, 'printf "~ %g\\n", scale'])
+        got = seen(text)
+        check('EXIT CODE' not in text and len(got) == 1 and float(got[0]) <= 1, f'{first} answered with {answer}', text)
+
 # A parameter file: lines without a number and a value are skipped, numbers outside 0 to 999 are refused.
 # The edges 1 and 2 of the cube are on a constraint whose energy is the value of each; edge 1 adds its x step, 2 its y step.
 TOP = 'parameter pp parameter_file "p.par"\nconstraint 1 formula: x = x\nenergy: e1: pp e2: pp e3: 0\n'

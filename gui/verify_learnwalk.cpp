@@ -49,6 +49,7 @@
 #include <QDir>
 #include <QDockWidget>
 #include <QElapsedTimer>
+#include "cad/importjob.h"
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
@@ -1088,6 +1089,11 @@ void Walk::play(const QString &name)
     QJsonParseError fault;
     const QJsonObject walk = file.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(file.readAll(), &fault).object() : QJsonObject();
     if (!check(walk.value("lesson").toString() == id, id + ": the walk file " + file.fileName() + " is readable")) return;
+    // The STEP helper is an optional component (FIX-742).
+    if (walk.value("needs").toString() == "evolver-cadimport" && Cad::cadHelperPath().isEmpty()) {
+        log << "SKIP " << id << ": evolver-cadimport is not beside evolver-gui; EVOLVER_CADIMPORT can name it\n";
+        return;
+    }
     const auto *entry = Learn::bundled().find(id);
     // A lesson only the harness uses lies beside its walk file.
     const QString path = entry ? entry->path : QDir::current().absoluteFilePath(walkFolder + id + ".lesson.json");
@@ -1200,7 +1206,12 @@ int walkLessons(Shell &shell, Engine &engine, const QString &directory, const QS
     const QStringList only = qEnvironmentVariable("EVOLVER_WALK_ONLY").split(',', Qt::SkipEmptyParts);
     int played = 0;
     for (const auto &id : ids)
-        if (only.isEmpty() || only.contains(id)) { walk.play(id); ++played; }
+        if (only.isEmpty() || only.contains(id)) {
+            walk.play(id);
+            ++played;
+            // FIX-746: without an engine every later lesson would wait for it in vain.
+            if (!walk.check(!engine.failed, id + ": the engine still runs")) break;
+        }
     walk.check(played > 0, QString("%1 of %2 lessons played").arg(played).arg(ids.size()));
     log << (walk.passed ? "RESULT PASS\n" : "RESULT FAIL\n");
     return walk.passed ? 0 : 1;

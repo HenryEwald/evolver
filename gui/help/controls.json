@@ -46020,6 +46020,1307 @@
         "design.import_cavity"
       ],
       "since": "SE-FIT D2"
+    },
+    {
+      "id": "global.interfaceMotion",
+      "object": "interfaceMotion",
+      "workspace": "global",
+      "title": "Interface motion",
+      "short": "How much the interface animates: full, reduced or off.",
+      "what": "Full animates selection marks, panels and the camera. Reduced keeps short fades. Off makes every change at once. System default follows the operating system.",
+      "sources": [
+        "gui/appearancedialog.cpp:interfaceMotion",
+        "gui/user-guide.html#appearance"
+      ],
+      "manual": "../gui/user-guide.html#appearance",
+      "act": "select",
+      "how": "Choose Appearance in the Preferences menu to open the Appearance dialog. Nothing is sent to the engine.",
+      "inputs": [
+        {
+          "name": "motion",
+          "range": "System default, Full, Reduced or Off",
+          "meaning": "The motion setting, saved for your account."
+        }
+      ],
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "global.appearancePreferencesAction"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.reportKind",
+      "object": "reportKind",
+      "workspace": "global",
+      "title": "Kind of problem",
+      "short": "Say how the control fails.",
+      "what": "Chooses the kind that the entry gets in the fix ledger, such as broken or unusable.",
+      "sources": [
+        "gui/assist/reportdialog.cpp:reportKind"
+      ],
+      "act": "select",
+      "how": "Press Report broken on a help card to open the Report broken dialog. Record writes one entry to the fix ledger. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.reportTried",
+      "object": "reportTried",
+      "workspace": "global",
+      "title": "What you tried",
+      "short": "The action that failed.",
+      "what": "One line, at most 2000 characters, for the Tried field of the entry.",
+      "sources": [
+        "gui/assist/reportdialog.cpp:reportTried"
+      ],
+      "act": "set",
+      "how": "Press Report broken on a help card to open the Report broken dialog. Record writes one entry to the fix ledger. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.reportObserved",
+      "object": "reportObserved",
+      "workspace": "global",
+      "title": "What happened",
+      "short": "The result, with any message shown. Record needs this field.",
+      "what": "Text for the Observed field of the entry, at most 2000 characters. Record stays disabled while it is empty.",
+      "sources": [
+        "gui/assist/reportdialog.cpp:reportObserved"
+      ],
+      "act": "set",
+      "how": "Press Report broken on a help card to open the Report broken dialog. Record writes one entry to the fix ledger. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.reportExpected",
+      "object": "reportExpected",
+      "workspace": "global",
+      "title": "What you expected",
+      "short": "The result that you expected.",
+      "what": "One line for the Expected field of the entry.",
+      "sources": [
+        "gui/assist/reportdialog.cpp:reportExpected"
+      ],
+      "act": "set",
+      "how": "Press Report broken on a help card to open the Report broken dialog. Record writes one entry to the fix ledger. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.reportError",
+      "object": "reportError",
+      "workspace": "global",
+      "title": "Error message",
+      "short": "The exact text of the error, if there was one.",
+      "what": "One line for the error text of the entry.",
+      "sources": [
+        "gui/assist/reportdialog.cpp:reportError"
+      ],
+      "act": "set",
+      "how": "Press Report broken on a help card to open the Report broken dialog. Record writes one entry to the fix ledger. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.reportWorkaround",
+      "object": "reportWorkaround",
+      "workspace": "global",
+      "title": "Workaround",
+      "short": "What you used instead, if anything.",
+      "what": "One line for the Workaround field of the entry.",
+      "sources": [
+        "gui/assist/reportdialog.cpp:reportWorkaround"
+      ],
+      "act": "set",
+      "how": "Press Report broken on a help card to open the Report broken dialog. Record writes one entry to the fix ledger. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "D-304 T47"
+    },
+    {
+      "id": "design.cadImportUnits",
+      "object": "cadImportUnits",
+      "workspace": "design",
+      "title": "Units",
+      "short": "The length unit of the numbers in the file.",
+      "what": "The dialog guesses the unit from the size of the part. The size line shows the result of the choice, and the faces are recognised again.",
+      "sources": [
+        "gui/cad/importdialog.cpp:cadImportUnits",
+        "gui/user-guide.html#importing-cad"
+      ],
+      "manual": "../gui/user-guide.html#importing-cad",
+      "act": "select",
+      "how": "Choose Import CAD in the File menu of Design to open the Import dialog. OK adds the part under References as one Design Undo step; nothing is sent to the engine.",
+      "inputs": [
+        {
+          "name": "unit",
+          "range": "mm, cm, m, um, in or ft",
+          "meaning": "The unit of the file."
+        }
+      ],
+      "effects": [
+        "design"
+      ],
+      "undo": "none",
+      "related": [
+        "design.import_cad"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "design.cadImportUp",
+      "object": "cadImportUp",
+      "workspace": "design",
+      "title": "Up axis",
+      "short": "The axis of the file that points up in the design.",
+      "what": "Turns the part so that this axis of the file becomes the vertical axis of the design.",
+      "sources": [
+        "gui/cad/importdialog.cpp:cadImportUp",
+        "gui/user-guide.html#importing-cad"
+      ],
+      "manual": "../gui/user-guide.html#importing-cad",
+      "act": "select",
+      "how": "Choose Import CAD in the File menu of Design to open the Import dialog. OK adds the part under References as one Design Undo step; nothing is sent to the engine.",
+      "inputs": [
+        {
+          "name": "axis",
+          "range": "+z, +y, +x, -z, -y or -x",
+          "meaning": "The up axis of the file."
+        }
+      ],
+      "effects": [
+        "design"
+      ],
+      "undo": "none",
+      "related": [
+        "design.import_cad"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "design.cadImportPlace",
+      "object": "cadImportPlace",
+      "workspace": "design",
+      "title": "Place",
+      "short": "Where the part goes: file origin, centred, or base on XY.",
+      "what": "Keeps the position in the file, centres the part on the origin, or puts its base on the XY plane.",
+      "sources": [
+        "gui/cad/importdialog.cpp:cadImportPlace",
+        "gui/user-guide.html#importing-cad"
+      ],
+      "manual": "../gui/user-guide.html#importing-cad",
+      "act": "select",
+      "how": "Choose Import CAD in the File menu of Design to open the Import dialog. OK adds the part under References as one Design Undo step; nothing is sent to the engine.",
+      "effects": [
+        "design"
+      ],
+      "undo": "none",
+      "related": [
+        "design.import_cad"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "design.cadImportAccuracy",
+      "object": "cadImportAccuracy",
+      "workspace": "design",
+      "title": "Display accuracy",
+      "short": "How closely the triangles follow a STEP or IGES part.",
+      "what": "A smaller value gives more triangles. It is disabled for a mesh file, which keeps its own triangles. A change reads the file again.",
+      "sources": [
+        "gui/cad/importdialog.cpp:cadImportAccuracy",
+        "gui/user-guide.html#importing-cad"
+      ],
+      "manual": "../gui/user-guide.html#importing-cad",
+      "act": "set",
+      "how": "Choose Import CAD in the File menu of Design to open the Import dialog. OK adds the part under References as one Design Undo step; nothing is sent to the engine.",
+      "inputs": [
+        {
+          "name": "accuracy",
+          "range": "0.001 to 10 mm",
+          "meaning": "The tessellation accuracy."
+        }
+      ],
+      "effects": [
+        "design"
+      ],
+      "undo": "none",
+      "related": [
+        "design.import_cad"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "design.cadImportHeal",
+      "object": "cadImportHeal",
+      "workspace": "design",
+      "title": "Heal",
+      "short": "Weld points, drop flat triangles and fix orientation.",
+      "what": "Repairs the mesh while the file is read.",
+      "sources": [
+        "gui/cad/importdialog.cpp:cadImportHeal",
+        "gui/user-guide.html#importing-cad"
+      ],
+      "manual": "../gui/user-guide.html#importing-cad",
+      "act": "toggle",
+      "how": "Choose Import CAD in the File menu of Design to open the Import dialog. OK adds the part under References as one Design Undo step; nothing is sent to the engine.",
+      "effects": [
+        "design"
+      ],
+      "undo": "none",
+      "related": [
+        "design.import_cad"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "design.cadImportChecks",
+      "object": "cadImportChecks",
+      "workspace": "design",
+      "title": "File check",
+      "short": "What the reader found in the file.",
+      "what": "Lists the result of the file check, for example whether the surface is closed, and the faces that were recognised. It is read-only.",
+      "sources": [
+        "gui/cad/importdialog.cpp:cadImportChecks",
+        "gui/user-guide.html#importing-cad"
+      ],
+      "manual": "../gui/user-guide.html#importing-cad",
+      "act": "select",
+      "how": "Choose Import CAD in the File menu of Design to open the Import dialog. OK adds the part under References as one Design Undo step; nothing is sent to the engine.",
+      "effects": [
+        "design"
+      ],
+      "undo": "none",
+      "related": [
+        "design.import_cad"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "design.cadSectionField",
+      "object": "cadSectionField",
+      "workspace": "design",
+      "title": "Section to sketch fields",
+      "short": "The plane, the fit and the name of the new sketch.",
+      "what": "The section of the reference on this plane becomes a new sketch in one Design Undo step. Lengths are in design units.",
+      "sources": [
+        "gui/cad/facespanel.cpp:cadSectionField",
+        "gui/user-guide.html#section-to-sketch"
+      ],
+      "manual": "../gui/user-guide.html#section-to-sketch",
+      "act": "set",
+      "how": "Choose Section to sketch on the DESIGN tab of Design to open the Section to sketch dialog. Nothing is sent to the engine.",
+      "inputs": [
+        {
+          "name": "Name",
+          "meaning": "The name of the sketch."
+        },
+        {
+          "name": "Plane",
+          "range": "XY, XZ, YZ or a construction plane",
+          "meaning": "The plane of the section."
+        },
+        {
+          "name": "Offset",
+          "range": "a length",
+          "meaning": "The distance of the section from the plane."
+        },
+        {
+          "name": "Fit tolerance",
+          "range": "a length; 0.05 mm at first",
+          "meaning": "How far the curves may be from the section."
+        },
+        {
+          "name": "Fit to",
+          "range": "Lines and arcs; Lines, arcs and splines",
+          "meaning": "The curves that the fit may use."
+        },
+        {
+          "name": "Snap to",
+          "range": "a length",
+          "meaning": "Rounds the values that the fit finds."
+        },
+        {
+          "name": "Add constraints",
+          "range": "on or off",
+          "meaning": "Adds the constraints that the fit finds."
+        }
+      ],
+      "effects": [
+        "design"
+      ],
+      "undo": "none",
+      "related": [
+        "design.section_to_sketch"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "design.cadFaceField",
+      "object": "cadFaceField",
+      "workspace": "design",
+      "title": "Convert face and Fit as fields",
+      "short": "What the selected faces become.",
+      "what": "Convert face makes one feature for each selected face. Fit as fits one kind of surface to the face, and its residual shows in the Faces panel.",
+      "sources": [
+        "gui/cad/facespanel.cpp:cadFaceField",
+        "gui/user-guide.html#converting-faces"
+      ],
+      "manual": "../gui/user-guide.html#converting-faces",
+      "act": "set",
+      "how": "Choose Convert face on the DESIGN tab of Design to open the Convert face dialog. Fit as opens the same form with one field. Nothing is sent to the engine.",
+      "inputs": [
+        {
+          "name": "Convert to",
+          "meaning": "The feature that each face becomes."
+        },
+        {
+          "name": "Name",
+          "meaning": "The name of the new features."
+        },
+        {
+          "name": "Contact angle",
+          "range": "degrees",
+          "meaning": "The contact angle of a new wall."
+        },
+        {
+          "name": "Fit as",
+          "range": "Plane, Cylinder, Sphere, Cone or Torus",
+          "meaning": "The surface that Fit as uses."
+        }
+      ],
+      "effects": [
+        "design"
+      ],
+      "undo": "none",
+      "related": [
+        "design.cad_convert_face",
+        "design.cad_fit_face"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "design.cadConvertBodyField",
+      "object": "cadConvertBodyField",
+      "workspace": "design",
+      "title": "Convert body fields",
+      "short": "How the reference body becomes a wall.",
+      "what": "The report below the fields follows each change. OK makes one Design Undo step.",
+      "sources": [
+        "gui/cad/facespanel.cpp:cadConvertBodyField",
+        "gui/user-guide.html#convert-body"
+      ],
+      "manual": "../gui/user-guide.html#convert-body",
+      "act": "set",
+      "how": "Choose Convert body on the DESIGN tab of Design to open the Convert body dialog. Nothing is sent to the engine.",
+      "inputs": [
+        {
+          "name": "Classify as",
+          "range": "Detected, Axisymmetric or Prismatic",
+          "meaning": "The class of the body."
+        },
+        {
+          "name": "Use surface",
+          "range": "Wetted or Outer",
+          "meaning": "The side of the body that the wall follows."
+        },
+        {
+          "name": "Fit tolerance",
+          "range": "a length; 0.05 mm at first",
+          "meaning": "How far the wall may be from the part."
+        },
+        {
+          "name": "Name",
+          "meaning": "The name of the new wall."
+        }
+      ],
+      "effects": [
+        "design"
+      ],
+      "undo": "none",
+      "related": [
+        "design.convert"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "design.reimportAccept",
+      "object": "reimportAccept",
+      "workspace": "design",
+      "title": "Accept a new value",
+      "short": "Take the value of the new file for this feature.",
+      "what": "Each row compares a value of the design with the new file. A value that you edited by hand since the import is unchecked and marked kept. The box is disabled when the value did not change.",
+      "sources": [
+        "gui/cad/cadshell.cpp:reimportAccept",
+        "gui/user-guide.html#reimport"
+      ],
+      "manual": "../gui/user-guide.html#reimport",
+      "act": "toggle",
+      "how": "Choose Re-import in the menu of a reference in the Browser to open the Re-import dialog. OK applies the checked rows as one Design Undo step; nothing is sent to the engine.",
+      "effects": [
+        "design"
+      ],
+      "undo": "none",
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.connectConfiguration",
+      "object": "connectConfiguration",
+      "workspace": "global",
+      "title": "Client configuration",
+      "short": "The server entry for the configuration of your agent client.",
+      "what": "Read-only text in JSON with the path of evolver-mcp, the engine and the project. Copy Claude Desktop config copies it.",
+      "sources": [
+        "gui/connectdialog.cpp:connectConfiguration",
+        "gui/user-guide.html#connect-agent"
+      ],
+      "manual": "../gui/user-guide.html#connect-agent",
+      "act": "select",
+      "how": "Choose Connect an agent in Help to open the Connect an agent dialog. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "help.connect_agent"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.automationAllowAttach",
+      "object": "automationAllowAttach",
+      "workspace": "global",
+      "title": "Allow agents to attach to this window",
+      "short": "Let an agent ask to connect to this window.",
+      "what": "When it is off, agents can use only their own private engines. Each new client still needs your consent.",
+      "sources": [
+        "gui/consentdialog.cpp:automationAllowAttach",
+        "gui/user-guide.html#automation"
+      ],
+      "manual": "../gui/user-guide.html#automation",
+      "act": "toggle",
+      "how": "Choose Automation in the Preferences menu to open the Automation dialog. OK saves the preferences; nothing is sent to the engine.",
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "related": [
+        "automation.preferences"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.automationAskNewClients",
+      "object": "automationAskNewClients",
+      "workspace": "global",
+      "title": "Ask before new clients",
+      "short": "Always on: a new client needs your consent.",
+      "what": "It cannot be changed. Allow for this session in the consent dialog remembers a client in this window.",
+      "sources": [
+        "gui/consentdialog.cpp:automationAskNewClients",
+        "gui/user-guide.html#automation"
+      ],
+      "manual": "../gui/user-guide.html#automation",
+      "act": "toggle",
+      "how": "Choose Automation in the Preferences menu to open the Automation dialog. OK saves the preferences; nothing is sent to the engine.",
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "related": [
+        "automation.preferences"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.automationProjectFolders",
+      "object": "automationProjectFolders",
+      "workspace": "global",
+      "title": "Project folders",
+      "short": "The folders that agents may use, one on each line.",
+      "what": "Each line is an existing absolute folder. The first is the active project, which agents can write to; the others are read-only.",
+      "sources": [
+        "gui/consentdialog.cpp:automationProjectFolders",
+        "gui/user-guide.html#automation"
+      ],
+      "manual": "../gui/user-guide.html#automation",
+      "act": "set",
+      "how": "Choose Automation in the Preferences menu to open the Automation dialog. OK saves the preferences; nothing is sent to the engine.",
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "related": [
+        "automation.preferences"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.automationEngines",
+      "object": "automationEngines",
+      "workspace": "global",
+      "title": "Private engines",
+      "short": "How many private engines agents may run at once.",
+      "what": "The limit of the project for private workers.",
+      "sources": [
+        "gui/consentdialog.cpp:automationEngines",
+        "gui/user-guide.html#automation"
+      ],
+      "manual": "../gui/user-guide.html#automation",
+      "act": "set",
+      "how": "Choose Automation in the Preferences menu to open the Automation dialog. OK saves the preferences; nothing is sent to the engine.",
+      "inputs": [
+        {
+          "name": "engines",
+          "range": "1 to 64",
+          "meaning": "Private engines at once."
+        }
+      ],
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "related": [
+        "automation.preferences"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.automationJobHours",
+      "object": "automationJobHours",
+      "workspace": "global",
+      "title": "Job hours",
+      "short": "The time limit for jobs, in hours.",
+      "what": "The ceiling for one job and for all jobs together.",
+      "sources": [
+        "gui/consentdialog.cpp:automationJobHours",
+        "gui/user-guide.html#automation"
+      ],
+      "manual": "../gui/user-guide.html#automation",
+      "act": "set",
+      "how": "Choose Automation in the Preferences menu to open the Automation dialog. OK saves the preferences; nothing is sent to the engine.",
+      "inputs": [
+        {
+          "name": "hours",
+          "range": "0.001 to 1000000",
+          "meaning": "Job time."
+        }
+      ],
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "related": [
+        "automation.preferences"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.automationDiskGb",
+      "object": "automationDiskGb",
+      "workspace": "global",
+      "title": "Disk per project",
+      "short": "How much disk space the jobs of a project may use.",
+      "what": "The limit for the files of the project runs.",
+      "sources": [
+        "gui/consentdialog.cpp:automationDiskGb",
+        "gui/user-guide.html#automation"
+      ],
+      "manual": "../gui/user-guide.html#automation",
+      "act": "set",
+      "how": "Choose Automation in the Preferences menu to open the Automation dialog. OK saves the preferences; nothing is sent to the engine.",
+      "inputs": [
+        {
+          "name": "disk",
+          "range": "0.001 to 1000000 GB",
+          "meaning": "Disk space."
+        }
+      ],
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "related": [
+        "automation.preferences"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.automationSweepPoints",
+      "object": "automationSweepPoints",
+      "workspace": "global",
+      "title": "Sweep points without asking",
+      "short": "The size of a sweep that needs no question.",
+      "what": "A sweep with more points needs your approval.",
+      "sources": [
+        "gui/consentdialog.cpp:automationSweepPoints",
+        "gui/user-guide.html#automation"
+      ],
+      "manual": "../gui/user-guide.html#automation",
+      "act": "set",
+      "how": "Choose Automation in the Preferences menu to open the Automation dialog. OK saves the preferences; nothing is sent to the engine.",
+      "inputs": [
+        {
+          "name": "points",
+          "range": "1 to 1000000",
+          "meaning": "Points of one sweep."
+        }
+      ],
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "related": [
+        "automation.preferences"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.automationAskOverwrite",
+      "object": "automationAskOverwrite",
+      "workspace": "global",
+      "title": "Ask before overwriting",
+      "short": "Ask when an agent wants to overwrite a file.",
+      "what": "Applies to requests that say they overwrite.",
+      "sources": [
+        "gui/consentdialog.cpp:automationAskOverwrite",
+        "gui/user-guide.html#automation"
+      ],
+      "manual": "../gui/user-guide.html#automation",
+      "act": "toggle",
+      "how": "Choose Automation in the Preferences menu to open the Automation dialog. OK saves the preferences; nothing is sent to the engine.",
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "related": [
+        "automation.preferences"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.automationAskOverBudget",
+      "object": "automationAskOverBudget",
+      "workspace": "global",
+      "title": "Ask before going over budget",
+      "short": "Always on: the limits hold until you change them here.",
+      "what": "It cannot be changed.",
+      "sources": [
+        "gui/consentdialog.cpp:automationAskOverBudget",
+        "gui/user-guide.html#automation"
+      ],
+      "manual": "../gui/user-guide.html#automation",
+      "act": "toggle",
+      "how": "Choose Automation in the Preferences menu to open the Automation dialog. OK saves the preferences; nothing is sent to the engine.",
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "related": [
+        "automation.preferences"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.automationAskSolve",
+      "object": "automationAskSolve",
+      "workspace": "global",
+      "title": "Ask before each solve",
+      "short": "Ask before a solve, sweep, console command or action.",
+      "what": "When it is on, each such request of an agent waits for your answer.",
+      "sources": [
+        "gui/consentdialog.cpp:automationAskSolve",
+        "gui/user-guide.html#automation"
+      ],
+      "manual": "../gui/user-guide.html#automation",
+      "act": "toggle",
+      "how": "Choose Automation in the Preferences menu to open the Automation dialog. OK saves the preferences; nothing is sent to the engine.",
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "related": [
+        "automation.preferences"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.automationAssistConsent",
+      "object": "automationAssistConsent",
+      "workspace": "global",
+      "title": "Agent may",
+      "short": "What the agent of the chat may change.",
+      "what": "Only explain changes nothing. Ask before each change uses a plan that you approve. Change things this session needs no plan, and each change still shows.",
+      "sources": [
+        "gui/consentdialog.cpp:automationAssistConsent",
+        "gui/user-guide.html#automation"
+      ],
+      "manual": "../gui/user-guide.html#automation",
+      "act": "select",
+      "how": "Choose Automation in the Preferences menu to open the Automation dialog. OK saves the preferences; nothing is sent to the engine.",
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "related": [
+        "automation.preferences"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.helpScope",
+      "object": "helpScope",
+      "workspace": "global",
+      "title": "Help on",
+      "short": "Choose help on a topic or the one-letter overview.",
+      "what": "A topic sends `help` with the topic. The overview sends `help` alone and prints the one-letter commands.",
+      "sources": [
+        "gui/session.cpp:helpScope"
+      ],
+      "act": "select",
+      "how": "Choose Command help in the Help menu to open the Command help dialog.",
+      "effects": [
+        "history"
+      ],
+      "undo": "none",
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.helpTopic",
+      "object": "helpTopic",
+      "workspace": "global",
+      "title": "Topic",
+      "short": "A keyword, command or name to look up.",
+      "what": "The Command line shows what will be sent, and the Manual line shows the matching place in the manual. Typing sends nothing.",
+      "sources": [
+        "gui/session.cpp:helpTopic"
+      ],
+      "act": "set",
+      "how": "Choose Command help in the Help menu to open the Command help dialog.",
+      "effects": [
+        "history"
+      ],
+      "undo": "none",
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.helpText",
+      "object": "helpText",
+      "workspace": "global",
+      "title": "Help text",
+      "short": "The text that the engine printed for the last request.",
+      "what": "Read-only output of the `help` command.",
+      "sources": [
+        "gui/session.cpp:helpText"
+      ],
+      "act": "select",
+      "how": "Choose Command help in the Help menu to open the Command help dialog.",
+      "effects": [
+        "history"
+      ],
+      "undo": "none",
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.wdTarget",
+      "object": "wdTarget",
+      "workspace": "global",
+      "title": "New directory",
+      "short": "The directory that the engine should use.",
+      "what": "An existing directory. A relative one is taken from the directory of the engine. Typing sends nothing; the button sends `chdir`.",
+      "sources": [
+        "gui/session.cpp:wdTarget"
+      ],
+      "act": "set",
+      "how": "Choose Working directory in the File menu to open the Working directory dialog.",
+      "effects": [
+        "history"
+      ],
+      "undo": "none",
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.settingsSearch",
+      "object": "settingsSearch",
+      "workspace": "global",
+      "title": "Search settings",
+      "short": "Find a setting by its name or description.",
+      "what": "Filters the settings of all categories while you type. It changes no setting.",
+      "sources": [
+        "gui/settings/settingswindow.cpp:settingsSearch",
+        "gui/user-guide.html#settings"
+      ],
+      "manual": "../gui/user-guide.html#settings",
+      "act": "set",
+      "how": "Choose Settings in the Preferences menu to open the Settings window.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.settingsCategories",
+      "object": "settingsCategories",
+      "workspace": "global",
+      "title": "Settings categories",
+      "short": "Choose which group of settings is shown.",
+      "what": "Shows the settings of one category. It changes no setting.",
+      "sources": [
+        "gui/settings/settingswindow.cpp:settingsCategories",
+        "gui/user-guide.html#settings"
+      ],
+      "manual": "../gui/user-guide.html#settings",
+      "act": "select",
+      "how": "Choose Settings in the Preferences menu to open the Settings window.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.profileExportModifiedOnly",
+      "object": "profileExportModifiedOnly",
+      "workspace": "global",
+      "title": "Only changed settings",
+      "short": "Leave out the settings that have their default value.",
+      "what": "The file holds Application and Window settings. Engine settings and the AI help key are never exported.",
+      "sources": [
+        "gui/settings/profilemenu.cpp:profileExportModifiedOnly",
+        "gui/user-guide.html#settings"
+      ],
+      "manual": "../gui/user-guide.html#settings",
+      "act": "toggle",
+      "how": "Choose Export in the menu of the settings profile to open the Export settings dialog. Nothing is sent to the engine.",
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.profileManageList",
+      "object": "profileManageList",
+      "workspace": "global",
+      "title": "Your profiles",
+      "short": "Choose the profile that Delete removes.",
+      "what": "Lists the profiles that you saved. Delete asks first, and the settings stay as they are.",
+      "sources": [
+        "gui/settings/profilemenu.cpp:profileManageList",
+        "gui/user-guide.html#settings"
+      ],
+      "manual": "../gui/user-guide.html#settings",
+      "act": "select",
+      "how": "Choose Manage in the menu of the settings profile to open the Manage profiles dialog. Nothing is sent to the engine.",
+      "effects": [
+        "file"
+      ],
+      "undo": "none",
+      "since": "D-304 T47"
+    },
+    {
+      "id": "evolve.startupCommandFile",
+      "object": "startupCommandFile",
+      "workspace": "evolve",
+      "title": "Command file",
+      "short": "A file of commands that runs after the datafile is read.",
+      "what": "Passes `-f` with the path. An error stops the file and returns input to the console.",
+      "sources": [
+        "gui/startup.cpp:startupCommandFile"
+      ],
+      "act": "set",
+      "how": "Choose Startup options in the Files panel to open the Startup options dialog. The choices apply when you press Restart engine with these options.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "evolve.filesStartupOptions"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "evolve.startupExitOnError",
+      "object": "startupExitOnError",
+      "workspace": "evolve",
+      "title": "Exit on error",
+      "short": "End the engine at the first error.",
+      "what": "Passes `-x`. The exit code is the number of the error.",
+      "sources": [
+        "gui/startup.cpp:startupExitOnError"
+      ],
+      "act": "toggle",
+      "how": "Choose Startup options in the Files panel to open the Startup options dialog. The choices apply when you press Restart engine with these options.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "evolve.filesStartupOptions"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "evolve.startupExitOnWarning",
+      "object": "startupExitOnWarning",
+      "workspace": "evolve",
+      "title": "Exit on warning",
+      "short": "End the engine at the first warning or error.",
+      "what": "Passes `-w`, which also sets `-x`. The exit code is the number of the warning.",
+      "sources": [
+        "gui/startup.cpp:startupExitOnWarning"
+      ],
+      "act": "toggle",
+      "how": "Choose Startup options in the Files panel to open the Startup options dialog. The choices apply when you press Restart engine with these options.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "evolve.filesStartupOptions"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "evolve.startupEcho",
+      "object": "startupEcho",
+      "workspace": "evolve",
+      "title": "Echo input",
+      "short": "Print every input line in the console.",
+      "what": "Passes `-e`. The lines that this window sends by itself appear too.",
+      "sources": [
+        "gui/startup.cpp:startupEcho"
+      ],
+      "act": "toggle",
+      "how": "Choose Startup options in the Files panel to open the Startup options dialog. The choices apply when you press Restart engine with these options.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "evolve.filesStartupOptions"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "evolve.startupQuantities",
+      "object": "startupQuantities",
+      "workspace": "evolve",
+      "title": "Named quantities",
+      "short": "When the engine converts to named quantities.",
+      "what": "The default converts when a feature needs it, and `-a` says so explicitly. `-a-` never converts by itself. `-q` converts everything when the datafile loads.",
+      "sources": [
+        "gui/startup.cpp:startupQuantities"
+      ],
+      "act": "select",
+      "how": "Choose Startup options in the Files panel to open the Startup options dialog. The choices apply when you press Restart engine with these options.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "evolve.filesStartupOptions"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "evolve.startupPreserveIds",
+      "object": "startupPreserveIds",
+      "workspace": "evolve",
+      "title": "Keep datafile element numbers",
+      "short": "Elements keep the numbers of the datafile.",
+      "what": "Passes `-i`. Without it the elements get consecutive numbers.",
+      "sources": [
+        "gui/startup.cpp:startupPreserveIds"
+      ],
+      "act": "toggle",
+      "how": "Choose Startup options in the Files panel to open the Startup options dialog. The choices apply when you press Restart engine with these options.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "evolve.filesStartupOptions"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "evolve.startupThreads",
+      "object": "startupThreads",
+      "workspace": "evolve",
+      "title": "Worker threads",
+      "short": "How many threads the engine uses.",
+      "what": "Passes `-p` with the number. At 0 the option is left out.",
+      "sources": [
+        "gui/startup.cpp:startupThreads"
+      ],
+      "act": "set",
+      "how": "Choose Startup options in the Files panel to open the Startup options dialog. The choices apply when you press Restart engine with these options.",
+      "inputs": [
+        {
+          "name": "threads",
+          "range": "0 to 256",
+          "meaning": "Worker threads."
+        }
+      ],
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "evolve.filesStartupOptions"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "evolve.startupParserDebug",
+      "object": "startupParserDebug",
+      "workspace": "evolve",
+      "title": "Parser trace",
+      "short": "For developers: trace the parser.",
+      "what": "Passes `-d`. The trace has thousands of lines for each command.",
+      "sources": [
+        "gui/startup.cpp:startupParserDebug"
+      ],
+      "act": "toggle",
+      "how": "Choose Startup options in the Files panel to open the Startup options dialog. The choices apply when you press Restart engine with these options.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "evolve.filesStartupOptions"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "evolve.startupMemoryDebug",
+      "object": "startupMemoryDebug",
+      "workspace": "evolve",
+      "title": "Memory debugging",
+      "short": "For developers: log each allocation and check the heap.",
+      "what": "Passes `-m`.",
+      "sources": [
+        "gui/startup.cpp:startupMemoryDebug"
+      ],
+      "act": "toggle",
+      "how": "Choose Startup options in the Files panel to open the Startup options dialog. The choices apply when you press Restart engine with these options.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "evolve.filesStartupOptions"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "evolve.startupErrorToken",
+      "object": "startupErrorToken",
+      "workspace": "evolve",
+      "title": "Generated error token",
+      "short": "For developers: test the recovery from an error.",
+      "what": "Passes `-E`, which replaces the first token of the datafile, so the load fails.",
+      "sources": [
+        "gui/startup.cpp:startupErrorToken"
+      ],
+      "act": "toggle",
+      "how": "Choose Startup options in the Files panel to open the Startup options dialog. The choices apply when you press Restart engine with these options.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "evolve.filesStartupOptions"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "evolve.startupLexFlag",
+      "object": "startupLexFlag",
+      "workspace": "evolve",
+      "title": "Lexer flag",
+      "short": "For developers: this flag has no effect.",
+      "what": "Passes `-l`, which nothing in this Evolver reads.",
+      "sources": [
+        "gui/startup.cpp:startupLexFlag"
+      ],
+      "act": "toggle",
+      "how": "Choose Startup options in the Files panel to open the Startup options dialog. The choices apply when you press Restart engine with these options.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "evolve.filesStartupOptions"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "evolve.startupPause",
+      "object": "startupPause",
+      "workspace": "evolve",
+      "title": "Pause for a debugger",
+      "short": "For developers: wait before the datafile is loaded.",
+      "what": "Passes `-Z`. The engine asks for Enter in the console, so that you can attach a debugger first.",
+      "sources": [
+        "gui/startup.cpp:startupPause"
+      ],
+      "act": "toggle",
+      "how": "Choose Startup options in the Files panel to open the Startup options dialog. The choices apply when you press Restart engine with these options.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "evolve.filesStartupOptions"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.tutorialCatalogSearch",
+      "object": "tutorialCatalogSearch",
+      "workspace": "global",
+      "title": "Filter the catalog",
+      "short": "Show only the names that match.",
+      "what": "Filters targets, events and checkers by id, control, workspace or description.",
+      "sources": [
+        "gui/tutorial/catalogview.cpp:tutorialCatalogSearch"
+      ],
+      "act": "set",
+      "how": "Choose Author catalog in Help, Tutorials to open the Tutorial author catalog dialog. Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "global.tutorialAuthorCatalog"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "design.designTemplateList",
+      "object": "designTemplateList",
+      "workspace": "design",
+      "title": "Templates",
+      "short": "Choose the design to start from.",
+      "what": "Shows a picture and a description of the chosen template. OK replaces the open design with it, and a double click does the same.",
+      "sources": [
+        "gui/fluid/designpanel.cpp:designTemplateList",
+        "gui/user-guide.html#fluid-templates"
+      ],
+      "manual": "../gui/user-guide.html#fluid-templates",
+      "act": "select",
+      "how": "Choose New design from template in the File menu of Design to open the New design from template dialog. Nothing is sent to the engine.",
+      "effects": [
+        "design"
+      ],
+      "undo": "none",
+      "related": [
+        "design.new_template"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.actionFormField",
+      "object": "actionFormField",
+      "workspace": "global",
+      "title": "Field of an operation form",
+      "short": "A value for the command of this operation.",
+      "what": "The label and the line below the field explain the value. The preview at the bottom shows the command with your values. Typing sends nothing.",
+      "sources": [
+        "gui/actionform.cpp:actionFormField"
+      ],
+      "act": "set",
+      "how": "Choose an operation that needs values to open the Operation form.",
+      "effects": [
+        "history"
+      ],
+      "undo": "none",
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.useCurrentDefinition",
+      "object": "useCurrentDefinition",
+      "workspace": "global",
+      "title": "Run my current definition instead",
+      "short": "Use the single-letter command as you redefined it.",
+      "what": "The form then sends the letter alone, so the engine runs your definition and not the built-in command.",
+      "sources": [
+        "gui/actionform.cpp:useCurrentDefinition"
+      ],
+      "act": "toggle",
+      "how": "Choose an operation that needs values to open the Operation form.",
+      "effects": [
+        "history"
+      ],
+      "undo": "none",
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.actionSearchFilter",
+      "object": "actionSearchFilter",
+      "workspace": "global",
+      "title": "Search by name, command or keyword",
+      "short": "Find an operation or a setting.",
+      "what": "Filters the list while you type. Opening and searching send nothing to the engine.",
+      "sources": [
+        "gui/actionform.cpp:actionSearchFilter"
+      ],
+      "act": "set",
+      "how": "Choose Search actions in the toolbar to open the Search actions window.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "global.actionSearchAction"
+      ],
+      "since": "D-304 T47"
+    },
+    {
+      "id": "global.actionSearchResults",
+      "object": "actionSearchResults",
+      "workspace": "global",
+      "title": "Matching actions",
+      "short": "Choose the operation to run.",
+      "what": "Choosing an operation runs it, or opens its form when it needs values. The line below the list shows what it sends.",
+      "sources": [
+        "gui/actionform.cpp:actionSearchResults"
+      ],
+      "act": "select",
+      "how": "Choose Search actions in the toolbar to open the Search actions window.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "related": [
+        "global.actionSearchAction"
+      ],
+      "since": "D-304 T47"
     }
   ]
 }
