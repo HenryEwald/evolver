@@ -3867,8 +3867,11 @@ char *quant_hessian_refusal()
   for ( k = LOW_INST ; k < meth_inst_count ; k++ )
   { struct method_instance *mi = METH_INSTANCE(k);
     struct gen_quant_method *gm = basic_gen_methods + mi->gen_method;
+    int power; /* whether only the curvature power rules out the Hessian */
     if ( (mi->flags & Q_DELETED) || (mi->modulus == 0.0) ) continue;
-    if ( gm->hessian && (gm->hessian != null_q_hess) ) continue;
+    power = ((gm->hessian == sqcurve_string_hess) || (gm->hessian == sqcurve_string_marked_hess))
+                && !sqcurve_hessian_power(mi);
+    if ( gm->hessian && (gm->hessian != null_q_hess) && !power ) continue;
     for ( j = 0 ; j < MMAXQUANTS ; j++ )
     { struct gen_quant *q;
       if ( mi->quants[j] < 0 ) continue;
@@ -3876,7 +3879,8 @@ char *quant_hessian_refusal()
       if ( q->flags & (Q_REDUNDANT|Q_DELETED) ) continue;
       if ( !(mi->flags & Q_COMPOUND) && ((q->modulus == 0.0) ||
              !(q->flags & (Q_ENERGY|Q_FIXED|Q_CONSERVED))) ) continue;
-      sprintf(reason,"Method %.100s has no Hessian available.\n",gm->name);
+      sprintf(reason,power ? "Method %.100s has a Hessian only for curvature power 2.\n"
+                           : "Method %.100s has no Hessian available.\n",gm->name);
       return reason;
     }
   }

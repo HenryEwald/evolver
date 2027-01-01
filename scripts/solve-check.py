@@ -363,6 +363,30 @@ def no_hessian():
     yield 'step limit holds for gradient steps', m[1].startswith('s=2 n=3') and number(m[1], 'e') < number(m[0], 'e'), out
 
 
+# sqcurve_string and sqcurve_string_marked have a Hessian only for power 2 (FIX-597).
+@case
+def curvature_power():
+    def model(line, head=''):
+        return STRING.replace('1 1 2\n2 2 3\n3 3 4', '1 1 2 mark\n2 2 3 mark\n3 3 4 mark').replace(' mark', ' sqcurve_string_mark 1') % (
+            head + 'define edge attribute sqcurve_string_mark integer\nquantity bend energy method ' + line)
+    for k, (what, line, head, before, gradient) in enumerate((
+            ('default', 'sqcurve_string global', '', '', False),
+            ('parameter_1 2', 'sqcurve_string global parameter_1 2', 'parameter curvature_power = 3\n', '', False),
+            ('parameter_1 3', 'sqcurve_string global parameter_1 3', '', '', True),
+            ('parameter_1 1.5', 'sqcurve_string global parameter_1 1.5', '', '', True),
+            ('global 3', 'sqcurve_string global', 'parameter curvature_power = 3\n', '', True),
+            ('global set to 3', 'sqcurve_string global', '', 'curvature_power := 3', True),
+            ('global set to 2', 'sqcurve_string global', 'parameter curvature_power = 3\n', 'curvature_power := 2', False),
+            ('modulus 0', 'sqcurve_string global parameter_1 3', '', 'bend.modulus := 0', False),
+            ('marked', 'sqcurve_string_marked global', '', '', False),
+            ('marked 3', 'sqcurve_string_marked global parameter_1 3', '', '', True),
+            ('marked global 3', 'sqcurve_string_marked global', '', 'curvature_power := 3', True))):
+        out = run(model(line, head), '%s\nsolve 200\n%s' % (before, SHOW), 'power%d' % k)
+        says = 'has a Hessian only for curvature power 2' in out
+        yield 'curvature power, ' + what, says == gradient and clean(out) and marks(out)[-1].startswith('s=%d' % gradient), out
+        yield 'straight, ' + what, abs(number(marks(out)[-1], 'e') - 2) < 1e-6, out
+
+
 # The energy has a kink at its minimum, where the Hessian says nothing about it.
 KINK = '''string
 space_dimension 2

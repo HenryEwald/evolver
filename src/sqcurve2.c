@@ -1082,6 +1082,23 @@ REAL sqcurve_method_grad(struct qinfo *v_info)
 **************************************************************************/
 /************************************************************************
 *
+*  function: sqcurve_hessian_power()
+*
+*  purpose: Whether the Hessian of sqcurve_string or sqcurve_string_marked
+*           exists for the power of this method instance.
+*/
+int sqcurve_hessian_power(struct method_instance *mi)
+{ int param;
+
+  if ( mi->flags & METH_PARAMETER_1 )
+    return mi->parameter_1 == 2;
+  /* curve_power may be older than the last assignment */
+  param = lookup_global(CURVE_POWER_NAME);
+  return (param < 0) || (globals(param)->value.real == 2);
+} // end sqcurve_hessian_power()
+
+/************************************************************************
+*
 *  function: sqcurve_string_init()
 *
 *  purpose: Initialization for sqcurve_string evaluation.
@@ -1610,7 +1627,12 @@ void sqcurve2_string_init(
 {
   
   if ( web.modeltype != LINEAR )
-    kb_error(3211,"Method sqcurve_string only for LINEAR model.\n",
+    kb_error(3211,"Method sqcurve2_string only for LINEAR model.\n",
+       RECOVERABLE);
+
+  /* the curvature has a sign, which only a plane curve has */
+  if ( SDIM != 2 )
+    kb_error(5915,"Method sqcurve2_string needs space dimension 2. Use sqcurve_string in other dimensions.\n",
        RECOVERABLE);
 
   /* see if using (H - H_0)^2 adjustment */

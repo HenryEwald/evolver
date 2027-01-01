@@ -772,8 +772,11 @@ two edges it finds at a vertex;
 more complicated topologies.  
 Value zero at endpoint of curve. Value is calculated as if
 the exterior angle at the vertex is evenly spread over the adjacent
-half-edges.  More precisely, if s1 and s2 are the adjacent edge lengths
-and t is the exterior angle, value = 4*(1 - cos(t))/(s1+s2). 
+half-edges.  More precisely, if s1 and s2 are the adjacent edge lengths,
+L = (s1+s2)/2, t is the exterior angle and a = 1 - cos(t), then
+value = (2*a + a<sup>2</sup>/3)/L. For a small angle this is nearly
+t<sup>2</sup>/L; for a right angle with edges of length 1 it is 7/3.
+For power p the value is L*((2*a + a<sup>2</sup>/3)/L<sup>2</sup>)<sup>p/2</sup>.
 Other powers of the curvature can be specified by using the
 parameter parameter_1 in the instance definition.  If parameter_1
 is not present, then the internal read-write variable curvature_power is
@@ -788,7 +791,8 @@ Element: vertex.
 Parameters: parameter_1.
 Models: linear.
 Ambient dimension: any. 
-Hessian: yes.
+Hessian: only for power 2. For other powers the <tt>hessian</tt> command gives an
+error and <a href="commands.htm#solve">solve</a> uses gradient steps.
 Example datafile declaration:
 <pre>
 quantity sq energy method sqcurve_string global
@@ -802,24 +806,29 @@ string model, but with an intrinsic curvature.
 The value zero at endpoint of curve. The value is calculated as if
 the exterior angle at the vertex is evenly spread over the adjacent
 half-edges.  More precisely, if s1 and s2 are the adjacent edge lengths,
-h0 is the intrinsic curvature, 
-and t is the exterior angle, then value = (sin(t)/((s1+s2)/2)-h0)<sup>2</sup>.
+L = (s1+s2)/2, h0 is the intrinsic curvature,
+and t is the exterior angle, then value = L*(sin(t)/L - h0)<sup>2</sup>.
+Here t is positive where the curve turns right.  Since sin(t) falls again beyond
+a right angle, use this method for curves with small angles only.
 The intrinsic curvature h0 may be specified
 either with a global variable h_zero or a real-valued vertex extra
-attribute h_zero.  
+attribute h_zero, and is 0 if neither is defined.  The name must be h_zero.
 The sign of the curvature depends on the direction of the edges: it is 
 negative where the curve turns left. A nonzero h0 therefore needs edges that
 follow each other; a vertex where both edges start or both end gives 
 error 5914.  A vertex next to an edge of length zero counts as zero.
 Element: vertex.
 Models: linear.
-Ambient dimension:  2
+Ambient dimension:  2. Other dimensions give error 5915; use
+<a href="#sqcurve_string">sqcurve_string</a> there.
 Hessian: no.
 Example datafile declaration:
 <pre>
-define vertex attribute intrinsic_curvature real
+define vertex attribute h_zero real
 quantity sq2 energy method sqcurve2_string global
 </pre>
+The value of the attribute goes on the lines of the vertices, for example
+<tt>2 1 0 h_zero 0.5</tt>.
 
 
 <hr><h3> <a name="sqcurve3_string">sqcurve3_string </a></h3>
@@ -829,8 +838,10 @@ but uses a slightly different formula to encourage equal length edges
 The value zero at endpoint of curve. The value is calculated as if
 the exterior angle at the vertex is evenly spread over the adjacent
 half-edges.  More precisely, if s1 and s2 are the adjacent edge lengths,
-h0 is the intrinsic curvature, 
-and t is the exterior angle, value = 2*(1 - cos(t))*(1/s1+1/s2). 
+t is the exterior angle and a = 1 - cos(t), then
+value = (2*a + a<sup>2</sup>/3)*(1/s1+1/s2)/2.  For edges of equal length this is the
+value of sqcurve_string with power 2.  There is no intrinsic curvature and no
+other power.
 Element: vertex.
 Models: linear.
 Ambient dimension:  any
@@ -854,15 +865,21 @@ value for those edges you want to be involved, usually two at each
 vertex to which this method is applied.
   Value zero at vertex with only one marked edge. Value is calculated as if
 the exterior angle at the vertex is evenly spread over the adjacent
-half-edges.  More precisely, if s1 and s2 are the adjacent edge lengths
-and t is the exterior angle, value = 4*(1 - cos(t))/(s1+s2). 
+half-edges.  More precisely, if s1 and s2 are the adjacent edge lengths,
+L = (s1+s2)/2, t is the exterior angle and a = 1 - cos(t), then
+value = (2*a + a<sup>2</sup>/3)/L. For a small angle this is nearly
+t<sup>2</sup>/L; for a right angle with edges of length 1 it is 7/3.
+For power p the value is L*((2*a + a<sup>2</sup>/3)/L<sup>2</sup>)<sup>p/2</sup>.
 Other powers of the curvature can be specified by using the
-parameter parameter_1 in the instance definition. 
+parameter parameter_1 in the instance definition.  If parameter_1
+is not present, then the internal read-write variable curvature_power is
+used, which defaults to 2.
 Element: vertex.
 Parameters: parameter_1.
 Models: linear.
 Ambient dimension: any. 
-Hessian: yes.
+Hessian: only for power 2. For other powers the <tt>hessian</tt> command gives an
+error and <a href="commands.htm#solve">solve</a> uses gradient steps.
 Example datafile declaration:
 <pre>
 define edge attribute sqcurve_string_mark integer

@@ -352,6 +352,71 @@ for order in ((0, 1, 2), (2, 1, 0), (1, 0, 2)):
                 cases[f'string collapsed {way} {dim}d {tag}'] = string(f'collapsed {way} {dim} {tag}', row, LINE, order, flips,
                                                                        [q for q in ANY if dim == 2 or q != 'sign2'], skip=skip)
 
+# The manual (FIX-594 to 596): its formulas in s1, s2 and the exterior angle t, its example, and the space dimension.
+def bent(t, s1, s2, head, dim=2, attribute=''):
+    points = [(-s1, 0, 0), (0, 0, 0), (s2*math.cos(t), s2*math.sin(t), 0)]
+    return (f'string\nspace_dimension {dim}\n{head}\nvertices\n'
+            + ''.join(f"{i} {' '.join(repr(float(x)) for x in p[:dim])}{attribute if i == 2 else ''}\n" for i, p in enumerate(points, 1))
+            + 'edges\n1 1 2 tension 0 sqcurve_string_mark 1\n2 2 3 tension 0 sqcurve_string_mark 1\n')
+
+
+def manual_example(name):
+    page = (root/'doc'/'quants.htm').read_text(encoding='latin-1')
+    return page.split(f'<a name="{name}">')[1].split('<pre>')[1].split('</pre>')[0].strip()
+
+
+MARK = 'define edge attribute sqcurve_string_mark integer\n'
+MANUAL = ''.join(f'quantity {n} energy method {m} global\n' for n, m in
+                 (('qa', 'sqcurve_string'), ('qb', 'sqcurve_string global parameter_1 3'), ('qc', 'sqcurve_string_marked'),
+                  ('qd', 'sqcurve_string_marked global parameter_1 1.5'), ('qe', 'sqcurve3_string'), ('qf', 'sqcurve2_string'))
+                 ).replace(' global parameter_1 3 global', ' global parameter_1 3').replace(' global parameter_1 1.5 global', ' global parameter_1 1.5')
+
+
+def near(got, wanted):
+    return len(got) == len(wanted) and all(abs(a - b) < 1e-12*max(1, abs(b)) for a, b in zip(got, wanted)), (got, wanted)
+
+
+def formulas(degrees, s1, s2):
+    def check():
+        t = math.radians(degrees)
+        a, L = 1 - math.cos(t), (s1 + s2)/2
+        bend = 2*a + a*a/3
+        wanted = [bend/L, L*(bend/L**2)**1.5, bend/L, L*(bend/L**2)**.75, bend*(1/s1 + 1/s2)/2, L*(math.sin(t)/L)**2]
+        code, out = run(f'manual {degrees % 360} {s1} {s2}', bent(t, s1, s2, MARK + MANUAL),
+                        ['printf "' + '@v=%.15g '*6 + '\\n",' + ','.join(f'q{x}.value' for x in 'abcdef')])
+        return near(values(out), wanted)
+    return check
+
+
+def offset(degrees, h0, everywhere):
+    """The example of sqcurve2_string, with the attribute h_zero or with a global h_zero in its place."""
+    def check():
+        t = math.radians(degrees)
+        head, attribute = MARK + manual_example('sqcurve2_string'), f' h_zero {h0}'
+        if everywhere:
+            head, attribute = head.replace('define vertex attribute h_zero real', f'parameter h_zero = {h0}'), ''
+        code, out = run(f'example {degrees % 360} {h0} {everywhere}', bent(t, 1, 2, head, attribute=attribute), ['printf "@v=%.15g\\n",sq2.value'])
+        return near(values(out), [1.5*(math.sin(-t)/1.5 - h0)**2])
+    return check
+
+
+for degrees in (0, 1, 30, -60, 90, 120, 150, 179):
+    for s1, s2 in ((1, 1), (2, 2), (1, 3), (.25, 2)):
+        cases[f'manual {degrees} degrees, sides {s1} {s2}'] = formulas(degrees, s1, s2)
+for degrees in (-90, 20, 90):
+    for h0 in (0, .5, -.7):
+        for everywhere in (0, 1):
+            cases[f"example {degrees} degrees, {'global' if everywhere else 'attribute'} h_zero {h0}"] = offset(degrees, h0, everywhere)
+for name in ('sqcurve_string', 'sqcurve3_string', 'sqcurve_string_marked'):
+    text = bent(1, 1, 2, ('' if name.endswith('marked') else MARK) + manual_example(name))
+    cases[f'example of {name}'] = text_case(f'loads {name}', text, ['recalc', 'print "end"'], ['end'])
+for dim in (1, 3, 4):
+    for options in ((), ('-q',)):
+        cases[f'sqcurve2_string in {dim}d {options}'] = text_case(
+            f'dimension {dim} {len(options)}', bent(0, 1, 1, MARK + 'quantity sq energy method sqcurve2_string global', dim) if dim < 4 else
+            bent(0, 1, 1, MARK + 'quantity sq energy method sqcurve2_string global', 3).replace('space_dimension 3', 'space_dimension 4'),
+            [], ['ERROR 5915'], options)
+
 with ThreadPoolExecutor(12) as pool:
     results = {n: pool.submit(c) for n, c in cases.items()}
 failed = 0

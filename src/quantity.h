@@ -541,6 +541,7 @@ extern void sqcurve_string_init (QINT,struct method_instance*);
 extern REAL sqcurve_string_value(QINFO);
 extern REAL sqcurve_string_grad(QINFO);
 extern REAL sqcurve_string_hess(QINFO);
+extern int sqcurve_hessian_power(struct method_instance*);
 extern void sqcurve_string_marked_init (QINT,struct method_instance*);
 
 extern void sqcurve_string_marked_init (QINT,struct method_instance*);
