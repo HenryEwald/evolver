@@ -169,7 +169,7 @@ target_sources(evolver-gui PRIVATE verify_pointer.cpp)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/VERSION")
 file(STRINGS "${PROJECT_SOURCE_DIR}/VERSION" EVOLVER_RELEASE_VERSION)
 if(NOT EVOLVER_RELEASE_VERSION MATCHES "^[0-9]+\\.[0-9]+[a-z]?$")
-  message(FATAL_ERROR "VERSION must contain a release such as 2.70a")
+  message(FATAL_ERROR "VERSION must contain a release such as 2.0")
 endif()
 target_sources(evolver-gui PRIVATE github.cpp bugreport.cpp reportlog.cpp verify_github.cpp)
 # D-314: updates in place.
@@ -178,7 +178,7 @@ target_sources(evolver-gui PRIVATE ${EVOLVER_UPDATE_MOC} update/package.cpp upda
   update/updates.cpp update/updatepanel.cpp verify_updates.cpp)
 target_sources(evolver-gui-unit PRIVATE update/package.cpp update/apply.cpp tests/test_update.cpp)
 # Keep the installer base VERSION separate from the GitHub prerelease tag.
-set(EVOLVER_DESKTOP_SUFFIX "-beta.5")
+set(EVOLVER_DESKTOP_SUFFIX "-beta.1")
 set_property(SOURCE main.cpp APPEND PROPERTY COMPILE_DEFINITIONS
   EVOLVER_RELEASE_VERSION="${EVOLVER_RELEASE_VERSION}${EVOLVER_DESKTOP_SUFFIX}")
 target_sources(evolver-gui-unit PRIVATE tests/test_originplanes.cpp)

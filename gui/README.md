@@ -50,7 +50,8 @@ clipboard when the user selects **Copy and open GitHub**.
 
 For each Windows release, set `EVOLVER_DESKTOP_SUFFIX` in `gui/CMakeLists.txt`
 to `-beta.N` or the empty string for stable. About should show the release
-tag without its leading `v`. Keep `VERSION` as the base version. Publish
+tag without its leading `v`. `VERSION` is the desktop's own number, not the engine's
+(D-317): Beta 2.0 is `v2.0-beta.1`. Publish
 `SurfaceEvolver-<VERSION>-win64-setup.exe` and
 `SurfaceEvolver-<VERSION>-win64-update.evup` to the matching GitHub release
 in HenryEwald/evolver. Both come from one `stage.ps1` run. Without the `.evup`
@@ -1940,7 +1941,7 @@ model data.
 (GUI) and `build-native` (engine and CLI, TDM-GCC). It runs windeployqt,
 adds `fe/`, `doc/`, `evolver-cli.cmd` and `licenses/`, writes
 `MANIFEST.sha256`, and compiles `packaging/windows/evolver.iss` with
-Inno Setup 6.7.3 into `build-package/SurfaceEvolver-2.70a-win64-setup.exe`.
+Inno Setup 6.7.3 into `build-package/SurfaceEvolver-2.0-win64-setup.exe`.
 The root `VERSION` file sets the desktop build and installer display version.
 Staging derives the four-part Windows file version from its major and minor
 numbers. The installer version properties, toolchain and hashes go to

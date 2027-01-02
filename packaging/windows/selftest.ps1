@@ -2,7 +2,7 @@
 #
 # Copy the installer and this script to the test machine and run, in Windows
 # PowerShell (no administrator rights needed):
-#   powershell -ExecutionPolicy Bypass -File selftest.ps1 -Installer .\SurfaceEvolver-2.70a-win64-setup.exe
+#   powershell -ExecutionPolicy Bypass -File selftest.ps1 -Installer .\SurfaceEvolver-2.0-win64-setup.exe
 # The script records the machine, installs per user into a directory whose
 # name has spaces and non-ASCII characters, checks the installed files
 # against MANIFEST.sha256, runs the installed GUI's package self-test

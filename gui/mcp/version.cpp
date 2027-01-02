@@ -12,7 +12,7 @@ QStringList instructionGuides()
 QString serverInstructions()
 {
     return QStringLiteral(
-        "Surface Evolver 2.70a desktop. Three workspaces: Evolve (engine session), Design (fluid design document), "
+        "Surface Evolver desktop. Three workspaces: Evolve (engine session), Design (fluid design document), "
         "Editor (datafiles). The engine is the numerical authority; quote values from state_get, results_get and "
         "checks_get, never from screenshots.\n"
         "Start: session_open, then read evolver://guide/index.\n"

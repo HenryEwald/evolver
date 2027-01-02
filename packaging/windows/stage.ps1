@@ -39,7 +39,7 @@ $utf8=New-Object System.Text.UTF8Encoding($false)
 function Need($path,$what) { if(-not (Test-Path -LiteralPath $path)) { throw "$what not found: $path" } }
 $release=[IO.File]::ReadAllText((Join-Path $repo 'VERSION')).Trim()
 if($release -cnotmatch '\A([0-9]+)\.([0-9]+)[a-z]?\z') {
-    throw 'VERSION must contain a release such as 2.70a'
+    throw 'VERSION must contain a release such as 2.0'
 }
 $fileVersion="$($Matches[1]).$($Matches[2]).0.0"
 if($Version -and $Version -cne $release) { throw "Installer version must match VERSION ($release)" }

@@ -7217,3 +7217,12 @@ Requested by the user. Extends the model entrance (D-313) to the other pages.
 - Reduced is one even fade and Off is instant (D-252). All modes end in the same pixels.
 - `--verify-page-motion` fails when anything moves after its picture was taken, and compares the resting picture
   with a fresh repaint.
+
+## D-317 - The desktop has its own version number (2027-01-01)
+
+Requested by the user. This amends D-298 and D-314.
+
+- Releases are numbered apart from the engine, starting with Beta 2.0. `VERSION` is `2.0`, the tag is `v2.0-beta.1`, and
+  files are named `SurfaceEvolver-2.0-win64-*`. The engine and CLI still report 2.70a.
+- 2.70a would sort above 2.0. The updater therefore treats every 2.70a release as the 1.x line, older than 2.0.
+- Beta 1.3 to 1.5 compare the numbers without that rule and report no newer release. They need the installer once.

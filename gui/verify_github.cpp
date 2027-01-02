@@ -49,7 +49,7 @@ int verifyGithub(Shell &shell,Engine &,const QString &directory)
           !qApp->property("interactiveStartup").toBool(),"Help actions available without automatic network access in verification");
 
     auto fixture=[](QString tag) {
-        const QString name="SurfaceEvolver-2.70a-win64-update.evup";
+        const QString name="SurfaceEvolver-"+tag.mid(1).section('-',0,0)+"-win64-update.evup";
         QJsonObject asset{{"name",name},{"size",3},
             {"digest","sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"},
             {"browser_download_url","https://github.com/HenryEwald/evolver/releases/download/"+tag+"/"+name}};
@@ -71,6 +71,11 @@ int verifyGithub(Shell &shell,Engine &,const QString &directory)
     check(select({ten,stable}).tag=="v2.70a" && select({ten},"2.69").tag.isEmpty() &&
           select({two}).tag.isEmpty() && select({two},"2.70a-beta.3").tag.isEmpty(),
           "stable supersedes beta, stable skips betas, no repeat or downgrade");
+    const auto five=fixture("v2.70a-beta.5"),two0=fixture("v2.0-beta.1"),two1=fixture("v2.1-beta.1");
+    check(select({five,stable},"2.0-beta.1").tag.isEmpty() && error.isEmpty() &&
+          select({five,two0},"2.70a-beta.5").tag=="v2.0-beta.1" && select({five,two0,two1},"2.0-beta.1").tag=="v2.1-beta.1" &&
+          GitHub::newer("2.0-beta.1","2.70a-beta.5") && !GitHub::newer("2.70a","2.0-beta.1"),
+          "Beta 2.0 supersedes the 2.70a releases and is never offered one");
     for(const auto &field:{"digest","browser_download_url","size"}) {
         auto bad=ten;
         auto asset=bad["assets"].toArray().first().toObject();

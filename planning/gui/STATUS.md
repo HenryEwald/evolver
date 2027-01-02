@@ -1,5 +1,10 @@
 # Integrated GUI implementation status
 
+Windows Beta 2.0 (2027-01-01, D-317). The desktop has its own version number,
+2.0, and its engine stays 2.70a. The tag is `v2.0-beta.1`. Beta 1.5 and earlier
+need the installer once. Later versions update themselves.
+[Checks](validation/beta-2.0/checks.txt).
+
 Page changes (2027-01-01, D-316). Evolve, Design and Editor turn like a page,
 and nothing snaps once a page has arrived. A Design document draws in wires
 first, its panels move as pictures, and a file opened in Editor unrolls below
@@ -51,8 +56,17 @@ profiles. The reader covers recovery, mesh convergence, two active bending
 methods, preferred curvature and solver diagnostics. The reference uses the
 volume gradient consistently in the projected energy formula.
 [Checks](validation/manual-modes/checks.txt).
-Next, compare stability with and without a volume constraint on matched
-geometry. Connect the result to the legacy eigenvalue tutorial and Learn.
+
+[Volume and pressure](../../doc/onset.htm) (2027-01-01, D-311). On the
+same catbody.fe mesh, releasing volume at zero pressure admits a negative
+mode. An illustrated sweep brackets the fixed-pressure sign change between
+volumes 1.72 and 1.73. Learn links Count again and A little more load to
+these experiments. The Hessian tutorial replaces a sequence that gave
+projection warnings. [Checks](validation/manual-onset/checks.txt).
+The [mesh comparison](../../doc/onset.htm#mesh-shift) shows why the bracket
+depends on resolution. Next, illustrate the hanging drop with measured
+loads, shape profiles and a failed solve followed by recovery. Modernize
+the eigenvalue accuracy examples against current CLI results.
 Keep examples inert and check both native and packaged readers.
 
 Evolve start screen and run controls (2027-01-01, D-310). Controls, readouts

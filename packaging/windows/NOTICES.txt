@@ -1,5 +1,5 @@
-Surface Evolver 2.70a for Windows - third-party notices
-=======================================================
+Surface Evolver for Windows - third-party notices
+=================================================
 
 This package contains the following software. The full license texts are in
 this licenses directory.

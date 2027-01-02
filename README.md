@@ -1,11 +1,11 @@
-# Surface Evolver 2.70a — Windows desktop edition
+# Surface Evolver — Windows desktop edition
 
-**[Download the Windows beta (64-bit)](https://github.com/HenryEwald/evolver/releases/download/v2.70a-beta.5/SurfaceEvolver-2.70a-win64-setup.exe)**
+**[Download the Windows beta (64-bit)](https://github.com/HenryEwald/evolver/releases/download/v2.0-beta.1/SurfaceEvolver-2.0-win64-setup.exe)**
 · [All releases](https://github.com/HenryEwald/evolver/releases)
 
-**Beta 1.5** is the current installer. It replaces earlier betas in the same application folder.
-Check the SHA-256 hash in the [beta release notes](https://github.com/HenryEwald/evolver/releases/tag/v2.70a-beta.5)
-before installing it.
+**Beta 2.0** is the current installer. It replaces earlier betas in the same application folder.
+Check the SHA-256 hash in the [beta release notes](https://github.com/HenryEwald/evolver/releases/tag/v2.0-beta.1)
+before installing it. The desktop now has its own version number. Its engine is Surface Evolver 2.70a.
 
 Model soap films, liquid bridges and capillary surfaces in tanks and channels.
 Build a fluid model visually, edit its `.fe` datafile and watch the surface
@@ -38,7 +38,7 @@ from Windows Explorer.
 
 ### Learn
 
-Beta 1.5 includes **67 tutorials** covering 42 tools, 17 problem types and
+Beta 2.0 includes **67 tutorials** covering 42 tools, 17 problem types and
 8 troubleshooting guides. Press **Ctrl+Alt+G** to open Learn.
 
 - **Find a lesson** by tool, problem, topic or symptom. Check the estimated
@@ -69,10 +69,13 @@ numerical result, include the commands and a small model you can share.
 
 ### Desktop updates
 
-Starting with Beta 1.3, the desktop checks GitHub Releases at every startup
-and daily while open. It downloads newer Windows installers automatically. You decide whether to
-run setup on exit. Turn off **Help > Download Updates Automatically** to use
-**Help > Check for Updates** only. Beta 1.2 and earlier need a manual upgrade.
+**Beta 1.5 and earlier cannot find Beta 2.0.** Run its installer once.
+
+From Beta 2.0 on, the desktop checks GitHub Releases at every startup and daily
+while open. It downloads a new version in the background and shows it in the
+status bar. Choose **Restart and update**, **Update when I close**, **Later** or
+**Skip this version**. **Help > Restore Previous Version** goes back one version.
+Change how updates arrive in **Preferences > Updates**.
 
 ## What the desktop app does
 

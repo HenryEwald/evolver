@@ -26,6 +26,9 @@ struct Version {
         beta=!m.captured(5).isEmpty();
         key={m.captured(2).toInt(),m.captured(3).toInt(),m.captured(4).isEmpty()?0:m.captured(4).at(0).unicode(),
              beta?0:1,m.captured(5).toInt()};
+        // D-317: releases before Beta 2.0 carried the engine's number, 2.70a.
+        // They are the 1.x line, older than 2.0.
+        if(base=="2.70a") key[0]=1;
     }
 };
 }
