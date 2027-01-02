@@ -1,0 +1,19 @@
+2027-01-01  D-308 field switch, on-field icon and gradient editing. Qt 6.8.3, MinGW 13.1.
+Real off-desktop Windows OpenGL. Worktree build on top of the D-307 sources.
+PASS acceleration-ui 88: icon opens and hides the inspector in Design and Evolve,
+toolbar and control bar switch, icon clears the view cube at widths 1100 and 1400,
+each Design edit is one Undo entry, Evolve edits leave the design unchanged,
+text that is not a number and a zero axis are refused.
+PASS runtime gradient edit against a fresh Design Apply: total energy
+3.1873742369739553 in both, tolerance 1e-12 relative (3.4432944744256266 before).
+PASS GUI unit 518 suites, 18939 passed, 0 failed.
+PASS control-help 67, design-workspace 129, quick-wheel 114, viewport 69,
+control-ledger 38, design-start 17, display 83, actions 71, visual-overhaul 73,
+workspace-navigation 181, viewport-image 21, fluid-gg 109, ui-inventory 5,
+navigation 141, shell 25.
+PASS on rerun: design-layout 170, workspace-visual 231 (two at a time) and
+design-interaction 121 (alone). With five to eight routes at once each failed
+checks that need keyboard focus.
+The first acceleration-ui run failed 1 of 88. The refusal check read the state
+revision before the engine settled. It now waits, and the refusal passes.
+Reviewed captures of both editors, the Evolve window and both framebuffers.

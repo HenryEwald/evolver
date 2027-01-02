@@ -30,6 +30,8 @@
 #include "theme.h"
 #include "tutorial/cardstyle.h"
 #include "motion.h"
+#include "motionwidgets.h"
+#include "curtain.h"
 #include "fluid/datafiledoc.h"
 #include "fluid/datafilescene.h"
 #include <QProgressBar>
@@ -40,6 +42,8 @@
 #include <QDateTime>
 #include <QDir>
 #include <QDockWidget>
+#include <QRegularExpression>
+#include "energytrace.h"
 #include <QDropEvent>
 #include <QFileDialog>
 #include <QFile>
@@ -68,6 +72,7 @@
 #include <QStatusBar>
 #include <QTimer>
 #include <QToolBar>
+#include <QToolButton>
 #include <QVBoxLayout>
 #include <cmath>
 
@@ -339,10 +344,13 @@ void Shell::buildWorkflow()
     if(auto workspace=findChild<QToolBar *>("workspace")) insertToolBar(workspace,bar);
     bar->addAction(openAction);
     bar->addAction(saveAction);
-    bar->addSeparator();
 
+    // D-310: what needs a model enters this row with the model: Undo, then the
+    // run group (Iterations, Run, Step, Refine), then Stop while a run lasts.
     modelHistory=new ModelHistory(*this,bar);
-    auto stepAction=bar->addAction("Step");
+    if(auto undo=findChild<QAction *>("modelUndo")) modelTools<<undo;
+    modelTools<<bar->addSeparator();
+    auto stepAction=new QAction("Step",this);
     stepAction->setObjectName("stepAction");
     // Phase 22: the core workflow without the mouse.
     stepAction->setShortcut(QKeySequence(Qt::Key_F10));
@@ -358,11 +366,10 @@ void Shell::buildWorkflow()
     runCount->setValue(10);
     runCount->setAccessibleName("Iterations to run");
     runCount->setToolTip("Iteration count used by Run");
-    auto countLabel=new QLabel(" Run &count ",bar);
+    auto countLabel=new QLabel("It&erations",bar);
     countLabel->setObjectName("runCountLabel");
     countLabel->setBuddy(runCount);
-    bar->addWidget(countLabel);
-    bar->addWidget(runCount);
+    modelTools<<bar->addWidget(countLabel)<<bar->addWidget(runCount);
 
     auto runAction=bar->addAction("Run");
     runAction->setObjectName("runAction");
@@ -379,11 +386,30 @@ void Shell::buildWorkflow()
             {{"count",QString::number(runCount->value())}},"Run");
     });
 
-    stopAction=bar->addAction("Stop");
+    bar->addAction(stepAction);
+    auto refineAction=bar->addAction("Refine");
+    refineAction->setObjectName("refineAction");
+    refineAction->setShortcut(QKeySequence("Ctrl+R"));
+    refineAction->setToolTip("Subdivide the whole mesh through the shared action "
+                             "registry (Ctrl+R)");
+    connect(refineAction,&QAction::triggered,this,[this] {
+        this->runAction("mesh.refine",QMap<QString,QString>(),"Refine");
+    });
+    modelTools<<runAction<<stepAction<<refineAction;
+
+    // The action itself always stands (Shift+F5, the palette and the Window menu
+    // use it); only its toolbar button comes and goes with a run.
+    stopAction=new QAction("Stop",this);
+    addAction(stopAction);
     stopAction->setObjectName("stopAction");
     stopAction->setShortcut(QKeySequence(Qt::SHIFT|Qt::Key_F5));
     stopAction->setToolTip("Request a safe stop of the running engine command (Shift+F5)");
     connect(stopAction,&QAction::triggered,this,[this] { requestStop(); });
+    auto stopButton=new QToolButton(bar);
+    stopButton->setObjectName("stopButton");
+    stopButton->setDefaultAction(stopAction);
+    stopButton->setFocusPolicy(Qt::NoFocus);
+    stopTool=bar->addWidget(stopButton);
 
     forceAction=bar->addAction("Force terminate");
     forceAction->setObjectName("forceTerminateAction");
@@ -393,15 +419,13 @@ void Shell::buildWorkflow()
             "[Force terminate is available 10 seconds after a pending Stop]");
     });
 
-    bar->addSeparator();
-    auto refineAction=bar->addAction("Refine");
-    refineAction->setObjectName("refineAction");
-    refineAction->setShortcut(QKeySequence("Ctrl+R"));
-    refineAction->setToolTip("Subdivide the whole mesh through the shared action "
-                             "registry (Ctrl+R)");
-    connect(refineAction,&QAction::triggered,this,[this] {
-        this->runAction("mesh.refine",QMap<QString,QString>(),"Refine");
-    });
+    // A short Step ends before a Stop button could be read or pressed, so the
+    // button waits until the command has lasted a moment.
+    stopReveal=new QTimer(this);
+    stopReveal->setSingleShot(true);
+    stopReveal->setInterval(200);
+    connect(stopReveal,&QTimer::timeout,this,[this] { presentRunControls(true); });
+    presentRunControls(false);
 
     // Held together while the engine is busy or waiting for a prompt answer, so
     // a model action can never become an accidental reply (plan rule 3).
@@ -688,223 +712,31 @@ bool Shell::dispatchInput(const QString &command,const QString &origin,CommandHi
     return true;
 }
 
-namespace {
-// The first-run panel's backdrop: the loaded viewport's gradient, so the empty
-// view and the loaded view read as the same surface. It restyles its card on
-// palette changes and folds the card's secondary lines away when the view is
-// too short for the whole card.
-class StartBackdrop : public QWidget
+bool Shell::wantsEvolveStart() const
 {
-public:
-    explicit StartBackdrop(QWidget *parent) : QWidget(parent) {}
-    QFrame *card=nullptr;
-    QList<QWidget *> secondary;
-    void restyle()
-    {
-        if(styling || !card) return;
-        styling=true;
-        using namespace Tutorial::CardStyle;
-        const auto &t=Theme::tokens(Theme::current());
-        const QColor accent=qApp->palette().color(QPalette::Highlight);
-        card->setStyleSheet(frameRule("QFrame#evolveStartCard",16)+
-            primaryButtonRule("QPushButton#evolveStartCube")+
-            QString("QFrame#evolveStartCard QLabel { background: transparent; border: none; }"
-                    "QPushButton#evolveStartOpen, QPushButton#evolveStartTutorial, QPushButton#evolveStartBrowse { background: %1;"
-                    " border: 1px solid %2; border-radius: 12px; padding: 0; }"
-                    "QPushButton#evolveStartOpen:hover, QPushButton#evolveStartTutorial:hover, QPushButton#evolveStartBrowse:hover { background: %3;"
-                    " border-color: %4; }"
-                    "QPushButton#evolveStartOpen:focus, QPushButton#evolveStartTutorial:focus, QPushButton#evolveStartBrowse:focus { border: 2px solid %4; }"
-                    "QPushButton#evolveStartCube { padding: 0; }"
-                    "QFrame#evolveStartDivider { background: %2; border: none; }")
-                .arg(rgba(withAlpha(t.raised,0.7)),rgba(withAlpha(t.text,0.12)),rgba(t.raised),
-                     rgba(withAlpha(accent,0.7))));
-        for(auto label:card->findChildren<QLabel *>()) {
-            const auto role=label->property("startRole").toString();
-            if(role=="eyebrow") setEyebrow(label,label->text());
-            else if(role=="muted") label->setStyleSheet(mutedStyle());
-            else if(role=="onPrimary") label->setStyleSheet("color: white;");
-            else if(role=="onPrimaryMuted") label->setStyleSheet("color: rgba(255,255,255,210);");
-            else if(role=="icon") {
-                const auto ink=label->property("onPrimary").toBool()?QColor(Qt::white):t.text;
-                label->setPixmap(Theme::icon(label->property("iconName").toString(),ink).pixmap(20,20));
-            }
-        }
-        if(auto effect=dynamic_cast<Shadow *>(card->graphicsEffect())) effect->setColor(Shadow::defaultColor());
-        styling=false;
-        update();
-    }
-protected:
-    void paintEvent(QPaintEvent *) override
-    {
-        const auto &t=Theme::tokens(Theme::current());
-        QPainter p(this);
-        QLinearGradient g(0,0,0,height());
-        g.setColorAt(0,t.viewportTop);
-        g.setColorAt(1,t.viewportBottom);
-        p.fillRect(rect(),g);
-    }
-    void changeEvent(QEvent *e) override
-    {
-        QWidget::changeEvent(e);
-        if(e->type()==QEvent::PaletteChange || e->type()==QEvent::ApplicationPaletteChange) restyle();
-    }
-    void resizeEvent(QResizeEvent *e) override
-    {
-        QWidget::resizeEvent(e);
-        fold();
-    }
-    void showEvent(QShowEvent *e) override
-    {
-        QWidget::showEvent(e);
-        fold();
-    }
-private:
-    bool styling=false;
-    void fold()
-    {
-        if(!card) return;
-        // Measure with every line shown, then fold the secondary lines when
-        // the full card would not fit with a 16 px margin.
-        // Each button is then as low as its one line allows.
-        const auto show=[this](bool all) {
-            for(auto w:secondary) w->setVisible(all);
-            for(auto b:card->findChildren<QPushButton *>()) b->setMinimumHeight(all?56:36);
-        };
-        show(true);
-        if(card->sizeHint().height()+32>height()) show(false);
-    }
-};
+    return workspace()==Workspace::Evolve && awaitingModel() && engine->boundary=="NO_MODEL";
 }
 
-QWidget *Shell::buildEvolveStartPanel()
+void Shell::dropCurtain()
 {
-    auto panel=new StartBackdrop(viewportCentre);
-    panel->setObjectName("evolveStartPanel");
-    panel->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Ignored);
-
-    auto layout=new QVBoxLayout(panel);
-    layout->setContentsMargins(16,16,16,16);
-    auto card=new QFrame(panel);
-    card->setObjectName("evolveStartCard");
-    card->setFixedWidth(360);
-    card->setGraphicsEffect(new Tutorial::CardStyle::Shadow(Tutorial::CardStyle::Shadow::defaultColor(),card));
-    panel->card=card;
-    auto content=new QVBoxLayout(card);
-    content->setContentsMargins(24,22,24,20);
-    content->setSpacing(0);
-    auto label=[&](const QString &text,const char *role,QWidget *parent) {
-        auto result=new QLabel(text,parent);
-        if(role) result->setProperty("startRole",role);
-        result->setTextFormat(Qt::PlainText);
-        result->setAttribute(Qt::WA_TransparentForMouseEvents);
-        return result;
-    };
-    content->addWidget(label("Get started","eyebrow",card));
-    content->addSpacing(6);
-    auto title=label("Start evolving",nullptr,card);
-    auto font=title->font();
-    font.setBold(true);
-    font.setPointSizeF(font.pointSizeF()+4);
-    title->setFont(font);
-    content->addWidget(title);
-    auto subtitle=label("Load a model to minimize its surface energy.","muted",card);
-    subtitle->setWordWrap(true);
-    content->addSpacing(4);
-    content->addWidget(subtitle);
-    content->addSpacing(18);
-    panel->secondary<<subtitle;
-
-    // One choice: an icon, a title and a muted line under it. The button keeps
-    // the title as its accessible name, so checks and screen readers see the
-    // same label as before.
-    auto choice=[&](const char *name,const QString &icon,const QString &text,const QString &detail,bool primary) {
-        auto button=new QPushButton(card);
-        button->setObjectName(name);
-        button->setAccessibleName(text);
-        button->setAccessibleDescription(detail);
-        button->setToolTip(detail);
-        button->setCursor(Qt::PointingHandCursor);
-        button->setMinimumHeight(56);
-        auto row=new QHBoxLayout(button);
-        row->setContentsMargins(16,9,16,9);
-        row->setSpacing(12);
-        auto glyph=label(QString(),"icon",button);
-        glyph->setProperty("iconName",icon);
-        glyph->setProperty("onPrimary",primary);
-        glyph->setFixedSize(20,20);
-        row->addWidget(glyph,0,Qt::AlignVCenter);
-        auto words=new QVBoxLayout;
-        words->setSpacing(1);
-        auto heading=label(text,primary?"onPrimary":nullptr,button);
-        auto bold=heading->font();
-        bold.setBold(true);
-        heading->setFont(bold);
-        words->addWidget(heading);
-        auto line=label(detail,primary?"onPrimaryMuted":"muted",button);
-        auto small=line->font();
-        small.setPointSizeF(small.pointSizeF()*0.9);
-        line->setFont(small);
-        words->addWidget(line);
-        panel->secondary<<line;
-        row->addLayout(words,1);
-        content->addWidget(button);
-        return button;
-    };
-    auto cube=choice("evolveStartCube","box","Try the cube","Load the sample cube and evolve it",true);
-    connect(cube,&QPushButton::clicked,this,[this] {
-        const auto samples=Install::samplesDirectory();
-        const QDir directory(samples.isEmpty()?QDir(engine->workingDirectory()).filePath("fe"):samples);
-        const auto path=directory.filePath("cube.fe");
-        const QFileInfo sample(path);
-        if(sample.isFile() && sample.isReadable()) openSharedDatafile(path,"Try the cube");
-        else notify("cube.fe is missing from the sample folder. Choose Open a model to browse for a datafile.",8000);
-    });
-    content->addSpacing(8);
-    auto open=choice("evolveStartOpen","folder-open","Open a model...","Browse for a .fe datafile or .dmp snapshot",false);
-    connect(open,&QPushButton::clicked,this,[this] {
-        findChild<QAction *>("openModelAction")->trigger();
-    });
-    content->addSpacing(8);
-    auto lesson=choice("evolveStartTutorial","book-open","Start the tutorial","A guided first run on a practice copy",false);
-    connect(lesson,&QPushButton::clicked,this,[this] {
-        Help::needTutorialActions(this);
-        findChild<QAction *>("tutorialOpen.evolve-first-run")->trigger();
-    });
-    content->addSpacing(8);
-    auto browse=choice("evolveStartBrowse","graduation-cap","Browse tutorials","All tutorials, by tool, problem and topic",false);
-    connect(browse,&QPushButton::clicked,this,[this] { showLearn("home"); });
-    // In one widget, so that folding also takes its spacing away.
-    auto footer=new QWidget(card);
-    auto last=new QVBoxLayout(footer);
-    last->setContentsMargins(0,18,0,0);
-    last->setSpacing(12);
-    auto divider=new QFrame(footer);
-    divider->setObjectName("evolveStartDivider");
-    divider->setFixedHeight(1);
-    auto hint=label("Or drop a .fe or .dmp file anywhere on this view","muted",footer);
-    hint->setAlignment(Qt::AlignHCenter);
-    hint->setWordWrap(true);
-    last->addWidget(divider);
-    last->addWidget(hint);
-    content->addWidget(footer);
-    panel->secondary<<footer;
-    panel->restyle();
-
-    layout->addStretch();
-    layout->addWidget(card,0,Qt::AlignHCenter);
-    layout->addStretch();
-    return panel;
+    if(workspaceSwitching || workspace()!=Workspace::Evolve || Motion::mode()==Motion::Mode::Off || !isVisible() ||
+       (windowState()&Qt::WindowMinimized) || !viewport->isVisible() || Motion::crossfadeOverlay(this)) return;
+    if(auto current=Curtain::over(this); current && current->covering()) return;
+    viewport->holdArrival(true);
+    auto curtain=new Curtain(this,viewport,Curtain::Style::Opening);
+    viewport->holdArrival(true);   // the curtain this one replaces let go of it
+    curtain->riseWhen([this] { return viewport->hasSnapshot() && viewport->arrivalPainted() && !workspaceChrome->startMode(); },
+                      [this] { viewport->holdArrival(false); });
 }
 
 void Shell::refreshEvolveStartPanel()
 {
-    const bool show=workspace()==Workspace::Evolve && engine && !engine->failed && !engine->finished &&
-        !engine->busy() && engine->boundary=="NO_MODEL" && engine->inputContext()=="file_name" &&
-        engine->haveState && engine->stateValues.value("model_present").isBool() &&
-        !engine->stateValues.value("model_present").toBool();
+    const bool show=wantsEvolveStart();
     if(!evolveStartPanel || show!=evolveStartPanel->isHidden()) return;
     evolveStartPanel->setVisible(show);
     if(show) evolveStartPanel->raise();
+    // The file did not load, and the choices are back: nothing to unveil.
+    if(show) if(auto curtain=Curtain::over(this)) curtain->lift();
 }
 
 bool Shell::openModel(const QString &path,const QString &origin,bool share)
@@ -1291,9 +1123,41 @@ void Shell::refreshDesignStatus()
     if (countsLabel) tip(countsLabel,prefix + countsLabel->text());
 }
 
+bool Shell::awaitingModel() const
+{
+    return engine && !engine->failed && !engine->finished && !engine->busy() &&
+        engine->inputContext()=="file_name" && engine->haveState &&
+        engine->stateValues.value("model_present").isBool() &&
+        !engine->stateValues.value("model_present").toBool();
+}
+
+// D-310: the run controls and readouts are shown with a model, Stop while a
+// command runs, and Force terminate while a Stop is pending. A hidden action
+// also gives up its shortcut, which then has nothing to act on.
+void Shell::presentRunControls(bool lasted)
+{
+    const bool live=engine && !engine->failed && !engine->finished;
+    const bool model=engine && engine->haveState && engine->stateValues.value("model_present").toBool();
+    for(auto action:modelTools) if(action && action->isVisible()!=model) action->setVisible(model);
+    for(auto label:{energyLabel,residualLabel,countsLabel}) if(label) label->setVisible(model);
+    const bool stopping=live && engine->stopPending();
+    const bool running=stopping || stopRequest || seedSweepRunning() ||
+        (live && engine->haveState && engine->busy() && engine->inputContext().isEmpty());
+    if(!running) stopReveal->stop();
+    else if(!lasted && !stopTool->isVisible() && !stopping && !stopRequest) {
+        if(!stopReveal->isActive()) stopReveal->start();
+        return;
+    }
+    stopTool->setVisible(running);
+    if(dockStop) dockStop->setVisible(running);
+    forceAction->setVisible(stopping);
+}
+
 void Shell::updateWorkflow()
 {
     if(!stateLabel) return;
+    // First, so the picture still shows the start screen whole.
+    if(evolveStartPanel && evolveStartPanel->isVisible() && !wantsEvolveStart()) dropCurtain();
     if(modelHistory) modelHistory->refresh();
     REFRESH_PROBE("Shell::updateWorkflow");
     // D-260: transitions first, immediate and in their original order. Each
@@ -1386,11 +1250,15 @@ void Shell::presentWorkflow()
         // another. Before the first published snapshot the session is still
         // starting, which is a different thing from running.
         const bool working=busy || (live && !ready && !prompting && engine->haveState);
+        // D-310: the startup file-name prompt is the program at rest, not a
+        // question the user has to answer.
+        const bool noModel=awaitingModel();
         QString state;
         if(!engine) state="No engine";
         else if(engine->failed) state="Failed";
         else if(engine->finished) state="Stopped";
         else if(stopping) state="Stopping - waiting for a safe point";
+        else if(noModel) state="Ready. No model loaded";
         else if(prompting) state="Input needed ("+context+")";
         else if(working) state="Running";
         else if(ready) state="Ready";
@@ -1398,11 +1266,13 @@ void Shell::presentWorkflow()
         stateLabel->setText(state);
         // Critique F7: at rest the engine chip ("Engine ready") is the one
         // state signal; this chip appears only for the other states.
-        stateLabel->setVisible(state!="Ready");
+        stateLabel->setVisible(state!="Ready" && !noModel);
         if(auto dot=findChild<QLabel *>("engineStateDot")) {
-            auto palette=dot->palette();const auto &tokens=Theme::tokens(Theme::current());
-            palette.setColor(QPalette::WindowText,stopping||prompting?tokens.warning:working?tokens.accent:ready?tokens.axisY:tokens.error);
-            dot->setPalette(palette);dot->setAccessibleName("Engine state: "+state);
+            // A rule of its own: the window's style sheet outranks a palette.
+            const auto &tokens=Theme::tokens(Theme::current());
+            const QString rule="color: "+(stopping||(prompting&&!noModel)?tokens.warning:working?tokens.accent:ready||noModel?tokens.axisY:tokens.error).name()+";";
+            if(dot->styleSheet()!=rule) dot->setStyleSheet(rule);
+            dot->setAccessibleName("Engine state: "+state);
         }
         // A submitted execution is already Running, even before command_started.
         // Show immediately; a short command can finish between notifications.
@@ -1417,13 +1287,17 @@ void Shell::presentWorkflow()
             action->setEnabled(isOpen?(ready || context=="file_name"):model);
         }
         refreshEvolveStartPanel();
+        // After any workspace change in this turn has restored its layout.
+        if(workspaceChrome) QTimer::singleShot(0,workspaceChrome,[this] { workspaceChrome->updateStart(); });
         if(stopAction) stopAction->setEnabled(seedSweepRunning() || (working && !stopping && !stopRequest));
         if(forceAction) forceAction->setEnabled(stopping);
         if(runCount) runCount->setEnabled(model);
+        presentRunControls(false);
         refreshActionAvailability();
         // The console itself is never disabled: answering a prompt is exactly what
         // it is for, and a visible usable console is a phase-06 recovery property.
-        if(input) input->setPlaceholderText(prompting?
+        if(input) input->setPlaceholderText(noModel?
+            "Open a model above, or type a datafile name here":prompting?
             "Input needed ("+context+") - this line answers the engine's prompt":
             ready?"Enter an Evolver command":
             live?"Engine busy - Stop is available":"Engine unavailable");
@@ -1651,6 +1525,9 @@ void Shell::finishHistory(const QString &outcome,const QString &boundary)
     const auto first=journal->at(rows.first());
     for(int id:rows) renderHistoryRow(id,false);
     if(first.kind==CommandHistory::Kind::Display) return;
+    static const QRegularExpression iterate("^\\s*(?:go|g)\\s+(\\d+)\\s*;?\\s*$");
+    const auto run=iterate.match(first.command);
+    energyTrace->runSettled(outcome=="ok" && run.hasMatch()?run.captured(1).toInt():0);
     if(first.origin=="Run" && first.command.startsWith("go "))
         showConsoleRunResult(first.command,first.group,outcome,boundary);
     if(modelHistory) modelHistory->completed(first.id,rows.size()==1);

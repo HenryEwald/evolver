@@ -728,9 +728,8 @@ int verifySelection(Shell &shell, Engine &engine, const QString &directory)
         check(counts("facets") > before, "the failed submission still refined the surface");
         if (noPicture) {
             const auto why = shell.pictureStaleReason();
-            check(!why.isEmpty() && shell.viewport->historical == why &&
-                  (!shell.editorPreview || shell.editorPreview->historical == why),
-                  "both views label the old picture historical: " + why);
+            check(!why.isEmpty() && shell.viewport->historical == why,
+                  "the view labels the old picture historical: " + why);
             const int records = shell.historyRecords.size();
             const auto pick = shell.viewport->pickAt(facetPixel.toPoint());
             check(pick.hit, "the old picture still answers a click (viewing goes on)");
@@ -748,9 +747,8 @@ int verifySelection(Shell &shell, Engine &engine, const QString &directory)
         check(ready() && wait([&] { return engine.geometrySnapshots > pictures; }),
               "the next iteration publishes a new picture");
         settle();
-        check(shell.pictureStaleReason().isEmpty() && shell.viewport->historical.isEmpty() &&
-              (!shell.editorPreview || shell.editorPreview->historical.isEmpty()),
-              "the first new picture is current in both views");
+        check(shell.pictureStaleReason().isEmpty() && shell.viewport->historical.isEmpty(),
+              "the first new picture is current");
         const auto fresh = shell.viewport->pickAt(facetPixel.toPoint());
         log << "new-picture pick type " << fresh.type << " id " << fresh.id << '\n';
         if (fresh.hit) shell.selectFromPick(fresh);

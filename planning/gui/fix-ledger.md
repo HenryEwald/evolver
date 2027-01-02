@@ -10100,3 +10100,99 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Triage: not looked at; it may be a defect of the drawing or of the check
 - Resolution (2027-01-01): Render the Qt window directly for the Browser checks so an off-desktop screen capture cannot return a blank image.
 - Status: Verified | (e49b3bbf, [checks](validation/open-issues/integration/checks.txt))
+
+### FIX-750: Stop has no effect on a loop that does not iterate
+
+- Date: 2027-01-01
+- Build: working tree based on a91e36f7 (D-310)
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: route `tutorial`, `while 1 do {}` at the command line in Evolve, then Stop.
+- Observed: the command never ended; the route's 30 s wait ran out and every later check that needs the engine failed.
+- Expected: Stop ends any loop at its next pass.
+- Evidence: src/bridge.c `bridge_cancel_point` is called from src/iterate.c, src/solve.c and src/constraintvis.c only; the loop tests in src/evaltree.c read `breakflag` and nothing sets it.
+- Workaround: Force terminate, which shows while the Stop is pending.
+- Session: Claude Code, 2027-01-01 (Evolve start screen)
+- Triage: not fixed; outside the start screen work. A cancel point at the loop tests is the likely fix.
+- Status: open
+
+### FIX-751: ide-session's refused-script block failed once without a reason
+
+- Date: 2027-01-01
+- Build: working tree based on a91e36f7 (D-312)
+- Kind: broken
+- Class: intermittent
+- Origin: unknown
+- Tried: route `ide-session` with three other routes side by side.
+- Observed: 72/79 in 1 of 12 runs. Every check from "failed read neither synchronizes nor calls the old procedure" to the last Apply failed within about 2 s, so the runs were refused and did not time out.
+- Expected: 79/79.
+- Evidence: planning/gui/validation/editor-text-preview/checks.txt. The 11 later runs pass.
+- Workaround: repeat the route.
+- Session: Claude Code, 2027-01-01 (Editor preview)
+- Triage: cause unknown. The checks now print the refusal reason and the engine state; read them at the next failure. The route's `idle` samples `busy()` once after 100 ms, which a background query could make true.
+- Status: open
+
+### FIX-752: camera-commands fails "GUI action completes" now and then
+
+- Date: 2027-01-01
+- Build: working tree based on a91e36f7 (D-312), and the 2026-12-30 GUI (d301)
+- Kind: broken
+- Class: intermittent
+- Origin: existing
+- Tried: route `camera-commands`, alone and with other routes side by side.
+- Observed: 179/180 in 2 of 12 runs (keys m, z) and in 1 of 4 runs of the d301 GUI (key up).
+- Expected: 180/180.
+- Evidence: planning/gui/validation/editor-text-preview/checks.txt.
+- Workaround: repeat the route.
+- Session: Claude Code, 2027-01-01 (Editor preview)
+- Triage: the route ends within its usual time, so no 30 s wait ran out. Its `settle` samples `busy()` once after 100 ms; a background query at that moment is the likely cause, not confirmed.
+- Status: open
+
+### FIX-753: dense-mesh: zooming in does not bring every facet
+
+- Date: 2027-01-01
+- Build: bin/ GUI of 2027-01-01 18:43 (before D-313), and the D-313 build
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: route `dense-mesh` on both builds side by side.
+- Observed: "zooming in brings every facet in view", "the notice says the view is complete" and "a camera at rest asks for nothing" fail on both builds. A fourth failure varies between runs.
+- Expected: all checks pass.
+- Evidence: planning/gui/validation/model-entrance/checks.txt.
+- Workaround: none.
+- Session: Claude Code, 2027-01-01 (model entrance)
+- Triage: cause unknown. The runs shared the PC with other routes and were not repeated alone, so load is not ruled out.
+- Status: open
+
+### FIX-754: ide-port-chrome: a toolbar button has no icon and no name
+
+- Date: 2027-01-01
+- Build: bin/ GUI of 2027-01-01 18:43 (before D-313), and the D-313 build
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: route `ide-port-chrome` on both builds side by side.
+- Observed: 188/189 on both builds; "toolbar icon: " fails for an action with empty text.
+- Expected: all checks pass.
+- Evidence: planning/gui/validation/model-entrance/checks.txt.
+- Workaround: none.
+- Session: Claude Code, 2027-01-01 (model entrance)
+- Triage: cause unknown. An action without text or icon sits in a toolbar; find it with its object name.
+- Status: open
+
+### FIX-755: agent-overlay: a hidden Design control is not explained from Evolve
+
+- Date: 2027-01-01
+- Build: bin/ GUI of 2027-01-01 18:43 (before D-313), and the D-313 build
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: route `agent-overlay` on both builds side by side.
+- Observed: 85/86 on both builds; check 26 "a Design control seen from Evolve is not visible and says it lives in Design". The reported place is "Model menu > Fluid design > Add design parameter".
+- Expected: all checks pass.
+- Evidence: planning/gui/validation/model-entrance/checks.txt.
+- Workaround: none.
+- Session: Claude Code, 2027-01-01 (model entrance)
+- Triage: the answer names the menu place instead of Design. Cause not confirmed.
+- Status: open

@@ -1,0 +1,45 @@
+2027-01-01 D-314 in-place updates, working tree based on a91e36f7.
+Kits build-gui-270 (Qt 6.8.3, MinGW 13.1.0) and build-native-270.
+Raw logs stay in ignored build trees and temporary folders.
+
+Unit suites, each in its own process, 8 at a time
+  524 suites, 19054 checks, 0 failures.
+  First run failed controlHelpLint (updatepanel.cpp not listed), fixed.
+  settingsStore rerun after adding the updates/automatic migration
+  checks, 52 passed.
+  Two manualindex timing failures came from machine load, later run passed.
+
+Window routes
+  updates 37/37, github 30/30, boot-screen 40/40.
+  Batch of 40 routes, 8 at a time, 37 passed, 3 failed one check each.
+    boot-screen       39/40   moving picture shows within 0.7 s
+    workspace-visual  230/231 Ctrl+L focus at 200% Dark 1280x764 Editor
+    visual-overhaul   72/73   refine with autodisplay off starts a segment
+  Same GUI build, those three rerun 3 at a time, 40/40, 231/231, 73/73.
+  Taken as load dependent, cause not investigated.
+
+End to end on temporary copies of the Beta 1.5 package, real processes
+  Pack                  10.5 s, 56 MB, exit 0
+  Apply                 about 1 s, installed files equal the new release
+  Edited fe/mound.fe    kept as "mound (your copy).fe"
+  Restore previous      original files back, including the edit, relaunched
+  Program still open    named after the 5 s grace, exit 1, nothing changed
+  Updater killed        13 times, 0.3 to 1.05 s. Old version whole after
+                        --recover-update. Every kill came before the file
+                        exchange. Unit suite updateapply covers each
+                        exchange step.
+  Resume                first run crashed, Editor workspace not built yet.
+                        Fixed, route check added. Design workspace then
+                        reopened with mound.fe loaded.
+
+Packaging (test build, not for release, not installed)
+  stage.ps1 exit 0, 228 files, installer 43628984 bytes,
+  update package 56655229 bytes.
+  safety-check.ps1 stage 18/18, selftest 9/9, lifecycle 13/13. The stage
+  part first failed 3 because the stand-in GUI could not pack, extended.
+  Uninstall code run from an unregistered test installer. It removes
+  updated files and .update, keeps user files, ignores ..\outside.txt.
+
+Not covered
+  Download of a published release from GitHub, the all-users permission
+  prompt, the real installed copy, real power loss, code signing.

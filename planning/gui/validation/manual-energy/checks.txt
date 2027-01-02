@@ -1,0 +1,68 @@
+2027-01-01  D-311  Energy, drop physics and stability
+Base a91e36f7 with existing shared edits. Stop excluded. Raw runs under
+build-gui-main/manual-energy. Native 2.70a CLI and engine in build-native-270/bin.
+Qt 6.8.3 and GCC 13.1.0 in build-gui-main. Separate active builds in
+build-gui-270 and build-gui. Scoped checks exclude unrelated shared changes.
+
+142 href and src targets checked in the field guide, labs, construction,
+physics and new reference and desktop guide links. Replayed physics.htm
+pre blocks one line at a time with fresh CLI loads. First two replays timed
+out at 10 s on A under load. Trace stopped after the startup banner.
+Unchanged replay3 passed all eight cases with the same 10 s timeout.
+
+corner.fe from construction.htm with face 1 marked and modulus 2.
+Both fresh and once refined, value 1 and area 2.36602540378444.
+info_only energy 2.36602540378444. energy mode 3.36602540378444.
+After g 5, value / area / energy / volume at target 1/6
+info_only 0.566671874814128 1.69296880370895 1.69296880370895 0.166666897987661
+energy    0.139093876847454 1.80959915324401 1.94869303009146 0.166666666687898
+
+mound.fe angle, G, recalc, total_energy, total_area, v, re, g 5, r, g 5,
+total_energy, max(vertex,z), v. Initial area 14 and volume 1 in every case.
+Angle G  initial E  final E           maximum z          actual volume
+60    0  4.5        2.65183858750279  0.688821004282908  0.999999908184024
+90    0  5          3.87970939696789  0.847808866467831  0.99999999781888
+120   0  5.5        4.61960681134399  0.998448398480529  0.999999989882906
+90    2  6          4.42061763010221  0.724377880533223  0.999999999440235
+90   -2  4          3.20490914082133  1.06974978682309   0.999999995937662
+Diagrams project both endpoints (x,z) of all 152 nonfixed edges per run.
+First plot took heights only at first endpoints, corrected before use.
+Maximum over both endpoints matches CLI within 0.00000051 at six decimals.
+Labels rounded from full CLI output.
+
+cube.fe g 10, r, g 10, hessian twice, eigenprobe 0, edge length extrema,
+avg(vertex,mean_curvature), v. 0 below, 0 equal, 49 above zero.
+Edges 0.290296224559005 to 0.405380727472519, curvature 1.63385543266293,
+volume 1, pressure 3.26771049638446. Energy 4.90452354246968.
+Extended replay4 passed all eight cases including the new triangle check.
+Minimum 4 sqrt(3) area / sum(edge length squared) 0.876705304119644.
+After r, g 10, hessian twice, 384 facets, minimum 0.868503514753845.
+Curvature 1.61748969750027, volume 1, pressure 3.23497940063188.
+
+Rebuilt evolver-gui and evolver-gui-unit, refreshed after reader edits.
+Qt probe reproduced a stale cursor after a fragment jump. The reader now
+resets the cursor at the visible text and preserves vertical position.
+Initial route 20270101-181652-3ae2e074 PASS 28/28. Reviewed screenshots of
+the comparison and wetting sections. Removed a visible inline image marker
+from headings and added an assertion. Inventory 209 declared, 204 matrix,
+0 errors. Off-desktop reader route, parallel 1, retry 0.
+RUN 20270101-181824-6ca23b40 sha256-at-end 58134686eee708e560b96e738d4f3a984da34de352e62359d4cfaeba5e49f3f1
+manual-browser PASS 29/29 6s exit=0
+
+Both tutorial JSON files parsed and three new Learn destinations resolved.
+Waited for idle compilers and GUI processes before the unit checks.
+manualindex 21/21, 1335 topics in 237 ms, slowest step 28 ms.
+learnSearch 55/55, slowest search 4.39 ms. tutorialBundled 32/32.
+
+Serial functional routes began after idle check. Other sessions started
+builds and GUI checks during this run. Durations are not isolated timings.
+RUN 20270101-182829-e026e56c run-20270101-182829-e026e56c.manifest.txt sha256-at-end 9dc731164470c8b6ac0074488b1765c7adc66b245e538a07346f3150d1712c61
+manual-browser PASS 29/29 6s exit=0 dir manual-browser-3
+ide-writing PASS 35/35 11s exit=0
+control-help PASS 67/67 39s exit=0
+tutorial PASS 67/67 20s exit=0
+learn-walk-editor PASS 169/169 60s exit=0
+learn-walk-first PASS 1166/1166 270s exit=0
+learn PASS 1091/1091 208s exit=0
+TOTAL 7 PASS, 2624 checks, 0 FAIL, 0 FLAKY, retry 0, parallel 1, PARTIAL.
+No full suite, packaging, installation or clean-machine checks in this pass.

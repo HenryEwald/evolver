@@ -134,7 +134,18 @@ int verifyTutorial(Shell &shell, Engine &engine, const QString &directory)
         const bool chip = t.id == "workspace.lessonChip";
         if (chip) shell.openTutorial(":/tutorials/design-tour.json");
         QTest::qWait(chip ? 150 : 0);
+        // D-310: Stop is shown only while a command runs, so one runs for it.
+        const bool stop = t.id == "evolve.stop";
+        if (stop) {
+            shell.input->setText("g 100000000");
+            QTest::keyClick(shell.input, Qt::Key_Return);
+            wait([&] { return !player->targetRect(t.id).isNull(); });
+        }
         QRect r = player->targetRect(t.id);
+        if (stop) {
+            if (auto *a = shell.findChild<QAction *>("stopAction")) a->trigger();
+            check(wait(settled), "the command run for the Stop target ends with Stop");
+        }
         if (chip) player->close();
         if (r.isNull()) {
             // A dock or toolbar may be closed in the default layout; the

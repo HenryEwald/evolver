@@ -443,6 +443,8 @@ void SettingsStore::migrate()
                 // tutorials/reduceMotion was a Bool; only "true" carries a choice.
                 QVariant moved=old;
                 if(legacy=="tutorials/reduceMotion") moved=old.toString()=="true"?QVariant("reduced"):QVariant();
+                // D-314: updates/automatic was a Bool; only "false" carries a choice.
+                if(legacy=="updates/automatic") moved=old.toString()=="false"?QVariant("off"):QVariant();
                 moved=validated(spec,moved);
                 if(moved.isValid()) settings->setValue(spec.key,moved);
             }

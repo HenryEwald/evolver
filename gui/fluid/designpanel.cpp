@@ -1,3 +1,5 @@
+#include "../motion.h"
+#include "../motionwidgets.h"
 #include "../learn/recordstage.h"
 #include "../learn/share.h"
 #include "studytransaction.h"
@@ -885,8 +887,7 @@ bool Shell::runDesignAction(const QString &id)
         if(!designUndo.isClean()&&!SavePrompt::design(*this))return false;
         auto next = Fluid::FluidDesign::created();
         next.userText.clear();
-        replaceDesignDocument(next, {});
-        renderDesign();
+        presentDesignDocument([&] { replaceDesignDocument(next, {}); renderDesign(); }, false);
         return true;
     }
     if(operation=="new_template") {
@@ -1223,9 +1224,12 @@ bool Shell::openDesign(const QString &path,QString *why,bool discard)
         // Saving onto the file being opened invalidates the bytes read above.
         if(designUndo.isClean() && QFileInfo(path)==QFileInfo(designPath)) return true;
     }
-    replaceDesignDocument(*parsed, QFileInfo(path).absoluteFilePath());
-    designDiskPath=designPath;designDiskSha256=bytesDigest(bytes);
-    renderDesign();refreshDesignGhosts();if(designMode) viewport->fit();renderFiles();return true;
+    presentDesignDocument([&] {
+        replaceDesignDocument(*parsed, QFileInfo(path).absoluteFilePath());
+        designDiskPath=designPath;designDiskSha256=bytesDigest(bytes);
+        renderDesign();refreshDesignGhosts();
+    });
+    renderFiles();return true;
 }
 
 bool Shell::newDesignFromTemplate(const QString &resource,QString *why)
@@ -1236,8 +1240,8 @@ bool Shell::newDesignFromTemplate(const QString &resource,QString *why)
     if(!browser)buildDesignWorkspace();
     selectWorkspace(Workspace::Design,WorkspaceReason::FileOpen);
     // A template is a new, unsaved design: Save As names it before Apply.
-    replaceDesignDocument(*loaded, {});
-    renderDesign();refreshDesignGhosts();viewport->fit();renderFiles();notify("New design from template "+design.name+"; save it before Apply");return true;
+    presentDesignDocument([&] { replaceDesignDocument(*loaded, {});renderDesign();refreshDesignGhosts(); });
+    renderFiles();notify("New design from template "+design.name+"; save it before Apply");return true;
 }
 
 bool Shell::generateDesignStudy()

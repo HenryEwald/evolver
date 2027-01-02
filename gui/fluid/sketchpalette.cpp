@@ -6,6 +6,7 @@
 #include "historybar.h"
 #include "../actions.h"
 #include "../ribbon.h"
+#include "../quickwheel.h"
 #include "../theme.h"
 #include "../viewporthud.h"
 #include <QAction>
@@ -474,7 +475,8 @@ void SketchPalette::openContextMenu(QPoint point)
 {
     if (!shell->sketchController)
         return;
-    QMenu menu;
+    QuickWheel menu(shell);
+    menu.setObjectName("sketchContextMenu");
     const auto add = [this, &menu](const QString &id, const QString &title = {}) {
         const auto spec = Actions::find(id);
         if (!spec)
@@ -516,5 +518,12 @@ void SketchPalette::openContextMenu(QPoint point)
     add("design.sketch_delete_constraint", "Delete");
     menu.addSeparator();
     add("design.sketch_finish", "Finish Sketch");
-    menu.exec(point);
+    const QStringList ids = {"select","line","rectangle","circle","arc","dimension","trim","finish"};
+    for (int i=0; i<ids.size(); ++i) {
+        const QString id = i==7 ? "design.sketch_finish" : "design.sketch_tool_" + ids[i];
+        auto label = ids[i];
+        label[0] = label[0].toUpper();
+        menu.bind(i, label, "ev-" + ids[i], menu.findChild<QAction *>(id));
+    }
+    menu.openWheel(point, "Sketch");
 }

@@ -473,7 +473,7 @@ is, with a fault you wrote into it.
 
 - A challenge step has no `target`, `tag` or `annotations`: nothing is
   outlined. Put the guidance in `hints`.
-- Each operation must succeed in order during the step. Step and Run count
+- Each operation must succeed in order during the step. Step and Iterations
   toward `iterations` together. A model load starts the sequence again (with a
   practice model, only a load of the practice copy counts). A listed operation
   out of order, such as a second refine, resets it with the reason. Other
@@ -713,7 +713,7 @@ Targets (id | workspace | control | label | description)
   evolve.viewport | Evolve | modelViewport | Viewport | Shows the live surface the engine published.
   evolve.step | Evolve | stepAction | Step | Runs one iteration (F10).
   evolve.run | Evolve | runAction | Run | Runs the number of iterations beside it (F5).
-  evolve.runCount | Evolve | runCount | Run count | The iteration count Run uses.
+  evolve.runCount | Evolve | runCount | Iterations | The iteration count Run uses.
   evolve.stop | Evolve | stopAction | Stop | Requests a safe stop (Shift+F5).
   evolve.modelTree | Evolve | model | Model tree | Lists the bodies, constraints and quantities.
   evolve.inspector | Evolve | inspector | Inspector | Shows the published engine values.

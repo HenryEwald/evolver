@@ -46,6 +46,10 @@ public:
     void markDirty();
     void paint(const Camera &, const QMatrix4x4 &projection, const ViewPresentation &, bool dragging = false, double dpr = 1);
     // `clip`, when given, discards fragments with n.p > offset (the Design section plane).
+    // D-316: how far a design being drawn in has come. Its lines run ahead of
+    // its surfaces; `line` is the front's own axis over the picture.
+    struct DesignFront { QVector3D line; float wire=2, film=2; QColor glint; };
+    DesignFront designFront;
     void paintDesign(const Fluid::DesignScene &,const Camera &,const QMatrix4x4 &,const SectionPlane *clip=nullptr,bool offsetFill=true,double dpr=1);
     // Display-only Design guides (grid, axes, origin planes): unlit vertices of
     // kVertexFloats each, drawn as GL_LINES or GL_TRIANGLES. Translucent fills
@@ -59,6 +63,19 @@ public:
     // The index the interpreter itself prints for a packed ID, or empty.
     QString elementIndexText(quint64) const;
     bool previewClipping() const {return paintedClipping;}
+    // D-313: covers the finished picture with the background again, except
+    // below a front that rises over the model. The outline runs ahead of the
+    // front and a thin-film glint rides on it. Nothing in the scene changes, so
+    // the last frame of an entrance is the ordinary picture.
+    struct Reveal {
+        double wire=1,film=1;
+        bool sweep=true;                 // false: one plain fade
+        QVector3D line;                  // a*x+b*y+c is 0 at the model's foot, 1 at its top (GL pixels)
+        QColor top,bottom,outline;
+        QSize pixels;
+    };
+    void paintReveal(const Reveal &,const Camera &,const QMatrix4x4 &projection,double dpr);
+    void background();
     void paintSection(const SectionPlane &,const double low[3],const double high[3],const Camera &,const QMatrix4x4 &);
     int paintedTriangles() const { return facetFloats / (3 * kVertexFloats); }
     int paintedSegments() const { return (edgeFloats + classFloats) / (2 * kVertexFloats); }
@@ -76,7 +93,7 @@ private:
     bool clipping=false,paintedClipping=false;
     SectionPlane clipPlane;
     static constexpr int kVertexFloats = 10;
-    QOpenGLShaderProgram legacyProgram, studioProgram;
+    QOpenGLShaderProgram legacyProgram, studioProgram, revealProgram;
     QOpenGLShaderProgram *drawing = &legacyProgram;
     QOpenGLBuffer backgroundBuffer,designBuffer,hoverBuffer;
     QVector<double> hoverPoints;
@@ -90,7 +107,6 @@ private:
     bool sortValid = false;
     void upload();
     void sortFills(const Camera &);
-    void background();
     QOpenGLBuffer sceneBuffer;
     const Snapshot *snapshot_ = nullptr;
     DisplayState settings;

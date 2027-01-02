@@ -5,6 +5,7 @@
 #include <algorithm>
 #include "constraintview.h"
 #include "viewporthud.h"
+#include "motion.h"
 #include "enginesectionpanel.h"
 #include "selection.h"
 #include <QMatrix4x4>
@@ -84,6 +85,7 @@ Viewport::Viewport(QWidget *parent) : QOpenGLWidget(parent), navigation(*this)
 void Viewport::resizeEvent(QResizeEvent *event)
 {
     QOpenGLWidget::resizeEvent(event);
+    reframeAfterResize();
     updateSketchScale();
     if(hud)hud->reposition();
     if(sectionPanel && sectionPanel->isVisible())sectionPanel->reposition();
@@ -145,6 +147,7 @@ void Viewport::setSnapshot(const Snapshot &next, quint64 generation)
         }
         return;
     }
+    if (newModel && next.valid && modelSource!=shownSource) beginDeparture();
     if (newModel) { cancelSection(); navigation.cancelAnimation(); previewing=false; committed=Camera(); loadedCamera=Camera(); }
     modelGeneration=generation;
     if(sectionPending && next.valid) {sectionPending=false;sectionClipping=sectionQueued;notifySection();}
@@ -194,6 +197,7 @@ void Viewport::setSnapshot(const Snapshot &next, quint64 generation)
     }
     if (scene.dropped) notice += QString(" (%1 primitive(s) dropped as non-finite)").arg(scene.dropped);
     notice = notice.trimmed();
+    if (newModel) beginArrival();
     updateSketchScale();
     update();
     if (cameraChanged) cameraChanged();
@@ -205,6 +209,7 @@ void Viewport::clearSnapshot(const QString &why)
     liveFrame=false;
     historical.clear();
     if(cameraMode==CameraMode::Local) {scene=Snapshot();engineCamera=Camera();notice=why;return;}
+    beginDeparture();
     cancelSection();
     clearHover();
     navigation.cancelAnimation();
@@ -306,8 +311,16 @@ static Viewport::DesignGuideColours activeGuideColours(const Viewport &view)
             {t.axisZ,t.axisY,t.axisX},t.text};
 }
 
+// The drawing-test solid is for the routes that check the GPU. A person who
+// waits for a model sees the empty view, never a shape that is not theirs.
+static bool fixtureShown()
+{
+    return Motion::verificationLocked() && Motion::mode()==Motion::Mode::Off;
+}
+
 void Viewport::paintGL()
 {
+    stepArrival();
     if(lightLimitPreview(*this)) {
         const auto &background=Theme::tokens(Theme::Scheme::Light).viewportTop;
         glClearColor(background.redF(),background.greenF(),background.blueF(),1);
@@ -325,7 +338,9 @@ void Viewport::paintGL()
         else if(cameraMode==CameraMode::Local) {
             paintDesignGuideLines();
             const auto clip=Fluid::sectionPlane(designSection);
+            paintArrival();
             sceneRenderer.paintDesign(designGeometry,camera,projectionMatrix(),designSection.on?&clip:nullptr,true,devicePixelRatioF());
+            sceneRenderer.designFront={};
             if(designSection.on)sceneRenderer.paintSection(clip,designGeometry.low,designGeometry.high,camera,projectionMatrix());
             paintDesignPlanes();
         }
@@ -335,7 +350,12 @@ void Viewport::paintGL()
             sceneRenderer.paint(camera, projectionMatrix(), presentation, navigation.isDragging() || navigation.animating(), devicePixelRatioF());
             paintConstraintView(*this,sceneRenderer,scene,camera,projectionMatrix(),sectionClipping?&sectionCurrent:nullptr);
             if(!ghostGeometry.triangles.isEmpty())sceneRenderer.paintDesign(ghostGeometry,camera,projectionMatrix());
+            paintArrival();
+            arrivalDrawn=true;
             if(sectionEnabled)sceneRenderer.paintSection(sectionCurrent,sectionLow,sectionHigh,camera,projectionMatrix());
+        }
+        else if(!drawsFixture || !fixtureShown()) {
+            if(presentation.gradientBackground && presentation.lighting==ViewPresentation::Lighting::Studio)sceneRenderer.background();
         }
         else {
             QMatrix4x4 matrix;
@@ -349,8 +369,10 @@ void Viewport::paintGL()
         ++frames;
     }
     QPainter painter(this);
+    painter.setOpacity(shown.notes);
     Fluid::paintField(this,painter);
-    if(cameraMode==CameraMode::Local&&exportPreview.triangles.isEmpty()){paintDesignOrigin(painter);paintDesignSketches(painter);if(designOverlay)designOverlay(painter);paintDesignGizmo(painter);paintSketch(painter);paintCommandHandles(painter);}
+    painter.setOpacity(1);
+    if(cameraMode==CameraMode::Local&&exportPreview.triangles.isEmpty()){paintDesignOrigin(painter);painter.setOpacity(shown.notes);paintDesignSketches(painter);if(designOverlay)designOverlay(painter);painter.setOpacity(1);paintDesignGizmo(painter);paintSketch(painter);paintCommandHandles(painter);}
     else if(!exportPreview.triangles.isEmpty())paintExportPreviewChip(painter);
     else if(sectionEnabled)paintSection(painter);
     if(cameraMode==CameraMode::Local&&exportPreview.triangles.isEmpty()&&property("limitPreview").isValid())paintLimitPreview(*this,painter);
@@ -368,30 +390,27 @@ void Viewport::paintGL()
         painter.restore();
     }
     setProperty("cubePainted",false);setProperty("triadPainted",false);setProperty("planarTriad",false);
+    QVector<QPair<QColor,QString>> legendRows;
     if(live) {
         const auto parts=camera.decompose();const auto &tokens=Theme::tokens(Theme::current());
         // In 3-D the X/Y/Z triad rides on the view cube's origin corner; it
         // stands alone only when the cube is hidden or the model is planar.
         const bool cubeAxes=presentation.showCube && presentation.showTriad && activeScene().spaceDimension==3;
-        if(presentation.showCube && activeScene().spaceDimension>=3) {
+        if(presentation.showCube && !cubeApart && activeScene().spaceDimension>=3) {
             const auto layout=ViewCube::layout(rect());
             painter.save();
             if(activeScene().spaceDimension>3)painter.setOpacity(0.4);
-            ViewCube::paint(painter,parts.rotation,layout,tokens,cubeHit(property("cubeHoverPixel").toPoint()),cubeAxes);
+            paintArrivingCube(painter,parts,layout,cubeAxes);
             painter.restore();setProperty("cubePainted",true);
             if(cubeAxes)setProperty("triadPainted",true);
         }
+        painter.setOpacity(shown.notes);
         if(presentation.showTriad && activeScene().spaceDimension<=3 && !cubeAxes) {
             ViewCube::paintTriad(painter,parts.rotation,rect(),tokens,activeScene().spaceDimension==2);
             setProperty("triadPainted",true);setProperty("planarTriad",activeScene().spaceDimension==2);
         }
         navigation.paint(painter);
-        int row=height()-28;
-        auto legend=[&](QColor color,const QString &name) {
-            const int x=width()-145;
-            painter.fillRect(QRect(x,row-10,16,8),color);painter.setPen(tokens.text);
-            painter.drawText(x+23,row,name);row-=18;
-        };
+        const auto legend=[&](const QColor &color,const QString &name) { legendRows.append({color,name}); };
         if(presentation.edgeClasses)for(auto i=sceneRenderer.classCounts.cbegin();i!=sceneRenderer.classCounts.cend();++i)
             legend(RenderRules::edgeClassColor(i.key(),tokens),RenderRules::edgeClassName(i.key()));
         if(presentation.orientationTint) {legend(tokens.frontTint,"front orientation");legend(tokens.backTint,"back orientation");}
@@ -408,21 +427,24 @@ void Viewport::paintGL()
     else if (live)
         text = (notice + (liveFrame ? "\nLive frame — published while the command runs" : "") +
                 (historical.isEmpty() ? QString() : "\nEarlier picture — " + historical)).trimmed();
-    else
+    else if (drawsFixture && fixtureShown())
         text = "PROVISIONAL GPU FIXTURE — drag to rotate\n" + notice;
+    else if (outgoing.isNull() && !arrivalHeld)
+        text = notice;
     // Reserve the same padded area for source labels and the final overlay.
     const int margin = live && presentation.showCube ? 148 : 16;
     const QRect area = rect().adjusted(16,16,-margin,-16);
     const int flags = Qt::AlignTop | Qt::TextWordWrap;
     const QRect backing = text.isEmpty() || area.isEmpty() ? QRect() :
         painter.boundingRect(area,flags,text).intersected(area).adjusted(-6,-4,6,4);
+    const QRect legendBox = paintLegend(painter,legendRows,backing);
     // Labels are drawn through exactly the matrices the scene was drawn with,
     // so a label sits on its own primitive; a point the camera does not show
     // gets no label rather than a clamped one.
     if (live && !sceneRenderer.labels().isEmpty()) {
         painter.setPen(QColor(255, 235, 140));
         QFont small = painter.font();
-        QVector<QRectF> occupied{backing};
+        QVector<QRectF> occupied{backing,legendBox};
         struct ProjectedLabel { QString text; QPointF point; double depth; };
         QVector<ProjectedLabel> sourceLabels;
         small.setPointSizeF(qMax(7.0, small.pointSizeF() - 1));
@@ -486,6 +508,53 @@ void Viewport::paintGL()
         painter.setPen(Qt::white);
         painter.drawText(area,flags,text);
     }
+    painter.setOpacity(1);
+    paintDeparture(painter);
+}
+
+void Viewport::hideEvent(QHideEvent *event)
+{
+    finishArrival();
+    QOpenGLWidget::hideEvent(event);
+}
+
+// D-310: the colour legend is a card at the top left, under the source notice
+// when there is one, so no viewport toolbar can cover its names.
+QRect Viewport::paintLegend(QPainter &painter,const QVector<QPair<QColor,QString>> &rows,const QRect &notice)
+{
+    QRect box;
+    if(!rows.isEmpty()) {
+        const auto &tokens=Theme::tokens(Theme::current());
+        // Design's own panels float over the view; its fit insets name them.
+        const auto insets=cameraMode==CameraMode::Local?property("designFitInsets").toRect():QRect();
+        const QFontMetrics metrics=painter.fontMetrics();
+        constexpr int pad=10,swatch=16,gap=8;
+        const int line=metrics.height()+4;
+        int wide=0;
+        for(const auto &row:rows) wide=qMax(wide,metrics.horizontalAdvance(row.second));
+        box=QRect(notice.isEmpty()?16+qMax(0,insets.x()):notice.left(),
+                  notice.isEmpty()?16+qMax(0,insets.y()):notice.bottom()+9,
+                  2*pad+swatch+gap+wide,2*pad-6+line*int(rows.size()));
+        painter.save();
+        painter.setRenderHint(QPainter::Antialiasing);
+        QColor fill=tokens.panel;
+        fill.setAlpha(235);
+        painter.setPen(QPen(tokens.border,1));
+        painter.setBrush(fill);
+        painter.drawRoundedRect(QRectF(box).adjusted(0.5,0.5,-0.5,-0.5),6,6);
+        int y=box.top()+pad-3;
+        for(const auto &row:rows) {
+            painter.setPen(Qt::NoPen);
+            painter.setBrush(row.first);
+            painter.drawRoundedRect(QRectF(box.left()+pad,y+line/2.0-4,swatch,8),2,2);
+            painter.setPen(tokens.text);
+            painter.drawText(QRect(box.left()+pad+swatch+gap,y,wide+2,line),Qt::AlignLeft|Qt::AlignVCenter,row.second);
+            y+=line;
+        }
+        painter.restore();
+    }
+    if(property("legendRect").toRect()!=box) setProperty("legendRect",box);
+    return box;
 }
 
 bool Viewport::fit()
@@ -608,6 +677,7 @@ QString Viewport::cameraSync() const
 void Viewport::setCameraMode(CameraMode mode)
 {
     if(mode==cameraMode) return;
+    finishArrival();
     if(designDragAxis>=0){const int axis=designDragAxis;designDragAxis=-1;if(designDragged)designDragged(axis,0,0,true);}
     cancelSection();
     navigation.cancelAnimation();
@@ -638,6 +708,7 @@ void Viewport::setCameraMode(CameraMode mode)
     // D-275 Task 10: the swapped presentation reaches the settings store.
     if(presentationChanged)presentationChanged();
     if(cameraChanged)cameraChanged();
+    if(mode==CameraMode::Local && designArrives) presentDesign();
 }
 
 void Viewport::setDesignScene(const Fluid::DesignScene &geometry)
@@ -1501,6 +1572,9 @@ void Viewport::wheelEvent(QWheelEvent *event)
 }
 bool Viewport::event(QEvent *event)
 {
+    // The user is never made to wait: any input hurries the rest along.
+    if (arrival.running() && (event->type() == QEvent::MouseButtonPress || event->type() == QEvent::Wheel ||
+                              event->type() == QEvent::KeyPress)) arrival.hurry();
     // QWidget consumes Tab for focus traversal before keyPressEvent.
     if (event->type() == QEvent::KeyPress && sketchController && sketchFocusInput &&
         !sketchController->view().inputs.isEmpty()) {
@@ -1587,8 +1661,7 @@ void Viewport::setPresentation(const ViewPresentation &next)
 
 QMatrix4x4 Viewport::projectionMatrix() const
 {
-    const double aspect = double(qMax(1, height())) / qMax(1, width());
-    return presentation.perspective ? camera.perspectiveProjection(aspect) : camera.projection(aspect);
+    return reframe > 0 || shown.scale < 1 ? arrivalTransform() * restingProjection() : restingProjection();
 }
 
 void Viewport::sceneCentre(double out[3]) const

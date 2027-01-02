@@ -1,3 +1,5 @@
+#include "../motion.h"
+#include "../motionwidgets.h"
 #include "newtonsolve.h"
 #include "checksmodel.h"
 #include "../shell.h"
@@ -109,6 +111,18 @@ bool Shell::showDesignPanel(const QString &name)
     dock = designResearchDock;
     if (!dock)
     return false;
+    // D-316: the panel glides in from its side. The page change also covers
+    // the first layouts of its tables.
+    const auto open = [this, dock] {
+        dock->show();
+        dock->raise();
+        refreshDesignPanels();
+    };
+    if (designMode && isVisible() && updatesEnabled() && Motion::mode() != Motion::Mode::Off) {
+        if (dock->isVisible() && !dock->visibleRegion().isEmpty()) open();
+        else Motion::reshape(this, open, [this] { layoutDesignOverlays(); });
+        return true;
+    }
     // FIX-439: tables lay themselves out in zero timers, which Qt runs after a
     // repaint. The whole window was painted, laid out again and painted again
     // in one turn of the event loop. Hold the first paint until they have run:
@@ -124,9 +138,7 @@ bool Shell::showDesignPanel(const QString &name)
         });
         settle->start(0);
     }
-    dock->show();
-    dock->raise();
-    refreshDesignPanels();
+    open();
     return true;
 }
 

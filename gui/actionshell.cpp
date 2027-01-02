@@ -513,6 +513,28 @@ void Shell::openActionSearch()
     search->raise();
 }
 
+QMenu *Shell::workspaceMenu(const QString &workspace)
+{
+    const QString name=workspace=="Evolve"?"evolutionMenu":"fluidDesignMenu";
+    if(auto found=findChild<QMenu *>(name)) return found;
+    for(auto entry:menuBar()->actions()) {
+        auto model=entry->menu();
+        if(!model || QString(entry->text()).remove('&')!="Model") continue;
+        auto menu=new QMenu(workspace=="Evolve"?"&Evolution":"&Fluid design",model);
+        menu->setObjectName(name);
+        auto separator=findChild<QAction *>("modelWorkspaceSeparator");
+        if(!separator) {
+            separator=new QAction(model);
+            separator->setObjectName("modelWorkspaceSeparator");
+            separator->setSeparator(true);
+            model->insertAction(model->actions().value(0),separator);
+        }
+        model->insertMenu(separator,menu);
+        return menu;
+    }
+    return nullptr;
+}
+
 void Shell::buildActionMenus()
 {
     setProperty("availabilitySnapshot",QVariant());
@@ -539,7 +561,9 @@ void Shell::buildActionMenus()
             auto title=entry->text(); title.remove('&');
             if(title==action.menu) { target=entry->menu(); break; }
         }
-        if(!target && action.menu=="Design")target=menuBar()->addMenu("&Design");
+        // D-310: Evolve and Design name workspaces. Their commands are in
+        // submenus at the top of Model, so the menu bar does not repeat the tabs.
+        if(!target && (action.menu=="Evolve" || action.menu=="Design")) target=workspaceMenu(action.menu);
         if(!target) continue;
         // The provisional placeholder is replaced the first time a real action
         // lands in its menu.

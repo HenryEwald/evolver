@@ -91,11 +91,6 @@ WorkspaceBar::WorkspaceBar(QWidget *parent)
     auto layout=new QHBoxLayout(this);
     layout->setContentsMargins(8,3,8,3);
     layout->setSpacing(3);
-    auto brand=new QLabel(this);
-    brand->setObjectName("workspaceBrand");
-    brand->setAccessibleName("Surface Evolver");
-    brand->setPixmap(QApplication::windowIcon().pixmap(QSize(22,22),devicePixelRatioF()));
-    layout->addWidget(brand);
     auto group=new QButtonGroup(this);
     group->setExclusive(true);
     static const char *objectNames[3]={"workspaceEvolve","workspaceEditor","workspaceDesign"};

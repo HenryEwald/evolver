@@ -30,6 +30,16 @@ struct ValidationResult {
     QByteArray stdoutBytes;
     QByteArray stderrBytes;
     QString candidatePath;
+    // With collectModel, the accepted model as the engine published it before
+    // any command: one geometry snapshot and every element page. Empty when
+    // the engine gave none; that never turns an acceptance into a refusal.
+    struct Model {
+        QByteArray geometry;
+        QJsonObject manifest;
+        QString encoding;
+        QList<QJsonObject> pages;     // vertices, edges, facets, then bodies
+        bool complete=false;          // the geometry and every page arrived
+    } model;
 };
 
 // A validation owns a fresh evolver-engine process and a private temporary
@@ -52,6 +62,9 @@ public:
     // tutorial answer can sit in the read section, and the copy is loaded in
     // the tutorial's private folder.
     bool runCommands=false;
+    // Set before start: read the accepted model (D-312) before the engine is
+    // stopped.
+    bool collectModel=false;
 
 private:
     void poll();
@@ -66,6 +79,10 @@ private:
     ValidationResult outcome;
     bool finished=false;
     bool acceptedPending=false;
+    bool collectStep();               // false once there is nothing more to read
+    bool collecting=false, pictureAsked=false, pageAsked=false;
+    int collectIdle=0, pageType=0;
+    quint64 pageOffset=0;
     int ticks=0;
 };
 

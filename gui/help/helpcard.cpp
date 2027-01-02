@@ -8,7 +8,7 @@
 
 #include <QApplication>
 #include <QClipboard>
-#include <QDesktopServices>
+#include "manualbrowser.h"
 #include <QEvent>
 #include <QFontDatabase>
 #include <QGraphicsOpacityEffect>
@@ -113,7 +113,7 @@ HelpCard::HelpCard(QWidget *window) : QFrame(window)
     connect(manual_, &QPushButton::clicked, this, [this] {
         if (manualUrl_.isEmpty()) return;
         if (openUrl) openUrl(manualUrl_);
-        else QDesktopServices::openUrl(QUrl(manualUrl_));
+        else ManualBrowser::open(QUrl(manualUrl_));
     });
     connect(copy_, &QPushButton::clicked, this, [this] {
         if (!command_.isEmpty()) QGuiApplication::clipboard()->setText(command_);
@@ -174,7 +174,7 @@ void HelpCard::addSection(const QString &heading, const QString &rich, const cha
         const QString lesson = url.startsWith("evolver-learn:") ? url.mid(14) : QString();
         if (onLearn && Learn::bundled().find(lesson)) onLearn(lesson);
         else if (openUrl) openUrl(url);
-        else if (!url.startsWith("evolver-settings:") && !url.startsWith("evolver-learn:")) QDesktopServices::openUrl(QUrl(url));
+        else if (!url.startsWith("evolver-settings:") && !url.startsWith("evolver-learn:")) ManualBrowser::open(QUrl(url));
     });
     layout->addWidget(h);
     layout->addWidget(text);

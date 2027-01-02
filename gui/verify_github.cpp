@@ -40,22 +40,16 @@ int verifyGithub(Shell &shell,Engine &,const QString &directory)
         log<<(ok?"PASS ":"FAIL ")<<name<<Qt::endl;
         passed&=ok;
     };
-    auto automatic=shell.findChild<QAction *>("githubAutomatic");
     auto manual=shell.findChild<QAction *>("githubCheck");
     auto report=shell.findChild<QAction *>("githubReportAction");
     auto help=manual?qobject_cast<QMenu *>(manual->parent()):nullptr;
-    check(help && Help::menuPathOf(manual)=="Help menu > Updates > Check for Updates"
+    check(help && Help::menuPathOf(manual)=="Help menu > Check for Updates"
           && manual->isVisible() && manual->text()=="Check for Updates...","manual check appears under Help");
-    check(automatic && automatic->isChecked() && manual && manual->isEnabled() && report &&
+    check(manual && manual->isEnabled() && report &&
           !qApp->property("interactiveStartup").toBool(),"Help actions available without automatic network access in verification");
-    if(automatic) {
-        automatic->trigger();
-        check(!appSettings().value("updates/automatic",true).toBool(),"automatic checks can be disabled");
-        automatic->trigger();
-    }
 
     auto fixture=[](QString tag) {
-        const QString name="SurfaceEvolver-2.70a-win64-setup.exe";
+        const QString name="SurfaceEvolver-2.70a-win64-update.evup";
         QJsonObject asset{{"name",name},{"size",3},
             {"digest","sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"},
             {"browser_download_url","https://github.com/HenryEwald/evolver/releases/download/"+tag+"/"+name}};
@@ -64,7 +58,7 @@ int verifyGithub(Shell &shell,Engine &,const QString &directory)
     };
     QString error;
     auto select=[&](QJsonArray items,QString installed="2.70a-beta.2") {
-        return GitHub::selectRelease(QJsonDocument(items).toJson(),installed,error);
+        return GitHub::selectRelease(QJsonDocument(items).toJson(),installed,GitHub::isBeta(installed),error);
     };
     auto ten=fixture("v2.70a-beta.10");
     auto two=fixture("v2.70a-beta.2");
@@ -74,17 +68,6 @@ int verifyGithub(Shell &shell,Engine &,const QString &directory)
     const auto release=select({ten,draft,two});
     check(error.isEmpty() && release.tag=="v2.70a-beta.10" && release.sha256.size()==32 &&
           release.size==3,"numeric beta ordering ignores drafts and API order");
-    QFile fixtureFile(QDir(directory).filePath("installer.bin"));
-    auto write=[&](QByteArray data) {
-        if(!fixtureFile.open(QIODevice::WriteOnly)) return false;
-        const bool ok=fixtureFile.write(data)==data.size();
-        fixtureFile.close();
-        return ok;
-    };
-    check(write("abc") && GitHub::verifyInstaller(fixtureFile.fileName(),release) &&
-          write("abd") && !GitHub::verifyInstaller(fixtureFile.fileName(),release) &&
-          write("ab") && !GitHub::verifyInstaller(fixtureFile.fileName(),release),
-          "verify downloaded bytes and reject same-size tampering or truncation");
     check(select({ten,stable}).tag=="v2.70a" && select({ten},"2.69").tag.isEmpty() &&
           select({two}).tag.isEmpty() && select({two},"2.70a-beta.3").tag.isEmpty(),
           "stable supersedes beta, stable skips betas, no repeat or downgrade");
@@ -95,7 +78,7 @@ int verifyGithub(Shell &shell,Engine &,const QString &directory)
         bad["assets"]=QJsonArray{asset};
         check(select({bad,two}).url.isEmpty() && !error.isEmpty(),QString("reject invalid ")+field);
     }
-    check(GitHub::selectRelease("garbage","2.70a",error).url.isEmpty() && !error.isEmpty(),
+    check(GitHub::selectRelease("garbage","2.70a",false,error).url.isEmpty() && !error.isEmpty(),
           "malformed response reports an error");
 
     ReportLog::diagnostic("error","private-model.fe");

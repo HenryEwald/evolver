@@ -1,12 +1,19 @@
 #include "verificationroutes.h"
 #include "about.h"
 #include "github.h"
+int verifyUpdates(Shell &,Engine &,const QString &);
 #include "engine.h"
 #include "shell.h"
 #include "verify_learnwalk.h"
 #include <QCoreApplication>
 #include <QPointer>
 #include <QTimer>
+
+int verifyManualBrowser(Shell &,Engine &,const QString &);
+int verifyQuickWheel(Shell &,Engine &,const QString &);
+int verifyBootScreen(Shell &,Engine &,const QString &);
+int verifyEntrance(Shell &,Engine &,const QString &);
+int verifyPageMotion(Shell &,Engine &,const QString &);
 
 namespace {
 enum Scheduling { Parallel, Serial };

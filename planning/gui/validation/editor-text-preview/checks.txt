@@ -1,0 +1,22 @@
+2027-01-01 D-312, Editor model preview of the text's own model, math view in every field, declarations in the preview
+Working tree based on a91e36f7. GUI Qt 6.8.3 MinGW 13.1.0 Release (build-gui-270), real Windows GUI off desktop,
+bin/evolver-engine.exe.
+ide-preview route: 46/46. The preview is the model of the document's text, refine in Evolve leaves it alone, an edit
+keeps the last valid model, constraint, parameter and macro highlights, repeated clicks, the right-click menu.
+ide-session 79/79, ide-math 62/62, selection 101/101, ide-editor 126/126, ide-writing 35/35, ide-navigation 84/84,
+ide-diagnostics 58/58, ide-binding-latency 2/2, files 116/116, live-geometry 34/34, viewport 69/69, display 83/83,
+session 103/103, state 37/37, camera-commands 180/180, editor-assist 41/41, control-help 67/67.
+Captures viewed: ide-preview, ide-session (face 2 highlighted; light, after an evolution), ide-math (light).
+First failures, kept:
+  ide-preview 19/31 and a crash, ide-session 75/79: no model arrived. A --data-only load publishes no geometry;
+    the validation engine is now asked for it with a state query. The route now guards a missing model.
+  mathspans 58/59: a read-section assignment that uses pi was skipped, because pi is in the command table. Fixed.
+  ide-session 72/79 once in 12 runs of the final product code, in the block of refused and stopped scripts, with 4
+    routes side by side. Not reproduced in the 11 later runs (8 of them in four batches side by side). Cause
+    unknown; those checks now log the reason. FIX-751.
+  camera-commands 179/180 in 2 of 12 runs ("GUI action completes", a different key each time). The 2026-12-30 GUI
+    (d301), from before this change, fails the same way in 1 of 4 runs. FIX-752.
+  selection 100/101 once: the window was not active with other routes side by side. 3 of 3 repeats pass.
+Unit suites, one process per suite: 520 suites, 18994 checks, 0 failed. An earlier run in one process under load had
+  two manualindex timing failures; the suite passes alone.
+Not run: full matrix, physics gates. The installer was not rebuilt; recorded hashes predate this change.

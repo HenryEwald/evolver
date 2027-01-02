@@ -308,7 +308,7 @@ QString roleStyleSheet(Theme::Scheme scheme)
     // Evolve's session toolbars: groups split by the ribbon's 1 px group rule,
     // and Search actions drawn as a field with its shortcut chip.
     css += QString("QToolBar#workflow::separator, QToolBar#workspace::separator { background: %1; width: 1px; margin: 6px 6px; }"
-                   "QToolBar#workflow QLabel#runCountLabel { color: %2; }"
+                   "QToolBar#workflow QLabel#runCountLabel { color: %2; padding: 0px 6px 0px 2px; }"
                    "QPushButton[role][searchField=\"true\"] { color: %2; background: %3; border: 1px solid %1; text-align: left; min-width: 190px; padding-right: 96px; }"
                    "QPushButton[role][searchField=\"true\"]:hover { color: %4; background: %3; border-color: %5; }"
                    "QLabel[shortcutChip=\"true\"] { color: %2; background: %6; border: 1px solid %1; border-radius: 3px; padding: 0px 4px; font-size: 11px; }")
@@ -432,6 +432,9 @@ void Theme::apply(QApplication &app)
         "QFrame#evolvePanelRail { background: %7; border-left: 1px solid %3; }"
         "QFrame#evolvePanelRail QScrollArea, QWidget#evolveRailSecondaryList { background: transparent; }"
         "QFrame#evolveRailDivider { color: %3; }"
+        // D-310: the slim tabs that stand for closed panels until a model loads.
+        "QFrame[edgeStrip=\"left\"] { background: %7; border-right: 1px solid %3; }"
+        "QFrame[edgeStrip=\"right\"] { background: %7; border-left: 1px solid %3; }"
         "QPushButton[railRow=\"true\"] { text-align: left; padding: 5px 8px 5px 6px; color: %1; background: transparent;"
         " border: 1px solid transparent; border-left: 3px solid transparent; border-radius: 3px; }"
         "QFrame#evolvePanelRail[compact=\"true\"] QPushButton[railRow=\"true\"] { padding-top: 3px; padding-bottom: 3px; }"

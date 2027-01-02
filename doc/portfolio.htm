@@ -1,0 +1,50 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Surface Evolver field guide</title></head>
+<body>
+<table width="100%" cellpadding="16" cellspacing="0"><tr><td bgcolor="#113e50">
+<font color="#93e1cd"><b>SURFACE EVOLVER &nbsp; / &nbsp; FIELD GUIDE</b></font>
+<h1><font color="#ffffff">From a mesh to a measurement</font></h1>
+<font color="#ffffff">Choose a physical question, follow a worked example, then look up the tools behind it.</font>
+</td></tr></table>
+<h2 id="build-first">Build your first surface</h2>
+<p><a href="construction.htm#tetrahedron">Make a tetrahedron</a> &nbsp; / &nbsp; <a href="construction.htm#signed-volume">Check its orientation</a> &nbsp; / &nbsp;
+<a href="construction.htm#sliding-plane">Let the base slide</a> &nbsp; / &nbsp; <a href="construction.htm#footprint">Measure its footprint</a></p>
+<p>Prefer a guided session? <a href="construction.htm#practice">Find the matching lessons in Learn</a>.</p>
+<h2 id="guided-experiments">Experiments to start with</h2>
+<table width="100%" cellspacing="5" cellpadding="12">
+<tr><td bgcolor="#e0efea" width="50%">
+<b>01 &nbsp; / &nbsp; Enclosed volume</b>
+<h3><a href="labs.htm#cube-lab">Why does a cube round off?</a></h3>
+Measure how close a drop comes to a sphere. Check the volume and decide when to refine.
+<p><a href="cube.htm">Read the datafile walkthrough</a></p>
+</td><td bgcolor="#f4e6ce">
+<b>02 &nbsp; / &nbsp; Fixed boundaries</b>
+<h3><a href="labs.htm#rings-lab">Why does a film form a neck?</a></h3>
+Predict the shape between two rings and explain an energy increase after refinement.
+<p><a href="catenoid.htm">Explore the ring geometry</a></p>
+</td></tr>
+<tr><td colspan="2" bgcolor="#e4edf4"><b>03 &nbsp; / &nbsp; Newton steps</b> &nbsp;
+<a href="labs.htm#newton-lab">How many digits should I trust?</a>
+Compare two corrections with the area error of the mesh.</td></tr></table>
+<h2 id="physics-path">From energy to equilibrium</h2>
+<table cellpadding="10" width="97%" cellspacing="3">
+<tr bgcolor="#e0efea"><td><b>01</b></td><td><a href="physics.htm#quantity-pair">Measure or minimize?</a> Compare two copies of one mesh.</td></tr>
+<tr bgcolor="#e4edf4"><td><b>02</b></td><td><a href="physics.htm#wall-work">Wetting</a> &middot; <a href="physics.htm#gravity-test">Gravity and volume</a> &middot; <a href="physics.htm#drop-units">Choose units</a><br>Predict a drop's height as the angle and load change.</td></tr>
+<tr bgcolor="#e4edf4"><td></td><td><a href="flux.htm">Check a custom gravity method</a> &middot; <a href="flux.htm#wall-section">Raised, inclined and curved floors</a></td></tr>
+<tr bgcolor="#e0efea"><td><b>03</b></td><td><a href="physics.htm#shape-check">Curvature and mesh quality</a> &middot; <a href="physics.htm#mode-count">Choose a solver and test stability</a></td></tr>
+<tr bgcolor="#e4edf4"><td><b>04</b></td><td><a href="modes.htm#thin-film">Find a saddle in Learn</a> &middot; <a href="modes.htm#two-pushes">Push both ways</a> &middot; <a href="modes.htm#recover-film">Recover the open film</a></td></tr>
+<tr bgcolor="#e0efea"><td><b>05</b></td><td><a href="bending.htm#sphere-test">Compare bending energies</a> &middot; <a href="bending.htm#mesh-limit">Test convergence</a> &middot; <a href="bending.htm#solver-help">Diagnose a bad step</a></td></tr>
+<tr bgcolor="#e4edf4"><td><b>06</b></td><td><a href="onset.htm#release-volume">Release a volume constraint</a> &middot; <a href="onset.htm#pressure-turn">Find a pressure limit</a> &middot; <a href="onset.htm#drop-limit">Bracket a drop failure</a></td></tr></table>
+<h2 id="tool-families">Choose tools by question</h2>
+<table cellpadding="8" cellspacing="2" width="100%">
+<tr><td bgcolor="#e4efee"><b>What can move?</b></td>
+<td><a href="elements.htm">Elements</a> &middot; <a href="constrnt.htm">Constraints</a> &middot; <a href="datafile.htm">Datafiles</a></td></tr>
+<tr><td bgcolor="#e4efee"><b>What costs energy?</b></td>
+<td><a href="energies.htm#surface tension">Area</a> &middot; <a href="energies.htm#gravity energy">Gravity</a> &middot; <a href="quants.htm">Quantities</a></td></tr>
+<tr><td bgcolor="#e4efee"><b>How should I step?</b></td>
+<td><a href="iterate.htm#iteration step">Gradient descent</a> &middot; <a href="iterate.htm#scale factor">Scale</a> &middot; <a href="iterate.htm#conjugate gradient">Conjugate gradient</a></td></tr>
+<tr><td bgcolor="#e4efee"><b>Can I trust this result?</b></td>
+<td><a href="labs.htm#mesh-tools">Mesh checks</a> &middot; <a href="commands.htm#hessian">Hessian</a> &middot; <a href="eigentut.htm">Eigenmode tutorial</a></td></tr>
+</table>
+<p><a href="tutorial.htm">More examples</a> &nbsp; / &nbsp; <a href="index.htm">Alphabetical index</a> &nbsp; / &nbsp; <a href="evolver.htm">Original manual</a></p>
+</body></html>

@@ -11,6 +11,7 @@
 #include "shell.h"
 #include "ide/editorworkspace.h"
 #include "ide/feeditor.h"
+#include "ide/previewmodel.h"
 #include "viewport.h"
 #include "selection.h"
 #include "theme.h"
@@ -173,6 +174,15 @@ int verifyIdeSession(Shell &shell,Engine &,const QString &directory)
     }
     ed->setCursorPosition(face2,0); QTest::qWait(100);
     auto *preview=shell.editorPreview;
+    {
+        QElapsedTimer b; b.start();
+        while(!(ws->previewModel(doc) && ws->previewCaption().startsWith("matches the text")) && b.elapsed()<30000) QTest::qWait(20);
+        note(QString("preview model %1 ms").arg(b.elapsed()));
+    }
+    const auto keyFor=[&](const Viewport::Pick &p) {
+        const auto model=ws->previewModel(doc);
+        return model && p.hit?model->keysOf(p.type,p.id).value(0):QString();
+    };
     const auto face2Entries=shell.authorBinding.byAuthor.value("face:2");
     check(preview && !face2Entries.isEmpty() && preview->highlightType()==ElementKey::Facet,
           QString("the caret on face 2 highlights its engine facet in the preview (%1 entries)").arg(face2Entries.size()));
@@ -181,7 +191,7 @@ int verifyIdeSession(Shell &shell,Engine &,const QString &directory)
           inspector->text().contains("closed") && inspector->text().contains("engine facet"),
           "the inspector lists face 2's loop, closure and its engine facet");
     auto *caption=shell.findChild<QLabel *>("idePreviewCaption");
-    check(caption && caption->text().startsWith(QString::fromUtf8("synced · rev")),"the preview caption: "+(caption?caption->text():QString()));
+    check(caption && caption->text().startsWith("matches the text"),"the preview caption: "+(caption?caption->text():QString()));
     QTest::qWait(200);
     check(shell.grab().save(out.filePath("preview-face2.png")),"capture preview-face2.png");
     // A click on a facet in the preview moves the caret to its face row.
@@ -191,9 +201,9 @@ int verifyIdeSession(Shell &shell,Engine &,const QString &directory)
         for(int y=10;y<preview->height() && hit.x()<0;y+=6)
             for(int x=10;x<preview->width() && hit.x()<0;x+=6) {
                 const auto p=preview->pickAt(QPoint(x,y));
-                if(p.hit && p.type==ElementKey::Facet && !shell.editorKeyFor(p.type,p.id).isEmpty()) { hit=QPoint(x,y); found=p; }
+                if(p.hit && p.type==ElementKey::Facet && !keyFor(p).isEmpty()) { hit=QPoint(x,y); found=p; }
             }
-        const QString key=hit.x()>=0?shell.editorKeyFor(found.type,found.id):QString();
+        const QString key=hit.x()>=0?keyFor(found):QString();
         ed->setCursorPosition(0,0);
         if(hit.x()>=0) { QTest::mouseClick(preview,Qt::LeftButton,Qt::NoModifier,hit); QTest::qWait(200); }
         const QString caretRow=ed->lineText(ed->caretLine());
@@ -282,7 +292,7 @@ int verifyIdeSession(Shell &shell,Engine &,const QString &directory)
     QTest::qWait(400);
     check(!ws->inSync(doc) && session->text().contains("text differs"),"after the edit the status says text differs: "+session->text());
     check(liveHint(angleRow).isEmpty() && liveHint(bodyRow).isEmpty(),"the session hints hide while the text differs");
-    check(caption && caption->text()==QString::fromUtf8("last applied · text differs"),"the preview says last applied · text differs");
+    check(caption && caption->text().startsWith("last valid text"),"after the edit the preview shows the last valid text: "+(caption?caption->text():QString()));
     {
         const auto a=ws->availability(doc,RunAction::RunProcedure,"gogo",gogoLine);
         check(a.enabled && a.needsSave && a.label=="Save, apply, then run gogo","a dirty document offers: "+a.label);
@@ -428,6 +438,11 @@ int verifyIdeSession(Shell &shell,Engine &,const QString &directory)
             if(row.origin=="editor" && row.command==procedure) ++count;
         return count;
     };
+    // Why a run was refused, for a failing check.
+    auto state=[&] {
+        return QString(" [%1; ready %2, busy %3, last command %4]").arg(why).arg(shell.engine->ready).arg(shell.engine->busy())
+            .arg(shell.historyRecords.isEmpty()?QString():shell.historyRecords.last().command.left(60));
+    };
     auto readThenRun=[&](const QString &file,const QByteArray &bytes) {
         const QString path=QDir(temp.path()).filePath(file);
         if(!writeAll(path,bytes) || !ws->openFile(path,&why)) return false;
@@ -441,21 +456,21 @@ int verifyIdeSession(Shell &shell,Engine &,const QString &directory)
     const int start=shell.historyRecords.size();
     const bool broken=readThenRun("broken.cmd","print (1 + );\n");
     check(broken && shell.historyRecords.size()>start && shell.historyRecords.at(start).outcome=="error" &&
-          !ws->inSync(ws->currentIndex()) && calls()==1,"failed read neither synchronizes nor calls the old procedure");
+          !ws->inSync(ws->currentIndex()) && calls()==1,"failed read neither synchronizes nor calls the old procedure"+state());
     const int nestedStart=shell.historyRecords.size();
     const bool nested=writeAll(QDir(temp.path()).filePath("inner.cmd"),"print (1 + );\n") &&
         readThenRun("outer.cmd",QString("receipt_probe := { print 271828; }\nread \"%1\"\n")
             .arg(QDir(temp.path()).filePath("inner.cmd")).toUtf8());
     check(nested && shell.historyRecords.size()>nestedStart && shell.historyRecords.at(nestedStart).outcome=="error" &&
           !ws->inSync(ws->currentIndex()) && calls()==1,
-          "a script whose nested read fails neither synchronizes nor calls its new procedure");
+          "a script whose nested read fails neither synchronizes nor calls its new procedure"+state());
 
     const QString changed=QDir(temp.path()).filePath("changed.cmd");
     const bool started=writeAll(changed,"receipt_probe := { print 42; }\n") &&
         ws->openFile(changed,&why) && ws->runProcedure(ws->currentIndex(),procedure,&why);
     if(started) ws->currentEditor()->setText("receipt_probe := { print 43; }\n");
     check(started && idle(30000) && !ws->inSync(ws->currentIndex()) && calls()==1,
-          "an edit before completion cancels the procedure and preserves the unsaved buffer");
+          "an edit before completion cancels the procedure and preserves the unsaved buffer"+state());
 
     const QString slow=QDir(temp.path()).filePath("slow.cmd");
     const bool running=writeAll(slow,"g 100000\n") && ws->openFile(slow,&why) &&
@@ -463,18 +478,18 @@ int verifyIdeSession(Shell &shell,Engine &,const QString &directory)
     const int slowDoc=ws->currentIndex();
     if(running) ws->stopRun();
     check(running && idle(30000) && !ws->inSync(slowDoc) && calls()==1,
-          "Stop cancels a script and its pending procedure");
+          "Stop cancels a script and its pending procedure"+state());
     const bool replacing=ws->runProcedure(slowDoc,procedure,&why);
     if(replacing) shell.restartRequested();
     check(replacing && idle(30000) && !ws->inSync(slowDoc) && calls()==1,
-          "restart interrupts the read without releasing its procedure");
+          "restart interrupts the read without releasing its procedure"+state());
 
     // Load a working datafile, then try to replace it at the same path.
     const QString samePath=QDir(temp.path()).filePath("replacement.fe");
     const bool applied=writeAll(samePath,original) && ws->openFile(samePath,&why) &&
         ws->applyDocument(ws->currentIndex(),&why) && idle(30000);
     const int replacement=ws->currentIndex();
-    check(applied && ws->inSync(replacement),"first Apply of the replacement fixture succeeds");
+    check(applied && ws->inSync(replacement),"first Apply of the replacement fixture succeeds"+state());
     if(applied) ws->currentEditor()->setText("vertices\n1 invalid coordinate\n");
     const bool submitted=applied && ws->save(replacement,&why) && ws->runProcedure(replacement,procedure,&why);
     const int load=shell.modelLoadRecord;

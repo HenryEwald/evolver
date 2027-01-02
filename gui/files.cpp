@@ -337,6 +337,7 @@ QImage Shell::captureViewportImage(QString &why)
         why="The viewport is unavailable. Wait for it to finish opening and try again.";
         return {};
     }
+    viewport->finishArrival();   // D-313: an image shows the model, not its entrance
     const auto image=viewport->grabFramebuffer();
     if(image.isNull()) why="The viewport did not produce an image. Try again once it has redrawn.";
     return image;

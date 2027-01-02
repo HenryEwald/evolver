@@ -3095,7 +3095,7 @@ Status availability(const ActionSpec &action,const QJsonObject &values,bool have
         if((hessianRuns.contains(action.id) || action.id.startsWith("hessian_menu.")) &&
            so.contains("pressures_valid") && !so.value("pressures_valid").toBool()) {
             status.state=Availability::Disabled;
-            status.explanation="Run a regular iteration first (Model > Evolution > Step): the model has volume or "
+            status.explanation="Run a regular iteration first (Step, F10): the model has volume or "
                 "fixed-quantity constraints whose pressures are not set yet (hessian.c, ERROR 1606).";
             return status;
         }

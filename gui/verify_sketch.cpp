@@ -405,7 +405,8 @@ int verifySketch(Shell &shell, Engine &engine, const QString &directory)
             }
             check(select != nullptr, "context menu offers Select");
             if (select)
-                QTest::mouseClick(menu->windowHandle(), Qt::LeftButton, Qt::NoModifier, menu->actionGeometry(select).center());
+                QTest::mouseClick(menu->windowHandle(), Qt::LeftButton, Qt::NoModifier,
+                                  QPoint(menu->width()/2,menu->height()/6)); // Select, twelve o'clock.
             else
                 menu->close();
             ++clicks;

@@ -46,7 +46,7 @@ int verifyDesignStart(Shell &shell, Engine &engine, const QString &directory)
     check(wait([&] { return !engine.busy() && !engine.failed && !engine.finished && engine.haveState && engine.boundary == "NO_MODEL" && engine.inputContext() == "file_name" && engine.stateValues.contains("model_present") && !engine.stateValues.value("model_present").toBool(); }), "real engine ready without model");
     check(shell.historyRecords.isEmpty(), "startup sends no engine command");
     auto chip = shell.findChild<QLabel *>("engineChip");
-    check(chip && chip->text() == "Engine ready", "idle no-model engine chip ready");
+    check(chip && chip->text() == "Ready. No model loaded", "idle no-model engine chip ready");
     log << "engine ready " << engine.ready << " busy " << engine.busy() << " haveState " << engine.haveState << " failed " << engine.failed << " boundary " << engine.boundary << " inputContext " << engine.inputContext() << " model_present available " << engine.stateValues.contains("model_present") << " model_present " << engine.stateValues.value("model_present").toBool() << '\n';
     check(QGuiApplication::platformName() == "windows" && shell.isVisible() && shell.windowHandle()->isExposed() && shell.frameGeometry().right() < 0 && shell.frameGeometry().bottom() < 0, "real window exposed off desktop");
     const QString renderer = shell.viewport->renderer.toLower();

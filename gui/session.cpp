@@ -28,7 +28,7 @@
 #include <QCryptographicHash>
 #include <QDockWidget>
 #include <QDateTime>
-#include <QDesktopServices>
+#include "manualbrowser.h"
 #include <QDialog>
 #include <QDir>
 #include <QFile>
@@ -78,7 +78,7 @@ QPushButton *manualButton(QWidget *parent,const QString &name)
     Theme::setRole(button,"help","book-open");
     QObject::connect(button,&QPushButton::clicked,button,[button] {
         const auto url=button->property("manualUrl").toString();
-        if(!url.isEmpty()) QDesktopServices::openUrl(QUrl(url));
+        if(!url.isEmpty()) ManualBrowser::open(QUrl(url));
     });
     return button;
 }
@@ -261,6 +261,7 @@ void Shell::cancelExit(const QString &why)
     const bool ended=!engine || engine->finished || engine->failed;
     exitConfirmed=false; exitPending=false; exitDispatched=false; closingEngine=false;
     exitConsent.clear();
+    if(exitRefused) exitRefused();
     if(exitTimer) exitTimer->stop();
     for(const auto &widget:exitSuspended) if(widget) widget->setEnabled(true);
     exitSuspended.clear();
@@ -279,6 +280,7 @@ void Shell::requestExit()
         if(!confirmExitDocuments(*this,false)) {
             transcript->appendPlainText("[Exit cancelled: the unsaved documents were kept]");
             updateWorkflow();
+            if(exitRefused) exitRefused();
             return;
         }
         exitConfirmed=true;

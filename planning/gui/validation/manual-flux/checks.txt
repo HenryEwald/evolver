@@ -1,0 +1,26 @@
+2027-01-01 D-311 manual flux lessons, a91e36f7 with shared edits, Stop excluded.
+Documentation only. Raw CLI runs in build-gui-main/manual-flux using
+build-native-270/bin/evolver.exe 2.70a. No GUI or engine rebuild.
+
+Completed gui/tutorials/fixtures/quantities.fe with info_only,
+edge_vector_integral and z^2/2. Initial E 8.125, both enabled 9.25.
+Independent fresh runs with either custom weight or weight.modulus := 0
+and G 1, recalc, then three rounds of r and g 5, solve twice, Q.
+First solve reached limit, second converged. Both E 5.50853811230708,
+volume 1.5 (zero displayed residual), contact area 2.81333557829866.
+Custom weight 0.451732398673259. Same-mesh swap delta 3.5527136788005e-15.
+Further solve E 5.50850197745283, V 1.5, within Learn tolerance 0.001.
+
+floor.fe variants                     E                   V
+raised                                4                   2
+inclined                              3.33333333333333    1.5
+curved                                3.56666666666667    1.66666666666667
+zero c2 e2                            4.5                 3
+both signs flipped                    5.43333333333333    4.33333333333333
+reverse edge 2 and repair face        5.43333333333333    1.66666666666667
+All within 1e-13 of analytic values. Reviewed diagram. Copied top-level
+doc files using packaging/windows/stage.ps1 file filter. Checked 16 targets
+including incoming links, anchors and image in that copy. Replayed the
+staged page's pre blocks with CLI, matching curved and same-mesh results.
+No installer, packaged runtime, GUI routes or timing checks in this pass.
+Layout and git diff --check passed. session-close consistency failed on Unknown class FIX-751 in the shared ledger.

@@ -124,7 +124,7 @@ void verifyLearnRecord(Shell &shell, Engine &engine, const QDir &out, const std:
     check(maker->isVisible() && bar->isVisible(), "the maker and the bar stay in the Editor");
     press("control:editor.ideActivity_Outline", 5);
     press("workspace.design", 6);
-    check(chooseInMenu(shell, "design.show_fluid_setup"), "Fluid setup is chosen in the Design menu");
+    check(chooseInMenu(shell, "design.show_fluid_setup"), "Fluid setup is chosen in the Fluid design menu");
     QTest::qWait(150);
     check(count() == 7, QString("which makes 7 steps, not %1").arg(count()));
     press("control:design.spinEnabled", 8);

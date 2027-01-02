@@ -105,8 +105,8 @@
         "Refine is on the Workflow toolbar. Ctrl+R refines from the keyboard."
       ],
       "manual": {
-        "page": "eigentut.htm#hessian iteration",
-        "label": "Hessian iteration"
+        "page": "physics.htm#mode-count",
+        "label": "Step choice and stability"
       },
       "try": {
         "goal": "One Hessian step straight after a refinement.",

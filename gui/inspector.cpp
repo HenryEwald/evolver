@@ -320,7 +320,6 @@ void Shell::reviewPicture()
     // While a command runs the revision has not moved, so this is stable.
     const auto why = pictureStaleReason();
     viewport->setHistorical(why);
-    if (editorPreview) editorPreview->setHistorical(why);
 }
 
 void Shell::selectFromPick(const Viewport::Pick &pick)

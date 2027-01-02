@@ -1,0 +1,54 @@
+2027-01-01 D-311 modes and bending. Shared checkout, Stop excluded.
+Raw logs and replay.py in build-gui-main/manual-modes. Replayed the HTML
+pre blocks with build-native-270/bin/evolver.exe 2.70a. Source links,
+image and Learn manual targets checked (61 occurrences). Reviewed the
+neck profile plot from CLI samples at vertex IDs 1,17,...,129.
+
+gui/tutorials/eigenmodes/thin.fe, fresh load per direction. Two hessian
+steps gave expected WARNING 1825 index 1, area 7.10498375698880, radius
+0.353030995483764, counts 1/0/111. Menu 1 E gave -0.125137604906746.
+Menu 4, step, 0 then g 100. Radius is minimum over all vertices.
+step   initial area after push  radius       area after g 100   radius
+-0.05  7.104894216091234        0.347200044  6.76803885744507   0.033980262
++0.05  7.104896285235297        0.358861943  7.01706410477547   0.569585936
+Open branch only, another g 100, hessian twice. Area 6.96192138142294,
+radius 0.713372513475546, counts 0/0/112. No volume constraint.
+
+cube.fe with two reporting star methods. Actual V=1 (zero displayed
+residual) throughout measured states. Results at 384/1536/6144 facets
+  star_sq_mean_curvature        12.36607155 / 12.51580847 / 12.55368557
+  star_perp_sq_mean_curvature   12.69804347 / 12.60003461 / 12.57492453
+Separate 384-facet runs at modulus 0.01, g 10 and two Newton steps.
+  bend        E 4.97713716110783 -> 4.97693287075833   count 0/0/193
+  projected   E 4.98045688028436 -> 4.98023003562281   count 0/0/193
+Preferred curvature +1.612 and -1.612 gave 0.000146351213474119 and
+50.6198847855284. Mean minus original minus area times target squared
+was -7.11e-15. Reviewed src/sqcurve3.c PERP_SQ. Its normal is three
+times the volume gradient, giving A/12 in the expanded reference formula.
+Replay checked numerical prefixes (at least 7 decimal places for areas).
+
+Build a91e36f7 plus shared edits. Qt 6.8.3 MinGW 13.1.0 build-gui-main
+evolver-gui and evolver-gui-unit built. Waited for builds and GUI processes
+to clear before manualindex, 22/22 (1350 topics 155 ms, slowest file 22 ms).
+Serial routes with build-native-270 engine and EVOLVER_WALK_ONLY=eigenmodes,fix-hess,refine.
+Other sessions started independent windows during the Learn walk.
+RUN 20270101-202212-3ec035d0 run-20270101-202212-3ec035d0.manifest.txt sha256-at-end b81a75e878538d69a1e472cd98bebf67d75a0e62f8a10c5be577d0fce5d0d704
+manual-browser PASS 33/33 5s exit=0
+learn-walk-first PASS 232/232 54s exit=0
+
+packaging/windows/stage.ps1 -GuiBuild build-gui-main -EngineBuild build-native-270 -Out build-gui-main/manual-modes/package -NoCad
+windeployqt warned about missing translations/catalogs.json, dxcompiler.dll,
+dxil.dll and runtime lookup falling back to PATH. Verified 228 hashes.
+installer sha256 30fb5c7d8d64aab047dd5c4ddf457b2fc9f1b6ed1b2bd67c9057221411cabac0
+update package sha256 ec066b4bc66523d303668965c9670c5d999b7e9fb5931db8bc8a59d22481d376
+gui sha256 376b8d6986770120c93f618c109d83bccc670ffb00ae1cb20c861740389288e3
+engine sha256 f5ced7bf1fab3d383c21cfbd82f1061ed6f89579636b92f41368419ce9f8f781
+cli sha256 6bdd78fd3282efc97207a8d75bc9c9bd37d555fbb5dfe924c912150b0675e136
+Staged CLI replay passed all seven cases with staged doc and cube.fe,
+source thin.fe (embedded in Learn for the GUI), 61 targets checked.
+Windows-only PATH, EVOLVERPATH cleared for staged GUI routes.
+--verify-manual-browser 33 PASS and --verify-package 26 PASS, exits 0.
+Reviewed packaged modes.png. Installer selftest.ps1 FAIL at existing
+per-user installation guard, line 152. Nothing installed or removed.
+Install, uninstall and clean-machine validation outstanding. No full suite.
+Layout and git diff --check passed. session-close consistency failed with Unknown class FIX-751. Shared ledger unchanged by this work.

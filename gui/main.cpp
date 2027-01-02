@@ -1,6 +1,9 @@
 #include "ide/editorworkspace.h"
+#include "update/updater.h"
+#include "update/updates.h"
 #include "shell.h"
 #include "appsettings.h"
+#include "boot/bootsplash.h"
 #include "verificationroutes.h"
 #include <QMessageBox>
 #include <QAbstractButton>
@@ -26,6 +29,8 @@
 #include <QApplication>
 #include <QFontDatabase>
 #include <QIcon>
+#include <QScopeGuard>
+#include <QStyle>
 #include <QSurfaceFormat>
 #include <QTimer>
 #include <QScreen>
@@ -247,7 +252,10 @@ int main(int argc, char **argv)
 {
     // Desktop OpenGL is required for the native feasibility gate.
     QCoreApplication::setAttribute(Qt::AA_UseDesktopOpenGL);
+    // D-314: this program is also its own updater.
+    if (const int updated = Update::runUpdater(argc, argv, EVOLVER_RELEASE_VERSION); updated >= 0) return updated;
     bool verifying = false, testWindowGeometry=false, testUnattended=false;
+    if (argc == 1 || QByteArray(argv[1]) == "--verify-boot-screen") Boot::Splash::warmUp();
     for (int i = 1; i < argc; ++i)
         if (QString::fromLocal8Bit(argv[i]).startsWith("--verify") ||
             QString::fromLocal8Bit(argv[i])=="--author-fluid-templates") verifying = true;
@@ -271,6 +279,31 @@ int main(int argc, char **argv)
     QApplication app(argc,argv);
     app.setApplicationVersion(QStringLiteral(EVOLVER_RELEASE_VERSION));
     const auto args = app.arguments();
+    // D-314: a person's start undoes an update that was cut off.
+    const bool personal = !verifying && !testUnattended && !args.contains("--test-mode") && !args.contains("--dump-help-seed");
+    if (personal && !Update::mayStart()) return 0;
+    // The window's place on the screen, which the loading screen takes first.
+    const auto startGeometry = [](const QRect &available) {
+        const QSize size(qMin(1280,available.width()-40),qMin(800,available.height()-60));
+        return QRect(available.center()-QPoint(size.width()/2,size.height()/2),size);
+    };
+    // D-309: the loading screen comes before everything that takes time. Only
+    // a person's start shows it, and the one route that tests it. With
+    // --test-mode, --boot-screen rehearses a person's start in that profile.
+    const bool bootRoute=args.contains("--verify-boot-screen");
+    std::unique_ptr<Boot::Splash> splash;
+    if (bootRoute || (!verifying && !testUnattended && !args.contains("--dump-help-seed") &&
+                      (!args.contains("--test-mode") || args.contains("--boot-screen")))) {
+        if (bootRoute) Motion::setMode(Motion::Mode::Full); else Motion::applyPreference();
+        Boot::Splash::Options options;
+        options.frame=startGeometry(QGuiApplication::primaryScreen()->availableGeometry());
+        options.frame.setHeight(options.frame.height()+QApplication::style()->pixelMetric(QStyle::PM_TitleBarHeight));
+        if (bootRoute) options.frame.moveTo(-4000,-4000);
+        options.activate=!bootRoute;
+        options.animated=Motion::mode()==Motion::Mode::Full;
+        options.fadeMs=Motion::durationFor(Motion::mode(),Motion::Fast,false,Motion::scale());
+        splash=Boot::Splash::open(options);
+    }
     QString testProfilePath, verifyTestModeDir, verifyUiRealInputDir, verifyUiInventoryDir, verifyUiCaptureDir, verifyCrashCaptureDir, verifyHangCaptureDir;
     QVariantMap nativeBefore;
     bool testModeRequested = false;
@@ -372,6 +405,8 @@ int main(int argc, char **argv)
         // route would edit it. Routes that choose a ledger still override.
         appSettings()
             .setValue("automation/fixLedger",QDir(routeEvidence).filePath("app-data/fix-ledger.md"));
+        // D-309: a plain start opens Evolve; this route tests the other choice.
+        if(args.contains("--verify-design-start")) appSettings().setValue("startup/workspace","design");
     }
     auto themeSettings=appSettings();
     const auto scheme=verifying?QString("system"):themeSettings.value("theme","system").toString();
@@ -395,7 +430,10 @@ int main(int argc, char **argv)
     if (verifying) Motion::lockForVerification(); else Motion::applyPreference();
     app.setProperty("interactiveStartup",!verifying && !testModeRequested && !testUnattended);
     Shell shell;
+    // Every way out of main ends the splash before the window that owns it.
+    const auto endSplash = qScopeGuard([&splash] { if (splash) splash->end(); });
     ReportLog::start(shell);
+    if (personal) QTimer::singleShot(8000, &shell, [&shell] { Update::settled(shell); });
     // FIX-508: routes read a design right after an action; only design-preparation tests the short wait.
     if (verifying) shell.designWaitMs = 30000;
     // FIX-182, FIX-183: the Design scene, its icons and the Editor hold theme
@@ -404,6 +442,7 @@ int main(int argc, char **argv)
         Theme::apply(app);
         if(shell.browser)shell.renderDesign();
         if(shell.editorWorkspace)shell.editorWorkspace->applyTheme(Theme::current());
+        shell.presentWorkflow();
     });
     const bool preserveForeground=!testProfile.isEmpty() || qEnvironmentVariableIsSet("EVOLVER_VERIFY_NO_FOCUS");
     VerificationWindows verificationWindows(shell,preserveForeground,verifying || testWindowGeometry);
@@ -413,9 +452,9 @@ int main(int argc, char **argv)
     if (verifying && preserveForeground) foregroundGuard.install();
     VerifyInput::Guard inputGuard;
     if (verifying) app.installNativeEventFilter(&inputGuard);
-    const auto available = shell.screen()->availableGeometry();
-    shell.resize(qMin(1280,available.width()-40),qMin(800,available.height()-60));
-    shell.move(available.center() - QPoint(shell.width()/2,shell.height()/2));
+    const auto placed = startGeometry(shell.screen()->availableGeometry());
+    shell.resize(placed.size());
+    shell.move(placed.topLeft());
     // The shell's explicit move overrides Qt's command-line geometry. Real
     // verification windows must stay off the user's desktop, including popups.
     if (verifying) {
@@ -473,6 +512,7 @@ int main(int argc, char **argv)
         shell.statusBar()->addPermanentWidget(banner);
     }
     if (preserveForeground) shell.setAttribute(Qt::WA_ShowWithoutActivating);
+    if (splash) splash->attach(&shell);
     shell.show();
     if (verifying && testProfile.isEmpty()) QTimer::singleShot(250, &shell, [&shell,preserveForeground] {
         if (!preserveForeground) {
@@ -588,7 +628,7 @@ int main(int argc, char **argv)
         QString verifyGravityDir;
         QString verifyDisplayEntryDir,verifyDisplayTextDir,verifyDisplayBackendDir,verifyCameraCommandsDir;
         for(int i=1;i<args.size();i++) {
-            if(args[i]=="--test-unattended") continue;
+            if(args[i]=="--test-unattended" || args[i]=="--boot-screen") continue;
             // Explorer and Open with pass the filename as a single argument.
             if(i+1==args.size() && model.isEmpty() && !args[i].startsWith('-')) {
                 const QFileInfo file(args[i]);
@@ -807,6 +847,12 @@ int main(int argc, char **argv)
         }
         // D-299: only this route tests the walls that a load shows by itself.
         if(!verifying.isEmpty() && verifyConstraintSurfacesDir.isEmpty()) shell.setProperty("constraintDefaultOff",true);
+        // D-314: after an update the program opens where it was.
+        Update::Resume resume;
+        if((personal || (testModeRequested && !testUnattended)) && verifying.isEmpty()) {
+            resume=Update::takeResume();
+            if(model.isEmpty()) model=resume.model; else resume.present=false;
+        }
         auto engine=new Engine(&shell); shell.attachEngine(engine);
         engine->options=TestWritePolicy::engineOptions(engine->options);
         if(!model.isEmpty()) shell.noteModelLoaded(model,-1,true);
@@ -831,6 +877,7 @@ int main(int argc, char **argv)
             shell.replaceEngine(shell.engine->options,shell.loadedModelPath,enginePath,directory);
         };
         engine->launch(executable,model,directory);
+        if (splash) Boot::followStartup(*splash,shell);
         if (!verifyTestModeDir.isEmpty()) QTimer::singleShot(1000,&shell,[&] {
             app.exit(verifyTestMode(shell,verifyTestModeDir,nativeBefore));
         });
@@ -845,7 +892,9 @@ int main(int argc, char **argv)
         });
         const bool routeRunning = !verifying.isEmpty() && !routes.usesStartupPreference();
         const QString preference = appSettings().value("startup/workspace").toString();
-        if (startWorkspace(!model.isEmpty(), routeRunning, preference) == StartWorkspace::Design)
+        if (resume.present)
+            QTimer::singleShot(0, &shell, [&shell, resume] { Update::restorePlace(shell, resume); });
+        else if (startWorkspace(!model.isEmpty(), routeRunning, preference) == StartWorkspace::Design)
             QTimer::singleShot(0, &shell, [&shell] { shell.startUntitledDesign(); });
         if(!verification.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verification] {
             app.exit(verifyBridge(shell,*engine,verification));

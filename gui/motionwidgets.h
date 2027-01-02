@@ -57,6 +57,18 @@ namespace Motion {
 // Returns the overlay while it fades.
 QWidget *crossfade(QWidget *area, const std::function<void()> &swap, Token token = Standard,
                    bool exit = false, QPoint slide = QPoint(), QRect region = QRect());
+// D-316: the window below its header turns from one page, or one set of panels,
+// into another (reshape.h). swap() runs at once; settle() runs after the new
+// layout has come to rest and before its picture is taken, so nothing moves
+// once it is on screen. With motion Off both run at once.
+// inside is the window or any widget in it. A change made while another one
+// still waits for its new picture joins that one.
+QWidget *reshape(QWidget *inside, const std::function<void()> &swap, const std::function<void()> &settle = {});
+// Crossfades over window that still wait to take the new picture: a change made
+// now is part of it.
+bool reshapePending(QWidget *window);
+// A document opening: the picture of what was there is wiped away from the top.
+QWidget *unroll(QWidget *area, const std::function<void()> &swap, QRect region = QRect());
 // The overlay of the newest running crossfade over area, for verification.
 QWidget *crossfadeOverlay(QWidget *area);
 // Repolishes a widget after a dynamic property change used by a style sheet.

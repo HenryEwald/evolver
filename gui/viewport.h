@@ -7,6 +7,8 @@
 #include <QOpenGLBuffer>
 #include <QStringList>
 #include <QVector3D>
+#include <QElapsedTimer>
+#include <QPixmap>
 #include <QMargins>
 #include <functional>
 #include "camera.h"
@@ -14,6 +16,7 @@
 #include "scenerenderer.h"
 #include "navigationcontroller.h"
 #include "viewcube.h"
+#include "entrance.h"
 #include "sectiontool.h"
 #include "fluid/gizmo.h"
 #include "fluid/commandhandles.h"
@@ -38,6 +41,7 @@ public:
 
     QString renderer, version, failure;
     QString notice = "No engine connected";
+    bool drawsFixture=true;   // false: an empty view shows only its notice (the Editor preview)
     bool liveFrame = false;   // D-204: the snapshot is a provisional frame of a running command
     // T4 (FIX-091): why the shown picture no longer matches the model; empty
     // while it does. Viewing and navigation go on; picks are refused.
@@ -50,6 +54,30 @@ public:
     class ViewportHud *hud=nullptr;
     void setPresentation(const ViewPresentation &);
     QMatrix4x4 projectionMatrix() const;
+    // D-313 (viewportarrival.cpp): a new model is drawn in, the one before it
+    // fades, and the picture glides when a panel beside it opens. Only the
+    // Evolve view asks for it; the Editor's preview changes on every key.
+    void startArrivals();
+    QString modelSource;               // what the next snapshot shows; the shell sets it
+    // D-316: another design document is drawn in, once a page change over the
+    // view has ended. An edit of the same design never moves.
+    void presentDesign();
+    void arriveAfter(QWidget *page);  // an entrance waits until this page change has ended
+    void knowSource(const QString &source);   // a model seen before only crossfades
+    // The scene, and the cube over it, as separate pictures (reshape.cpp).
+    QImage sceneWithoutCube();
+    QPixmap cubePicture(QRectF *area) const;
+    const Entrance::Frame &arrivalFrame() const { return shown; }
+    bool cubePictureMissing() const { QRectF area; return cubePicture(&area).isNull(); }
+    void holdArrival(bool);            // nothing moves while the panels arrive
+    bool arrivalHolding() const { return arrivalHeld; }
+    bool arriving() const;
+    bool arrivalPainted() const { return arrivalDrawn; }   // a frame of the newest model was drawn
+    bool presentsModel() const;        // a model, or the picture of the one just closed
+    void finishArrival();
+    void expectReframe();
+    double barDrop() const; QPoint barShift() const;   // the control bar on its way            // 1: the control bar is below the view, 0: in place
+    QMatrix4x4 restingProjection() const;   // without the picture's own movement
     CameraMode cameraMode=CameraMode::Engine;
     void setCameraMode(CameraMode);
     void setGhostScene(const Fluid::DesignScene &scene) {ghostGeometry=scene;update();}
@@ -272,6 +300,7 @@ public:
     QPointF sketchPixel(QPointF) const;
     QPointF sketchCoordinate(QPointF) const;
     void paintSketch(QPainter &);
+    QRect paintLegend(QPainter &,const QVector<QPair<QColor,QString>> &rows,const QRect &notice);
 
     static constexpr double vertexPickPixels = 9.0;
     static constexpr double edgePickPixels = 6.0;
@@ -298,9 +327,33 @@ protected:
     void mouseDoubleClickEvent(QMouseEvent *) override;
     void wheelEvent(QWheelEvent *) override;
     void keyPressEvent(QKeyEvent *) override;
+    void hideEvent(QHideEvent *) override;
     void leaveEvent(QEvent *) override;
 
 private:
+    bool designArrives=false,cubeApart=false;
+    bool arrivals=false,arrivalHeld=false,arrivalDrawn=false,cubeStays=false,barStays=false,outgoingCube=false,reframeExpected=false;
+    FrameClock arrival,departure;
+    QElapsedTimer arrivalTime;
+    Entrance::Frame shown;
+    QString shownSource;
+    QPixmap outgoing;
+    QPointF outgoingCentre,reframeCentre,reframeStart,reframeCorner,reframeStartCorner;
+    double reframe=0,reframeSpan=1,reframeStartSpan=1;
+    CameraParts outgoingTurn;
+    class QTimer *departureHold=nullptr;
+    bool canAnimate() const;
+    bool canArrive() const;
+    void beginDeparture();
+    void endDeparture();
+    void beginArrival();
+    QVector3D arrivalFront() const;    // the front's line over the model on screen
+    void stepArrival();
+    void reframeAfterResize();
+    QMatrix4x4 arrivalTransform() const;
+    void paintArrival();
+    void paintDeparture(QPainter &);
+    void paintArrivingCube(QPainter &,const CameraParts &,const ViewCube::Layout &,bool axes);
     void updateSketchScale();
     bool sectionPending=false, sectionCommitted=false;
     bool sectionClearDefault=false;      // plane 1 still holds the engine's seeded {1,0,0,0}; zero it with the first commit

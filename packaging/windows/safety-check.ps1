@@ -125,6 +125,9 @@ using System; using System.IO;
 static class Tool { static int Main(string[] a) {
     string self=Path.GetFileNameWithoutExtension(System.Reflection.Assembly.GetExecutingAssembly().Location).ToLower();
     if(self=="iscc") return 7;
+    if(self=="evolver-gui") {   // D-314: --pack-update STAGE PACKAGE
+        if(Environment.GetEnvironmentVariable("FAKE_PACK")=="fail") return 1;
+        File.WriteAllText(a[2],"package"); return 0; }
     string file=a[a.Length-1], name=Path.GetFileName(file);
     if(self=="windeployqt") {
         foreach(string f in new[]{"tls\\qschannelbackend.dll","Qt6Svg.dll","iconengines\\qsvgicon.dll","imageformats\\qsvg.dll","shared.dll"}) {
@@ -140,6 +143,7 @@ static class Tool { static int Main(string[] a) {
 '@
 Copy-Item $tool "$copy\qt\bin\windeployqt.exe" -Force
 Copy-Item $tool "$copy\iscc.exe" -Force
+Copy-Item $tool "$copy\g\gui\bin\evolver-gui.exe" -Force
 Copy-Item $tool "$copy\mingw\bin\objdump.exe" -Force
 foreach($file in 'gui\user-guide.html','gui\user-guide-images\a.png','fe\cube.fe','doc\index.htm','doc\agent\a.md',
         'mingw\licenses\gcc\COPYING3.LIB','mingw\licenses\gcc\COPYING3','mingw\licenses\gcc\COPYING.RUNTIME',
@@ -157,7 +161,11 @@ function Invoke-WholeStage($out,$imports,$unreadable,$empty) {
     [pscustomobject]@{ Packaged=($text -match 'ISCCfailed\(7\)'); Text=$text }
 }
 $r=Invoke-WholeStage 'plain' 'evolver.exe=kernel32.dll,shared.dll'
-Check $r.Packaged 'stage: readable imports reach the installer compiler'
+Check ($r.Packaged -and (Test-Path "$copy\plain\SurfaceEvolver-2.70a-win64-update.evup")) 'stage: readable imports reach the installer compiler, with an update package'
+$env:FAKE_PACK='fail'
+$r=Invoke-WholeStage 'nopack' 'evolver.exe=kernel32.dll,shared.dll'
+Remove-Item Env:FAKE_PACK
+Check (-not $r.Packaged -and $r.Text -match 'packingtheupdatefailed') 'stage: a failed update package stops it'
 $r=Invoke-WholeStage 'missing' 'evolver.exe=nowhere.dll'
 Check (-not $r.Packaged -and $r.Text -match 'nowhere\.dll') 'stage: a DLL that is not staged stops it'
 $r=Invoke-WholeStage 'scan' '' 'evolver-mcp.exe'

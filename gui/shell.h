@@ -29,7 +29,7 @@
 #include <memory>
 namespace Authoring { class EditorDocument; class DisposableValidation; struct FileResolution; }
 namespace Fluid { class SeedSweepRunner; struct DesignPreparation; struct PreparedDesign; }
-namespace Ide { class EditorWorkspace; }
+namespace Ide { class EditorWorkspace; struct PreviewModel; }
 namespace Tutorial { class Player; }
 namespace Learn { struct AdviceApp; class Index; class LearnWindow; class MakerDock; class RecordStage; }
 namespace Help { class HelpFilter; }
@@ -80,6 +80,7 @@ class QMenuBar;
 class Shell : public QMainWindow
 {
     friend class ShellWorkspace;
+    friend class WorkspaceChrome;   // reads awaitingModel() for the start layout
     friend class StlExportController;   // lets a queued selection read go between two pages
 public:
     Shell();
@@ -330,6 +331,12 @@ public:
     void addFluidShapeProperties(QFormLayout *form, const Fluid::Feature &feature);
     int designFieldId(const QString &id, const QString &field);
     void setPropertiesCollapsed(bool collapsed);
+    void applyPropertiesCollapsed(bool collapsed);
+    void settleDesignPage();          // D-316: last layout before the page is shown
+    QRect designFittedTo;             // view size and card insets of the last fit
+    // Another document in the Design view: the page turns into it and the
+    // model is drawn in.
+    void presentDesignDocument(const std::function<void()> &swap,bool drawIn=true);
     Fluid::Id sketchEditing;
     Fluid::Id designSelectionBeforeSketch;
     std::unique_ptr<Fluid::SketchController> sketchController;
@@ -651,11 +658,16 @@ public:
     bool applyEditorFile(const QString &path,QString *why);
     // D-238 Task 29: the Editor binding reuses authorBinding, keyed by the
     // applied file's datafile labels ("face:2") from its FeIndex, and the
-    // Editor's preview is a second, read-only view of the same snapshots.
+    // Editor's preview draws that text's own un-evolved model (D-312).
     void beginEditorBinding(quint64 fromGeneration,const QString &path);
     QString editorBindingDetail(const QString &key) const;
-    QString editorKeyFor(int type,quint64 packedId) const;
     Viewport *editorPreview=nullptr;
+    void pickInEditorPreview(int type,quint64 packedId);
+    void openEditorPreviewMenu(const QPoint &pixel,const QPoint &global);
+    std::shared_ptr<const Ide::PreviewModel> editorModelShown;
+    quint64 editorModelSerial=0;
+    QHash<quint64,Camera> editorCameras;          // each document's preview view
+    QPair<int,quint64> editorPicked{-1,0};        // the element the last preview click chose
     // Runtime `dump` of the live surface. Source save and workspace save are
     // deliberately separate ideas (plan rule 8).
     bool saveSnapshot(const QString &path);
@@ -782,6 +794,7 @@ public:
     };
     QList<SolverSample> solverHistory;
     QDockWidget *evolutionDock=nullptr;
+    QToolButton *dockStop=nullptr;          // the Evolution panel's Stop, shown with the toolbar's
     SolverPlot *solverPlot=nullptr;
     void buildEvolutionPanel();
     // Rebuild the panel from the engine's last published `solver` block. A
@@ -1000,6 +1013,7 @@ public:
     // Called when the exit route has ended the engine, just before the
     // window closes: its exit code and process id (the gate checks both).
     std::function<void(int code,qint64 pid)> exitObserved;
+    std::function<void()> exitRefused;   // D-314: the user kept the window open at Exit's question
     qint64 exitEnginePid=0;
     // Output the engine prints while a Command help request is shown.
     std::function<void(const QString &)> outputTap;
@@ -1235,7 +1249,15 @@ private:
     void buildWorkflow();
     QWidget *buildEvolveStartPanel();
     void refreshEvolveStartPanel();
+    bool wantsEvolveStart() const;
+    // D-313: covers the window while a model and its panels arrive.
+    void dropCurtain();
     void buildActionMenus();
+    class QMenu *workspaceMenu(const QString &workspace);   // D-310: Model > Evolution, Model > Fluid design
+    bool awaitingModel() const;              // at the startup file-name prompt, with no model
+    void presentRunControls(bool lasted);    // D-310: which run controls and readouts show
+    QList<class QAction *> modelTools;       // toolbar items shown only with a model
+    class QTimer *stopReveal=nullptr;
     QMap<QString,QAction *> registryActions;
     bool historyAtEnd() const;
     QHash<int,Terminal> historyTerminals;
@@ -1247,7 +1269,7 @@ private:
     void rebuildRecent();
     QMenu *recentMenu=nullptr;
     QList<QAction *> modelActions;
-    QAction *stopAction=nullptr,*forceAction=nullptr;
+    QAction *stopAction=nullptr,*stopTool=nullptr,*forceAction=nullptr;
     QList<int> historyPending;
     QElapsedTimer historyRunTimer;
     bool stopRequest=false;

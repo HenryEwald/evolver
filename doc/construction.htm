@@ -1,0 +1,114 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Build and measure a tetrahedron</title></head>
+<body>
+<a href="portfolio.htm">Field guide</a> &nbsp; / &nbsp; <a href="#signed-volume">Signs</a> &nbsp; / &nbsp;
+<a href="#sliding-plane">Plane</a> &nbsp; / &nbsp; <a href="#ring-chords">Ring</a> &nbsp; / &nbsp;
+<a href="#footprint">Area</a> &nbsp; / &nbsp; <a href="#practice">Learn</a>
+<h1 id="tetrahedron">Build a tetrahedron</h1>
+<p>How can four triangles enclose a positive volume? Build a pyramid with its tip one unit above the origin and its base on a plane. Predict the signs before you load the file.</p>
+<img src="corner-walk.png" width="520" height="240" alt="On the base follow 1 to 2 to 3 to 1. On the sloping face follow 2 to 3 to 4 to 2, reversing edge 5.">
+<p>Circles mark vertices. Arrows marked e show which way to follow an edge. On the right, look straight at the sloping face from outside. The thin lines show the edges behind it.</p>
+<p>Edge 1 goes from vertex 1 to 2, edge 2 from 2 to 3, and edge 3 from 3 to 1. That circuit goes counterclockwise.</p>
+<p>Vertex 4 is at (0,0,1). Edges 4, 5 and 6 climb from 1, 2 and 3 to the tip. The interior lies <b>above</b> the base. Its outward normal must point down.</p>
+<h2 id="corner-file">Make a complete datafile</h2>
+<p>In Editor, copy this block into a new file and save it as <b>corner.fe</b>. Validate it. Save any live work before applying the file in Evolve. The later blocks are Console commands unless marked as file edits. Enter one command at a time.</p>
+<pre>constraint 1
+formula: z = 0
+
+vertices
+1 0 0 0 constraint 1
+2 1 0 0 constraint 1
+3 0 1 0 constraint 1
+4 0 0 1
+
+edges
+1 1 2 constraint 1
+2 2 3 constraint 1
+3 3 1 constraint 1
+4 1 4
+5 2 4
+6 3 4
+
+faces
+1 -3 -2 -1 constraint 1
+2 1 5 -4
+3 2 6 -5
+4 3 4 -6
+
+bodies
+1 1 2 3 4 volume 1/6</pre>
+<h2 id="edge-walk">Trace a facet with your finger</h2>
+<p>The first number on each row names an element within its own list. A <a href="datafile.htm#vertices section">vertex</a> supplies a position. An <a href="datafile.htm#edges section">edge</a> joins two vertex IDs in order. Its length is the distance between endpoints in this linear model. Edge 2 spans one unit in each of two directions, so its length is &radic;2.</p>
+<p>In <a href="datafile.htm#faces section">faces</a>, read row 3 as a walk. A minus sign traverses an existing edge backwards.</p>
+<table width="97%" cellpadding="7">
+<tr bgcolor="#c8e4dd"><th>Starting vertex</th><th>Edge</th><th>Ending vertex</th></tr>
+<tr bgcolor="#edf3f1"><td>2</td><td>2</td><td>3</td></tr>
+<tr bgcolor="#edf3f1"><td>3</td><td>6</td><td>4</td></tr>
+<tr bgcolor="#edf3f1"><td>4</td><td>&minus;5</td><td>2</td></tr></table>
+<p>Every arrival must match the next departure, including the last and first. Check edge 5 in face 2. It runs the other way there. For this closed shell every edge occurs twice with opposite signs. A soap film with triple junctions needs a different incidence check.</p>
+<p>For the sloping facet, take vectors u = (&minus;1,1,0) and w = (&minus;1,0,1) from vertex 2. Their cross product (1,1,1) points outwards. The triangle occupies half the parallelogram, so its area is |u &times; w|/2 = &radic;3/2. Each coordinate face adds 1/2.</p>
+<h2 id="signed-volume">Check orientation and signed volume</h2>
+<p>Use the right-hand rule. Curl your fingers along the loop and your thumb points along its normal. To reverse the base loop, reverse the order <b>and</b> negate each edge. This gives <code>-3 -2 -1</code>, or 1 to 3 to 2 to 1.</p>
+<p>The <a href="datafile.htm#bodies section">body</a> lists oriented faces. All four already point out, so all four signs are positive. The final <code>volume 1/6</code> sets a target. Check the actual geometry independently before evolving.</p>
+<pre>c
+v
+print total_area
+print facet[3].area</pre>
+<p>Surface Evolver 2.70a reports 4 vertices, 6 edges, 4 facets and 1 body. Total area is <b>2.36602540378444</b> and facet 3 contributes <b>0.866025403784439</b>. The base area times height divided by three gives 1/6. Both volume columns read <b>0.166666666666667</b>.</p>
+<table width="97%" cellpadding="10" bgcolor="#f4e6ce"><tr><td>
+<b>Can a perfect-looking shell be inside out?</b>
+<p>In a separate copy replace the entire body row with <code>1 -1 -2 -3 -4</code>. This removes the target and reverses every face relative to the body. Load it and repeat <a href="single.htm#v">v</a> and <code>print total_area</code>.</p>
+The actual volume is <b>&minus;0.166666666666667</b>. Area stays the same. For a closed oriented triangle mesh the signed volume is the sum of a &middot; (b &times; c)/6 over ordered triangle positions a, b, c. Swapping two positions negates the product. The magnitude of the area vector survives.</td></tr></table>
+<p>Compare the six four-edge loops in <a href="cube.htm">cube.fe</a>. Evolver triangulates those squares on input. The <a href="labs.htm#cube-lab">cube experiment</a> therefore counts 24 facets.</p>
+<h2 id="sliding-plane">Keep a sliding base on a plane</h2>
+<p>Reload the original corner.fe. For a smooth <a href="constrnt.htm#level set constraints">level set</a> F = 0 with nonzero gradient, an allowed infinitesimal displacement d satisfies &nabla;F &middot; d = 0. Here F = z, so the normal (0,0,1) removes vertical motion. Horizontal motion remains possible. A <a href="elements.htm#fixed vertex">fixed vertex</a> would lose all three directions.</p>
+<pre>r
+c
+print sum(vertex,on_constraint 1)
+g 5
+v
+print max(vertex where on_constraint 1,abs(z))</pre>
+<p><a href="single.htm#r">Refine</a> creates a midpoint on each edge. The mesh now has 10 vertices, 24 edges and 16 facets. The three base corners and three new midpoints give <b>6</b> constrained vertices. The base face also carries the constraint for subsequent subdivisions.</p>
+<p>After five <a href="single.htm#g">descent steps</a> energy is 1.69296880370895. Maximum |z| on the constrained set is zero. Actual volume is 0.166666897987661, about 2.31 &times; 10<sup>&minus;7</sup> above target. The plane and volume tests measure different errors.</p>
+<p><b>Find a missing label.</b> In another copy change just the first edge row to <code>1 1 2</code>. Reload, refine once and repeat the count. Only <b>5</b> vertices belong to the plane. A midpoint can start at z = 0 without being required to stay there. Always check membership as well as distance.</p>
+<p>The base triangles still contribute ordinary surface energy. This geometry exercise specifies no contact angle. For a wall represented by integrals see <a href="mound.htm">the mound example</a>.</p>
+<h2 id="ring-chords">Place new points on a circular boundary</h2>
+<table width="97%" cellpadding="9" bgcolor="#e0efea"><tr><td><img src="catbare.gif" alt="Two polygonal rings joined by the sides of the initial film"></td>
+<td>Open a fresh <b>fe/cat.fe</b>. Each rim starts with six straight edges. Predict the length of a child edge when you refine. Will it be half of the old length?</td></tr></table>
+<p>A <a href="datafile.htm#boundary decl">parametric boundary</a> supplies positions directly. On the upper ring the single parameter p1 is an angle in radians. The point is (R cos p1, R sin p1, ZMAX). Its tangent (&minus;R sin p1, R cos p1, 0) gives the one local direction if the parameter is free. Here the rim is also fixed. The boundary still tells Evolver where to put new vertices.</p>
+<pre>print edge[1].length
+r
+print edge[1].length
+print sum(vertex,on_boundary 1)
+print min(vertex where on_boundary 1,sqrt(x^2+y^2))</pre>
+<p>Bisect a chord subtending angle &theta; at the center. Each half is the opposite side of a right triangle with hypotenuse R and angle &theta;/2. Thus the chord spans <b>2R sin(&theta;/2)</b>. For R = 1.5088795 the angle changes from 60 to 30 degrees.</p>
+<table width="97%" cellpadding="7"><tr bgcolor="#c8e4dd"><th>Original chord</th><th>Half the old length</th><th>Measured child</th></tr>
+<tr bgcolor="#edf3f1"><td>1.5088795</td><td>0.75443975</td><td>0.781096420893046</td></tr></table>
+<p>The upper ring has 12 vertices after refinement and minimum vertex radius 1.5088795. The straight chords still cut inside the circle. Follow the <a href="labs.htm#rings-lab">neck experiment</a> to see how a better rim approximation can raise film area.</p>
+<h2 id="footprint">Measure a footprint without changing the forces</h2>
+<p>How much of the plane does the base cover? In a fresh copy of corner.fe add this <a href="datafile.htm#named quantity decl">declaration</a> before constraint 1.</p>
+<pre>quantity footprint info_only method facet_area</pre>
+<p>Replace just the first face row with this line.</p>
+<pre>1 -3 -2 -1 constraint 1 quantity footprint</pre>
+<p>The <a href="quants.htm#facet_area">method</a> computes triangle area. The named quantity sums it over the marked facets. <a href="quants.htm#info_only quantity">info_only</a> reports a value without adding another energy term. Load the edited file and check inheritance and motion separately.</p>
+<pre>print footprint.value
+print total_energy
+r
+print footprint.value
+g 5
+print footprint.value</pre>
+<p>Initial energy is still 2.36602540378444. Refinement alone leaves the footprint at 0.5. The four children tile the same flat triangle. After five steps the footprint is <b>0.283335937407064</b>. Its corners could slide. This sum measures covered area only while the triangles remain coplanar and do not overlap. Tilting a facet changes its area relative to its horizontal projection.</p>
+<p><b>Next experiment</b> &nbsp; <a href="physics.htm#quantity-pair">Charge energy for the same footprint</a> and compare the resulting shapes.</p>
+<h2 id="practice">Practice in Learn</h2>
+<p>Press <b>Ctrl+Alt+G</b> and use the search box at the top. Save your work before starting a lesson. A practice model can replace the live surface. These illustrations show Learn in narrow and wide windows.</p>
+<img src="learn-home.png" width="456" height="432" alt="Learn Home with search above First run in Evolve and Predict, run, explain">
+<ul>
+<li><b>Complete a cube datafile</b> takes you through the Editor. Compare the body's volume declaration with <a href="#corner-file">corner.fe</a>.</li>
+<li><b>Select and inspect elements</b> connects the <a href="#edge-walk">edge walk</a> to picking a facet on screen.</li>
+<li><b>Write constraints and energy integrals</b> explores how to account for a wall when you omit its facets.</li>
+</ul>
+<h2 id="practice-refine">Choose a mesh lesson</h2>
+<img src="learn-refine.png" width="525" height="270" alt="Learn search for refine, with tutorial results above quick guides and a Work on choice at right">
+<p>Search for <b>refine</b>. Choose <b>Refine and clean a mesh</b> under Tutorials and review the steps before selecting Start. Compare energy on three meshes. For a single operation, look under Quick guides for controls. Return to <a href="labs.htm#mesh-tools">mesh checks</a> to decide whether another refinement is useful.</p>
+<p><a href="#tetrahedron">Back to the model</a> &nbsp; / &nbsp; <a href="portfolio.htm">Field guide</a></p>
+</body></html>

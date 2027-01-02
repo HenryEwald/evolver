@@ -12,13 +12,13 @@
 #include <QStringList>
 
 enum class StartWorkspace { Explore, Design };
-// RD-17: a plain launch starts in the preferred workspace (Design unless the
-// user chose Explore); --model and every --verify-* route keep Explore.
+// RD-17: a plain launch starts in the preferred workspace (Evolve, named
+// Explore here, unless the user chose Design; D-309); --model and every --verify-* route keep Explore.
 inline StartWorkspace startWorkspace(bool modelGiven, bool verifying, const QString &preference)
 {
     if (modelGiven || verifying)
         return StartWorkspace::Explore;
-    return preference == "explore" ? StartWorkspace::Explore : StartWorkspace::Design;
+    return preference == "design" ? StartWorkspace::Design : StartWorkspace::Explore;
 }
 
 class QCheckBox;

@@ -1,0 +1,64 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Volume, pressure and the onset of instability</title></head>
+<body>
+<p><a href="portfolio.htm">Field guide</a> / <a href="#pressure-turn">Pressure curve</a> / <a href="#continue-volume">Repeat the sweep</a> / <a href="#drop-limit">Hanging drop</a></p>
+<h1 id="release-volume">Can a film become unstable without moving?</h1>
+<p>In Learn, <a href="modes.htm#recover-film">Count again</a> tests a different shape on the same rings. Now keep the shape and change which motions are allowed. Imagine sealing a valve to hold the volume, then opening it to equal pressure on both sides. Predict which test allows more ways to lower the area.</p>
+<table width="97%" cellpadding="7" cellspacing="2">
+<tr bgcolor="#dce8f1"><th>Same film</th><th>Below / at / above zero</th><th>Lowest value</th></tr>
+<tr bgcolor="#e0efea"><td>Volume fixed</td><td>0 / 0 / 719</td><td>+1.608838</td></tr>
+<tr bgcolor="#f7e8dc"><td>Volume free</td><td>1 / 0 / 719</td><td>&minus;6.409020</td></tr>
+</table>
+<p>Both measurements have area <b>6.99949416</b> and volume <b>1.01009956</b>. The volume condition removes one independent direction. Here it excludes the instability. A negative mode that already preserves volume would survive.</p>
+<h2 id="equal-pressure">Make the release a fair test</h2>
+<p>Load <b>fe/catbody.fe</b> in the 2.70a CLI with default settings. Its unit rings are 1.1 apart. The file defines <code>gogo</code> to refine and settle the film and <code>adjust</code> to vary the volume until the pressure is nearly zero. Enter these lines yourself.</p>
+<pre>gogo
+adjust
+linear_metric
+print total_area
+print body[1].volume - body[1].target
+print body[1].pressure
+ritz(0,3)
+unset body target
+print total_area
+print body[1].volume
+ritz(0,3)</pre>
+<p>Before releasing the volume, check that the absolute volume error and pressure are both below 10<sup>&minus;10</sup>. Leave the vertices alone between probes. At zero pressure the film is stationary for area alone. At nonzero pressure, simply removing the target would leave an unbalanced force. The next experiment keeps that pressure applied.</p>
+<h2 id="pressure-turn">Where does the pressure-controlled film lose stability?</h2>
+<img src="pressure-turn.png" width="549" height="229" alt="Near volume 1.72 pressure reaches a minimum and the mode crosses zero. Smaller volumes have one negative mode at fixed pressure.">
+<p>Read from right to left for loss of stability. Each dot comes from a volume-controlled equilibrium. At each shape we also hold its measured pressure fixed and let volume vary. The gold strip marks the sign change in this second test.</p>
+<table width="97%" cellpadding="6" cellspacing="2">
+<tr bgcolor="#dce8f1"><th>Volume</th><th>Pressure</th><th>Mode at fixed V</th><th>Mode at fixed pressure</th></tr>
+<tr bgcolor="#f7e8dc"><td>1.70</td><td>&minus;0.436687</td><td>2.592669</td><td>&minus;0.111308</td></tr>
+<tr bgcolor="#f7e8dc"><td>1.72</td><td>&minus;0.436989</td><td>2.653265</td><td>&minus;0.005038</td></tr>
+<tr bgcolor="#e0efea"><td>1.73</td><td>&minus;0.436974</td><td>2.684072</td><td>+0.048033</td></tr>
+<tr bgcolor="#e0efea"><td>1.80</td><td>&minus;0.433767</td><td>2.909062</td><td>+0.419008</td></tr>
+</table>
+<p>Pressure turns around while volume continues to increase. A pressure near the minimum can correspond to two volumes. At the turn a small move along the family changes pressure only to second order. That motion changes volume, which explains why the mode can soften at fixed pressure while the fixed-volume test stays positive.</p>
+<h2 id="continue-volume">Follow the branch by volume</h2>
+<p>Start again from a fresh <b>catbody.fe</b>. Skip <code>adjust</code>. Switch on the linear metric once.</p>
+<pre>gogo
+linear_metric</pre>
+<p>Use the following block at <b>1.1</b>. Keep the resulting mesh for the next block. Replace <b>both</b> occurrences of 1.1 in turn with <b>1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.72, 1.73, 1.8, 1.9</b>. The final two lines restore volume control each time.</p>
+<pre>body[1].target := 1.1
+hessian
+hessian
+hessian
+hessian
+hessian
+print body[1].volume - body[1].target
+print body[1].pressure
+ritz(0,3)
+hold_p := body[1].pressure
+unset body target
+set body pressure hold_p
+ritz(0,3)
+unset body pressure
+set body target 1.1</pre>
+<p>Check that the last Newton areas agree and the printed volume error is below 10<sup>&minus;10</sup> in magnitude. The first <a href="commands.htm#ritz">Ritz</a> count stays at 0 / 0 / 719. The second changes from 1 / 0 / 719 to 0 / 0 / 720. Read all three values near zero. At 1.72 the negative value printed <b>second</b>. The count covers the full matrix even when the few reported values miss a mode.</p>
+<p><b>Report a bracket.</b> On this 1536-facet mesh the sign changes between 1.72 and 1.73. To narrow it, repeat from the last settled state with an intermediate target. If Newton steps jump to a different shape, restore the earlier state and shorten the step. Repeat on a finer mesh before assigning physical significance to extra digits.</p>
+<h2 id="drop-limit">Try a different limit in Learn</h2>
+<p>Open <b>Hanging drop and when it falls</b>. At <b>A little more load</b>, compare the lowest eigenvalue at Bond number 3.1 with your settled result at 3. Return to <b>Classify point</b> after each solve. Which run is closer to zero?</p>
+<p>At <b>Go past the limit</b>, observe the shape at 3.5. The settled minimum at 3.1 and runaway at 3.5 give a working bracket. An early failure at 3 was followed by a successful solve there. A failed solve alone cannot locate a limit. Here you observe a runaway, whereas the ring experiment follows equilibria on both sides of a sign change.</p>
+<p><a href="eigentut.htm#unstable surfaces">Continue unstable surfaces</a> / <a href="bending.htm#solver-help">Diagnose a step</a></p>
+</body></html>

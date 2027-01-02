@@ -16,7 +16,7 @@
 
 #include <QCheckBox>
 #include <QComboBox>
-#include <QDesktopServices>
+#include "manualbrowser.h"
 #include <QDialogButtonBox>
 #include <QDir>
 #include <QFileDialog>
@@ -229,7 +229,7 @@ StartupDialog::StartupDialog(Shell *owner) : QDialog(owner), shell(owner)
         manual->setEnabled(!url.isEmpty());
         manual->setToolTip(url.isEmpty()?QString("No local manual page found for general.htm"):url);
         connect(manual,&QPushButton::clicked,this,[url] {
-            if(!url.isEmpty()) QDesktopServices::openUrl(QUrl(url));
+            if(!url.isEmpty()) ManualBrowser::open(QUrl(url));
         });
         h->addWidget(manual);
         form->addRow(flag?flag->spelling:QString(),box);
@@ -302,7 +302,7 @@ StartupDialog::StartupDialog(Shell *owner) : QDialog(owner), shell(owner)
     connect(quantities,&QComboBox::currentIndexChanged,this,describeQuantities);
     connect(quantityManual,&QPushButton::clicked,this,[quantityManual] {
         const auto url=quantityManual->property("manualUrl").toString();
-        if(!url.isEmpty()) QDesktopServices::openUrl(QUrl(url));
+        if(!url.isEmpty()) ManualBrowser::open(QUrl(url));
     });
     preserveIds=check("startupPreserveIds","preserve_ids");
     row(modelForm,"preserve_ids",preserveIds);

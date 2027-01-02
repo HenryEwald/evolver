@@ -113,11 +113,11 @@
           "target": "evolve.run",
           "complete": "engine.runSucceeded",
           "requires": "model",
-          "hints": ["Run is to the right of the Run count box. F5 runs it from the keyboard."],
+          "hints": ["Run is to the right of the Iterations box. F5 runs it from the keyboard."],
           "success": "Each iteration printed its energy. The cube is relaxing towards a sphere of the same volume.",
           "annotations": [
             {"target": "evolve.run", "label": "Run", "text": "Runs the count of iterations (F5)."},
-            {"target": "evolve.runCount", "label": "Run count", "text": "How many iterations Run sends."}
+            {"target": "evolve.runCount", "label": "Iterations", "text": "How many iterations Run sends."}
           ]
         },
         {

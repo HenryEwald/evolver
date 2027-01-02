@@ -503,8 +503,10 @@ int verifyQaPairwise(Shell &shell,Engine &,const QString &,const QString &direct
         } else if(f=="evolve") {
             op.engineCommand=true;
             // Design shows no evolve toolbar (its ribbon is for building the
-            // design), so a person reaches Step from the Evolve menu there.
+            // design), so a person reaches Step from Model > Evolution there.
             if(in=="toolbar" && c.workspace=="Design") { action("stepAction","menu"); pathNote="no evolve toolbar in Design; "+pathNote; }
+            // The run controls join the toolbar with a model (D-310).
+            else if(in=="toolbar" && c.model=="none") { action("stepAction","menu"); pathNote="no run controls without a model; "+pathNote; }
             else if(in=="toolbar" || in=="shortcut") action("stepAction",in);
             else if(in=="console") { op.control="console g 1"; op.ran=byConsole("g 1"); }
             else action("action_evolve.recalc",in);

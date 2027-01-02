@@ -15,6 +15,11 @@ The downloaded installer matched the local build. All 214 staged files matched
 the manifest. The CLI smoke test, 295 selected GUI checks and 26 staged package
 checks passed. See [the checks](../../planning/gui/validation/beta-1.5/checks.txt).
 
+`stage.ps1` also writes `SurfaceEvolver-<VERSION>-win64-update.evup`, which
+installed copies from D-314 on download to update themselves. Upload it beside
+the installer. Beta 1.5 and earlier use the installer for their next update.
+Uninstalling removes every file named in the installed manifests and `.update`.
+
 Before a stable release:
 
 - Run `selftest.ps1` on it. This was not done: the development PC has Surface Evolver installed for daily use, and the

@@ -50,7 +50,7 @@ public:
     // D-297 Task 18: opens Learn at this control's quick guide, or at a tutorial
     // that uses it (a lesson id). Neither is offered while it is not set.
     std::function<void(const QString &id)> onLearn;
-    // Opens the manual URL; the default is QDesktopServices::openUrl.
+    // Opens the manual URL; the default is ManualBrowser::open.
     // Verification replaces it so no browser starts.
     std::function<bool(const QString &url)> openUrl;
 

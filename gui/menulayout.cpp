@@ -748,17 +748,16 @@ const QList<Table> &tables()
         {"-",""},
         {"learnOpen","graduation-cap"},
         {">tutorialMenu","presentation"},
+        {"manualLibraryAction","library"},
         {"commandHelpAction|~session.help","book-open"},
         {"controlHelpCoverageAction","circle-help"},
         {"consoleTipsAction","message-square-text"},
         {"aiKeyAction","key-round"},
         {"-",""},
-        {">updatesMenu",""},
+        {"githubCheck","cloud-download"},
+        {"restorePreviousVersion","clock-arrow-down"},
         {"githubReportAction","megaphone"},
         {"aboutSurfaceEvolverAction","ev-about"}}},
-    {"Help > Updates","updatesMenu","cloud-download",{
-        {"githubCheck","rocket"},
-        {"githubAutomatic","download"}}},
     };
     return all;
 }

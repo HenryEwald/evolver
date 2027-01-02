@@ -3,6 +3,8 @@
 // show a one-line placeholder and their ribbon buttons are disabled with the
 // card that delivers them.
 #include "../motionwidgets.h"
+#include "../motion.h"
+#include <QScopedValueRollback>
 #include "../appsettings.h"
 #include "../atomicwrite.h"
 #include "ide/editorworkspace.h"
@@ -28,6 +30,7 @@
 #include "ide/problemspanel.h"
 #include "ide/feformat.h"
 #include "ide/minimap.h"
+#include "ide/previewmodel.h"
 #include "ide/largefile.h"
 #include "authoring/programdocument.h"
 #include "authoring/validation.h"
@@ -50,7 +53,7 @@
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QJsonArray>
-#include <QDesktopServices>
+#include "manualbrowser.h"
 #include <QKeyEvent>
 #include <QMouseEvent>
 #include <QUrl>
@@ -521,22 +524,45 @@ QWidget *EditorWorkspace::buildCentre()
     // than a scroll area's default minimum (68 px at 125%).
     for(auto area : bottom->findChildren<QAbstractScrollArea *>()) area->setMinimumHeight(48);
     centre->setStretchFactor(0,1); centre->setSizes({760,196});
-    connect(tabs,&QTabBar::currentChanged,this,[this](int index) {
+    connect(tabs,&QTabBar::currentChanged,this,[this](int index) { changeDocument(index); });
+    connect(tabs,&QTabBar::tabCloseRequested,this,[this](int index) { closeDocument(index); });
+    return centre;
+}
+
+// A new document is unrolled from the top; another tab's slides in from its side.
+void EditorWorkspace::changeDocument(int index)
+{
+    const int from=std::exchange(shownDocument,index);
+    auto row=findChild<QWidget *>("ideEditorSplit");
+    const auto show=[this,index] { showDocument(index); settlePage(); };
+    if(!row || !row->isVisible() || Motion::crossfadeOverlay(window())) { show(); return; }
+    const QRect area(row->mapTo(this,QPoint()),row->size());
+    // A new file also changes the tab row, so its picture covers both.
+    auto whole=findChild<QWidget *>("ideTabRow")->parentWidget();
+    if(opening) Motion::unroll(this,show,QRect(whole->mapTo(this,QPoint()),whole->size()));
+    else Motion::crossfade(this,show,Motion::Standard,false,QPoint(index>from?-Motion::SlideDistance:Motion::SlideDistance,0),area);
+}
+
+void EditorWorkspace::settlePage()
+{
+    if(liveTimer && liveTimer->isActive()) { liveTimer->stop(); refreshLiveRelation(); }
+    presentSession(false);
+}
+
+void EditorWorkspace::showDocument(int index)
+{
         pages->setCurrentIndex(index<0?0:index+1); minimap->setEditor(editorAt(index));
         minimap->setVisible(index>=0 && minimapWanted); attachSplit(); showIndex(index); refreshProblems(index); refreshStatus(); checkDisk();
         caretKey=index>=0?elementKeyAt(index,docs[index].editor->caretLine()):QString();
         refreshInspector();
         if(!finder->isHidden()) { finder->setEditor(editorAt(index)); finder->refresh(); }
-    });
-    connect(tabs,&QTabBar::tabCloseRequested,this,[this](int index) { closeDocument(index); });
-    return centre;
 }
 
 QWidget *EditorWorkspace::buildRight()
 {
     auto right=new QSplitter(Qt::Vertical); right->setObjectName("ideRight");
-    // Task 29 (legend 13): the session's geometry, drawn by Shell's preview
-    // view, under a caption that says whether it matches the text.
+    // D-312: the model of the text itself, before any command, drawn by
+    // Shell's preview view under a caption that says whether it is current.
     previewPage=new QWidget; previewPage->setObjectName("idePreview");
     {
         auto l=new QVBoxLayout(previewPage); l->setContentsMargins(0,0,0,0); l->setSpacing(0);
@@ -545,14 +571,14 @@ QWidget *EditorWorkspace::buildRight()
         header->addWidget(panelHeader("Model preview"),1);
         vertexNumbers=new QCheckBox("Vertex numbers");
         vertexNumbers->setObjectName("idePreviewVertexNumbers");
-        vertexNumbers->setToolTip("Show source vertex numbers on the last loaded model");
+        vertexNumbers->setToolTip("Show the text's vertex numbers on the preview");
         vertexNumbers->setChecked(true);
         header->addWidget(vertexNumbers);
         l->addLayout(header);
         connect(vertexNumbers,&QCheckBox::toggled,this,[this] { if(caretElement) caretElement(); });
         previewLabel=new QLabel; previewLabel->setObjectName("idePreviewCaption");
         previewLabel->setContentsMargins(10,2,10,4); l->addWidget(previewLabel);
-        l->addWidget(placeholder("idePreviewEmpty","Apply the document to see the session's model here."),1);
+        l->addWidget(placeholder("idePreviewEmpty","The model this text describes appears here."),1);
     }
     right->addWidget(previewPage);
     // The inspector: the caret's element from the text, and the session's
@@ -767,7 +793,7 @@ void EditorWorkspace::adopt(Doc doc)
     if(!largeFile(index)) runIndex(editor);
     else foldElementSections(editor);
     if(!largeFile(index)) preview->start();
-    tabs->setCurrentIndex(index);
+    { const QScopedValueRollback<bool> fresh(opening,true); tabs->setCurrentIndex(index); }
     editor->setFocus();
 }
 
@@ -1180,6 +1206,7 @@ void EditorWorkspace::indexReady(FeEditor *editor,std::shared_ptr<const FeIndex>
     if(index<0 || ix->revision!=docs[index].state.revision) return;
     docs[index].index=std::move(ix);
     docs[index].lint=std::move(issues);
+    buildPreviewModel(index);
     if(indexSettled) indexSettled();
     showIndex(index);
     refreshProblems(index);
@@ -1597,7 +1624,7 @@ bool EditorWorkspace::openManualAtCaret()
     if(!t) { if(statusMessage) statusMessage(word.isEmpty()?"No keyword at the caret":"No manual topic for "+word); return false; }
     QUrl url=QUrl::fromLocalFile(QDir(manualIndex().directory()).filePath(t->file));
     url.setFragment(t->anchor);
-    if(openManual) openManual(url); else QDesktopServices::openUrl(url);
+    if(openManual) openManual(url); else ManualBrowser::open(url);
     return true;
 }
 
@@ -1964,7 +1991,7 @@ void EditorWorkspace::goToChosen(const GoToCandidate &c)
         const QString target=c.command.mid(7);
         QUrl url=QUrl::fromLocalFile(QDir(manualIndex().directory()).filePath(target.section(u'#',0,0)));
         url.setFragment(target.section(u'#',1));
-        if(openManual) openManual(url); else QDesktopServices::openUrl(url);
+        if(openManual) openManual(url); else ManualBrowser::open(url);
         return;
     }
     if(!c.command.isEmpty()) {
@@ -2011,7 +2038,7 @@ void EditorWorkspace::revealPanel(const QString &object)
 {
     if(object=="ideProjectTree") activate("Files",false);
     if(object=="ideBottom") {
-        bottom->show();
+        if(bottom->isHidden()) Motion::reshape(this,[this] { bottom->show(); });
         bottom->setCurrentWidget(problems);
         if(auto *split=qobject_cast<QSplitter *>(bottom->parentWidget())) {
             auto sizes=split->sizes();
@@ -2065,14 +2092,16 @@ void EditorWorkspace::activate(const QString &name,bool toggle)
     const bool current=toggle && button && sideSplit->isVisible() && activityButtons.value(name)->property("ideCurrent").toBool();
     for(const QString &p:panes) if(auto b=activityButtons.value(p)) { b->setChecked(p==name); b->setProperty("ideCurrent",p==name); }
     if(current) {                               // a second click hides the side panel
-        sideSplit->hide(); button->setChecked(false); button->setProperty("ideCurrent",false);
+        Motion::reshape(this,[this] { sideSplit->hide(); }); button->setChecked(false); button->setProperty("ideCurrent",false);
         return;
     }
-    sideSplit->show();
-    if(mainSplit) {
+    const auto open=[this] {
+        sideSplit->show();
+        if(!mainSplit) return;
         auto sizes=mainSplit->sizes();
         if(sizes.size()==3 && sizes[0]<120) { const int give=262-sizes[0]; sizes[0]=262; sizes[1]=qMax(200,sizes[1]-give); mainSplit->setSizes(sizes); }
-    }
+    };
+    if(sideSplit->isHidden()) Motion::reshape(this,open); else open();
     auto sizes=sideSplit->sizes();
     if(sizes.size()==3 && sizes[pane]<80) {     // the pane was dragged shut: give it room from the largest
         int from=0; for(int i=1;i<3;++i) if(i!=pane && sizes[i]>sizes[from]) from=i;
@@ -2313,6 +2342,12 @@ bool EditorWorkspace::splitShown() const { return splitHost && !splitHost->isHid
 
 void EditorWorkspace::setSplit(bool on)
 {
+    if(on==splitShown()) { applySplit(on); return; }
+    Motion::reshape(this,[this,on] { applySplit(on); });
+}
+
+void EditorWorkspace::applySplit(bool on)
+{
     if(auto b=ribbonButtons.value("editor.split")) b->setChecked(on);
     if(!on) { splitHost->hide(); return; }
     splitHost->show();
@@ -2357,7 +2392,8 @@ void EditorWorkspace::setMinimapShown(bool on)
     // QA-027: with no document the minimap would be an empty strip beside
     // the empty-state text, so it shows only while a document is open.
     minimapWanted=on;
-    minimap->setVisible(on && currentIndex()>=0);
+    if(const bool show=on && currentIndex()>=0; show==minimap->isHidden())
+        Motion::reshape(this,[this,show] { minimap->setVisible(show); });
     // D-275 Task 11: through the store when attached; applySetting comes back
     // here with the same value, which the comparison stops.
     if(settingsStore) { if(settingsStore->value("ide/minimap").toBool()!=on) settingsStore->setValue("ide/minimap",on,"page"); }
@@ -2449,20 +2485,28 @@ void EditorWorkspace::startPreview(int index,bool forced)
     d.preview=v; d.previewRevision=d.state.revision; d.previewResult={}; d.previewClock.start();
     FeEditor *editor=d.editor; const quint64 revision=d.state.revision;
     QPointer<QObject> token(v);
+    v->collectModel=!d.editor->styler()->isScript();      // D-312: the preview draws what was accepted
     v->completed=[this,token,editor,revision](const Authoring::ValidationResult &r) {
         PreviewOutcome o; o.ran=true; o.accepted=r.accepted; o.failure=r.failure;
         for(const auto &m:r.engineDiagnostics) o.messages.append({m.severity,m.code,m.message,m.line});
         const QByteArray out=r.stdoutBytes, err=r.stderrBytes;
+        const auto model=r.model;
         // Not inside the validation's own call stack: it is deleted here.
-        QTimer::singleShot(0,this,[this,token,editor,revision,o,out,err] {
+        QTimer::singleShot(0,this,[this,token,editor,revision,o,out,err,model] {
             if(!token) return;                      // cancelled by a newer revision
             const int i=indexOfEditor(editor);
             if(i<0 || docs[i].preview!=token) { token->deleteLater(); return; }
             PreviewOutcome done=o; done.seconds=docs[i].previewClock.elapsed()/1000.0;
             token->deleteLater(); docs[i].preview=nullptr;
+            if(done.accepted && model.complete && revision==docs[i].state.revision) {
+                docs[i].collected=std::make_shared<const Authoring::ValidationResult::Model>(model);
+                docs[i].collectedRevision=revision;
+                buildPreviewModel(i);
+            }
             previewFinished(editor,revision,done,out,err);
         });
     };
+    if(index==currentIndex()) refreshInspector();
     if(index==currentIndex()) refreshStatus();
     v->startDatafile(bytes,exe,folder);
 }
@@ -2477,6 +2521,31 @@ void EditorWorkspace::previewFinished(FeEditor *editor,quint64 revision,const Pr
     if(revision!=d.state.revision) { if(index==currentIndex()) refreshStatus(); return; }
     d.previewResult=outcome; d.previewRevision=revision; d.previewOut=out; d.previewErr=err;
     refreshProblems(index);
+    if(index==currentIndex()) refreshInspector();          // the preview and its caption
+}
+
+// D-312: the collected elements and the index of the same revision, whichever
+// comes last, make the preview's model. The last valid one stays until then.
+void EditorWorkspace::buildPreviewModel(int index)
+{
+    auto &d=docs[index];
+    if(!d.collected || !d.index || d.index->revision!=d.collectedRevision ||
+       d.collectedRevision!=d.state.revision) return;
+    const auto collected=std::exchange(d.collected,nullptr);
+    if(!d.modelSerial) d.modelSerial=++modelSerials;
+    d.model=PreviewModel::build(d.collectedRevision,d.index,d.editor->text(),collected->geometry,
+                                collected->manifest,collected->encoding,collected->pages);
+    if(index==currentIndex()) refreshInspector();
+}
+
+std::shared_ptr<const PreviewModel> EditorWorkspace::previewModel(int index) const
+{
+    return index>=0 && index<docs.size()?docs[index].model:nullptr;
+}
+
+quint64 EditorWorkspace::previewSerial(int index) const
+{
+    return index>=0 && index<docs.size()?docs[index].modelSerial:0;
 }
 
 QVector<Problem> EditorWorkspace::problemsAt(int index) const
@@ -3260,19 +3329,22 @@ QString EditorWorkspace::elementKeyAt(int index,int line) const
 
 bool EditorWorkspace::moveCaretToElement(const QString &path,const QString &key)
 {
-    const int index=indexOfPath(path);
-    if(index<0 || !docs[index].index) return false;
-    const QString word=key.section(u':',0,0);
-    const int label=key.section(u':',1).toInt();
-    for(const auto &row:docs[index].index->rows) {
-        if(keyWord(row.type)!=word || row.label!=label) continue;
-        setCurrent(index);
-        docs[index].editor->setCursorPosition(row.line,0);
-        docs[index].editor->ensureLineVisible(row.line);
-        docs[index].editor->setFocus();
-        return true;
-    }
-    return false;
+    return moveCaretToKey(indexOfPath(path),key);
+}
+
+// An element row, or a declaration (D-312: "constraint:1", "macro:WALLT").
+bool EditorWorkspace::moveCaretToKey(int index,const QString &key)
+{
+    if(index<0 || index>=docs.size() || !docs[index].index) return false;
+    const auto ix=docs[index].index;
+    const int symbol=symbolForKey(*ix,key);
+    if(symbol<0) return false;
+    const int line=ix->symbols[symbol].definition.line;
+    setCurrent(index);
+    docs[index].editor->setCursorPosition(line,0);
+    docs[index].editor->ensureLineVisible(line);
+    docs[index].editor->setFocus();
+    return true;
 }
 
 void EditorWorkspace::setPreviewWidget(QWidget *w)
@@ -3309,30 +3381,28 @@ QString EditorWorkspace::previewElementKey() const
     if(!row.isEmpty()) return row;
     for(const auto &symbol:index->symbols) {
         if(line<symbol.definition.line || line>symbol.definition.endLine) continue;
-        if(symbol.kind==SymbolKind::Constraint) return "constraint:"+symbol.name;
-        if(symbol.kind==SymbolKind::Boundary) return "boundary:"+symbol.name;
+        if(const QString key=previewKey(symbol); !key.isEmpty()) return key;
     }
     return {};
 }
 
-// "synced · rev N" when the text is what the session loaded; otherwise the
-// session's last applied geometry stays, labelled so.
+// D-312: whether the picture is the text as it stands. It never shows the
+// session: that is Evolve's view.
 QString EditorWorkspace::previewCaption() const
 {
     const int i=currentIndex();
     if(i<0) return {};
-    const auto s=sessionNow();
-    if(!s.modelPresent) return QStringLiteral("No model loaded");
-    if(docs[i].state.path!=s.loadedPath && indexOfPath(s.loadedPath)!=i)
-        return QStringLiteral("Live model %1 \u00b7 different source file").arg(QFileInfo(s.loadedPath).fileName());
-    if(!s.loadedSha.isEmpty() && textSha(i)==s.loadedSha)
-        return QStringLiteral("synced \u00b7 rev %1").arg(s.revision);
-    if(!s.loadedSha.isEmpty())
-        return docs[i].state.appliedSha256.isEmpty() ? QStringLiteral("last loaded \u00b7 text differs")
-                                                     : QStringLiteral("last applied \u00b7 text differs");
-    if(docs[i].state.appliedSha256.isEmpty()) return QStringLiteral("not applied · Apply (F5) loads this document");
-    if(inSync(i)) return QString::fromUtf8("synced · rev %1").arg(sessionNow().revision);
-    return QString::fromUtf8("last applied · text differs");
+    const auto &d=docs[i];
+    if(d.editor->styler()->isScript()) return QStringLiteral("a script has no model of its own");
+    if(d.model && d.model->revision==d.state.revision) return QString::fromUtf8("matches the text · not evolved");
+    const QString last=d.model?QString::fromUtf8("last valid text · "):QString();
+    if(!previewRunning(i)) {
+        const auto outcome=previewOutcome(i);
+        if(outcome.ran && !outcome.accepted) return last+QStringLiteral("rejected, see Problems");
+        if(outcome.ran && !d.collected) return last+QStringLiteral("the engine published no picture");
+        if(largeFile(i) && !outcome.ran) return last+QStringLiteral("Validate (Ctrl+Shift+V) updates the preview");
+    }
+    return last+QString::fromUtf8("checking the text…");
 }
 
 // Live hints (legend 6): published parameter values and body volume and

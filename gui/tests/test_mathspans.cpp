@@ -76,8 +76,34 @@ UNIT_SUITE(mathspans)
     u.check(one("parameter p := 3")=="<none>","assignment := is not a span");
     u.check(one("x1: x[1]")=="<none>","unsupported expression stays raw");
 
-    // Header region only; .cmd text gives none.
-    u.check(spansOf("vertices\n1 0 0 0 formula: x+y").isEmpty(),"element rows give none");
+    // D-312: every field of a datafile.
+    auto many=[&](const QString &text) {
+        QStringList l; for(const auto &m:spansOf(text)) l<<m.context+"|"+spanText(text,m);
+        return l.join(" ; ");
+    };
+    auto is=[&](const QString &text,const QString &expected) {
+        const QString got=many(text);
+        u.check(got==expected,QString("%1 gives \"%2\", got \"%3\"").arg(text,expected,got));
+    };
+    is("#define WALLT  (-cos(angle*pi/180))  // virtual tension","define|(-cos(angle*pi/180))");
+    is("#define HT 2.5","");
+    is("#define AREA x[1]+2*y","");
+    is("#define RIM constraint 1 fixed","");
+    is("gravity_constant 980*rho","field|980*rho");
+    is("quantity q energy modulus 2*pi global_method m scalar_integrand: x^2","field|2*pi ; scalar_integrand|x^2");
+    is("x1: cos(p1) x2: sin(p1)","x1|cos(p1) ; x2|sin(p1)");
+    is("x1: p1 > 0 ? x1 : 2*p1","x1|p1 > 0 ? x1 : 2*p1");
+    is("constraint 1 nonnegative","");
+    is("vertices\n1 RAD*cos(pi/3) -2*a 1 -2 fixed","element|RAD*cos(pi/3) ; element|-2*a");
+    is("vertices\n1  a+1  3 - b, 2/3  constraint 1","element|a+1 ; element|3 - b ; element|2/3");
+    is("edges\n1 10 -5 -9 color red","");
+    is("vertices\n1 x[1]+2*y 0 0","");
+    is("vertices\n1 a /* n */ + b*2 0","");
+    is("vertices\n1 a+1 /* n */ b*2 0","element|a+1 ; element|b*2");
+    is("bodies\n1 1 2 3 volume 4*pi/3 density RHO/2","element|4*pi/3 ; element|RHO/2");
+    is("read\nhh := 2*pi/3; kk := hh; go := { g 5; ww := hh^2 }","assignment|2*pi/3 ; assignment|hh^2");
+
+    // .cmd text gives none.
     u.check(spansOf("read\nparameter p = 2*x").isEmpty(),"read section gives none");
     u.check(spansOf("formula: x+y\nparameter p = 2*x",true).isEmpty(),".cmd text gives none");
 

@@ -1,0 +1,136 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Energy, drops and stability</title></head>
+<body>
+<table width="100%" cellpadding="14" cellspacing="0"><tr><td bgcolor="#113e50">
+<font color="#93e1cd"><b>FIELD GUIDE &nbsp; / &nbsp; PHYSICS</b></font>
+<h1><font color="#ffffff">What changes the shape?</font></h1>
+<font color="#ffffff">Predict the energy on a known mesh. Then let the vertices move.</font>
+</td></tr></table>
+<p><a href="#quantity-pair">Measure or minimize</a> &middot; <a href="#wall-work">Contact angle</a> &middot; <a href="#gravity-test">Gravity and volume</a> &middot; <a href="#shape-check">Stability</a></p>
+<p>Save your work before loading each example. These are Surface Evolver 2.70a runs. For Console examples click in the block, choose <b>Select example</b> and press Ctrl+C. Review and enter one line at a time. Reading never runs a command.</p>
+
+<h2 id="quantity-pair">One method, two roles on the same mesh</h2>
+<p>Start with two copies of the <a href="construction.htm#footprint">footprint model</a>. Keep <code>quantity footprint</code> on face 1 alone. Replace the existing quantity declaration above constraint 1 in each file. These two lines belong in <b>separate datafiles</b>.</p>
+<p><b>A &nbsp; / &nbsp; Report twice the base area</b></p>
+<pre>quantity footprint info_only modulus 2 method facet_area</pre>
+<p><b>B &nbsp; / &nbsp; Charge twice the base area</b></p>
+<pre>quantity footprint energy modulus 2 method facet_area</pre>
+<p>The <a href="quants.htm#facet_area">method</a> evaluates a triangle. Its <a href="quants.htm#method instances">instance</a> applies here to the marked face and its descendants. The quantity combines contributions and scales the sum by its modulus. For base area B, both report Q = 2B. The base is already part of total area A at unit tension.</p>
+<p>Load each file fresh. Run this first check, refine once with <a href="single.htm#r">r</a>, then repeat the check before any descent.</p>
+<pre>print footprint.value
+print total_area
+print total_energy</pre>
+<table width="97%" cellpadding="7" cellspacing="2">
+<tr bgcolor="#d8ece8"><th>Role</th><th>Q</th><th>A</th><th>Energy</th></tr>
+<tr><td>Report</td><td>1</td><td>2.36602540</td><td>2.36602540</td></tr>
+<tr bgcolor="#e4edf4"><td>Charge</td><td>1</td><td>2.36602540</td><td>3.36602540</td></tr></table>
+<p>Both checks give this table. Four coplanar children cover the same base. In B the effective base tension is 1 + 2 = 3. The extra force is the negative gradient of Q projected onto the permitted motion. If you intended a total base tension of 2, the extra coefficient would be 1.</p>
+<h2 id="quantity-motion">Release the mesh</h2>
+<p>Continue each refined copy from the preceding check.</p>
+<pre>g 5
+print footprint.value
+print total_area
+print total_energy
+v</pre>
+<table width="97%" cellpadding="7" cellspacing="2">
+<tr bgcolor="#d8ece8"><th>Role</th><th>Q</th><th>A</th><th>Energy</th></tr>
+<tr><td>Report</td><td>0.56667187</td><td>1.69296880</td><td>1.69296880</td></tr>
+<tr bgcolor="#e4edf4"><td>Charge</td><td>0.13909388</td><td>1.80959915</td><td>1.94869303</td></tr></table>
+<p>The meshes now differ. Divide Q by 2 to recover the footprint. B has a smaller base even though its total area is larger. Absolute volume errors relative to 1/6 are about 2.31 &times; 10<sup>&minus;7</sup> and 2.12 &times; 10<sup>&minus;11</sup> respectively. Five steps show the direction of motion. They establish no convergence tolerance.</p>
+<p>For a prescribed value, study <a href="quants.htm#quantity">fixed quantities</a>. A fixed volume such as the one in corner.fe constrains motion even when its value contributes no term to A.</p>
+
+<h2 id="wall-work">A drop on a plane &nbsp; / &nbsp; Contact angle</h2>
+<img src="mound-wetting.png" width="540" height="180" alt="At zero gravity the 60, 90 and 120 degree drops grow taller, reaching 0.6888, 0.8478 and 0.9984.">
+<p>Side views of <b>mound.fe</b> after two sets of five steps, at the same scale. Both front and back edges are visible. The labels give the requested equilibrium angle through the liquid. Individual triangles need not meet the plane at that angle.</p>
+<p>Assume a homogeneous horizontal solid, a freely sliding contact line, constant liquid surface tension &gamma; and no hysteresis or line tension. Young's balance gives the energy change per unit area when liquid replaces gas on the wall.</p>
+<table width="97%" cellpadding="10" bgcolor="#e0efea"><tr><td>
+<b>&gamma;<sub>SL</sub> &minus; &gamma;<sub>SG</sub> = &minus;&gamma; cos &theta;</b>
+<br>Below 90&deg; wetting lowers energy. Above 90&deg; it costs energy.</td></tr></table>
+<p>Here &gamma; = 1. The file sets <code>WALLT</code> to <code>-cos(angle*pi/180)</code>. The angle parameter uses degrees. The <a href="energies.htm#constraint energy integrals">constraint integral</a> sums &minus;WALLT &int; y dx along the bottom edges. Follow 1, 2, 3, 4 counterclockwise from above. Only edge 3 contributes, with y = 1 and x going from 1 to 0. The result is +WALLT on this unit square. Reversing the path reverses the sign.</p>
+<p>Load a fresh <b>mound.fe</b> for each trial. Change just the first line to test 60, 90 and 120 degrees. For the gravity trials below, use 90 and change the second line.</p>
+<pre>angle := 60
+G 0
+recalc
+print total_energy
+print total_area
+v</pre>
+<p><b>Before motion</b> expect 4.5, 5 and 5.5 respectively. All three give volume 1 and area 14. Five liquid faces supply area 5. The fixed 3 by 3 tabletop supplies 9 at zero tension. Face 7 is outside the body. Adding a physical bottom face with its own tension would change this accounting.</p>
+<h2 id="drop-motion">Measure the response</h2>
+<p>After each initial check run this same sequence. The sample defines <code>re</code> to refine edges on constraint 1. Lowercase <code>g</code> takes gradient steps.</p>
+<pre>re
+g 5
+r
+g 5
+print total_energy
+print max(vertex,z)
+v</pre>
+<table width="97%" cellpadding="7" cellspacing="2">
+<tr bgcolor="#d8ece8"><th>Angle</th><th>G</th><th>Final energy</th><th>Height</th></tr>
+<tr><td>60&deg;</td><td>0</td><td>2.651839</td><td>0.688821</td></tr>
+<tr bgcolor="#e4edf4"><td>90&deg;</td><td>0</td><td>3.879709</td><td>0.847809</td></tr>
+<tr><td>120&deg;</td><td>0</td><td>4.619607</td><td>0.998448</td></tr>
+<tr bgcolor="#e4edf4"><td>90&deg;</td><td>2</td><td>4.420618</td><td>0.724378</td></tr>
+<tr><td>90&deg;</td><td>&minus;2</td><td>3.204909</td><td>1.069750</td></tr></table>
+<p>All five actual volumes were within 10<sup>&minus;7</sup> of 1. The maximum z measures height here because the tabletop is at zero and the liquid stays above it. For accuracy, relax further and compare heights after another mesh refinement.</p>
+
+<h2 id="gravity-test">Gravity and volume &nbsp; / &nbsp; Check the missing floor</h2>
+<img src="mound-gravity.png" width="540" height="180" alt="At 90 degrees the height drops from 1.0697 through 0.8478 to 0.7244 as G increases from minus two through zero to two.">
+<p>Use the <a href="#wall-work">initial check</a> at 90&deg; with <a href="single.htm#G">G</a> set to &minus;2, 0 and 2 on fresh loads. Up is +z. Potential energy is &rho;G &int; z dV for constant density &rho;. Positive G pulls down. The initial unit cube has centroid height 1/2 and density 1, so energy is 5 + G/2. Look for <b>4, 5, 6</b> before running the <a href="#drop-motion">motion sequence</a>. Negative G reverses the force. A taller transient alone gives no evidence of stable suspension.</p>
+<p>For outward unit normal n, the divergence theorem gives two useful surface integrals.</p>
+<table width="97%" bgcolor="#e0efea" cellpadding="9"><tr><td>
+Volume V = &int; z n<sub>z</sub> dA<br>
+Gravity energy E<sub>g</sub> = (&rho;G/2) &int; z<sup>2</sup> n<sub>z</sub> dA
+</td></tr></table>
+<p>The omitted floor at z = 0 contributes zero to both. The original vertical sides have n<sub>z</sub> = 0. The top alone gives V = 1 and E<sub>g</sub> = G/2. If the floor were at height h, its downward normal would contribute &minus;h times its area to V. Close the body or account for missing contributions to both integrals before using a raised or curved wall. Check <a href="construction.htm#signed-volume">orientation</a> before imposing a target.</p>
+<p><a href="flux.htm#compare-gravity">Check the Learn gravity method numerically</a> or <a href="flux.htm#wall-section">restore a missing floor</a> at nonzero height.</p>
+<h2 id="drop-units">Choose consistent units</h2>
+<p>With metres, kg/m&sup3;, m/s&sup2; and N/m, both &gamma;A and &rho;GV times centroid height are joules. Here lengths are scaled by L, energy by &gamma;L&sup2;, and the exterior density is negligible. With model density and tension both 1, the model G represents the signed Bond number &rho;gL&sup2;/&gamma;. For example, 1000 kg/m&sup3;, 9.81 m/s&sup2;, L = 0.001 m and 0.072 N/m give G = 0.13625. Keep the same units when comparing runs.</p>
+<p>In Learn (Ctrl+Alt+G), search for <b>Named quantities and methods</b>. Save your work first. Compare its custom gravity integral with <a href="energies.htm#gravity energy">built-in gravity</a> one at a time. Enabling both for the same liquid counts the weight twice. Try <b>Write constraints and energy integrals</b> to practice the wall calculation.</p>
+
+<h2 id="shape-check">How round is the relaxed cube?</h2>
+<p>For a sphere of volume 1, R = (3/(4&pi;))<sup>1/3</sup>. With outward orientation and unit tension, smooth mean curvature H = (k<sub>1</sub> + k<sub>2</sub>)/2 = 1/R &asymp; 1.612 and the pressure jump is 2H &asymp; 3.224. Test both against the <a href="labs.htm#newton-lab">Newton experiment</a>. Start with a fresh <b>cube.fe</b>.</p>
+<pre>g 10
+r
+g 10
+hessian
+hessian
+eigenprobe 0
+print min(edge,length)
+print max(edge,length)
+print avg(vertex,mean_curvature)
+v</pre>
+<table width="97%" cellpadding="7" cellspacing="2">
+<tr bgcolor="#d8ece8"><th>2.70a result</th><th>What to check</th></tr>
+<tr><td>0.290296 to 0.405381</td><td>Longest edge is about 1.40 times the shortest. Inspect local triangles too.</td></tr>
+<tr bgcolor="#e4edf4"><td>H average 1.633855</td><td>About 1.3% above the sphere value.</td></tr>
+<tr><td>Pressure 3.267710</td><td>Volume prints as 1. Pressure agrees with twice this discrete average to the digits shown.</td></tr></table>
+<p>Here <a href="elements.htm#mean_curvature">mean_curvature</a> uses the area gradient at each vertex. Its magnitude is |&nabla;<sub>i</sub>A|/(2A<sub>i</sub>), with A<sub>i</sub> one third of incident area. Orientation sets the sign. The command gives each vertex equal weight. On an uneven mesh a dense patch can dominate that average. Adding a <a href="quants.htm#sq_mean_curvature">curvature energy</a> would change the problem.</p>
+<p>For a triangle with area T and side lengths a, b, c, the shape score 4&radic;3 T/(a&sup2; + b&sup2; + c&sup2;) is 1 for an equilateral triangle and approaches 0 as it collapses. A small score calls for a closer look at angles and constrained edges. Inspect the worst triangles before <a href="labs.htm#mesh-tools">changing connectivity</a>. Repeat the pressure check after refinement and relaxation at the same volume.</p>
+<h2 id="triangle-score">Does refining improve every triangle?</h2>
+<p>Continue from the cube above. For each facet, the inner sum walks its three edges. The outer minimum finds the worst score. Use this on nondegenerate linear triangles.</p>
+<pre>print min(facet ff,4*sqrt(3)*ff.area/sum(ff.edge,length^2))
+r
+g 10
+hessian
+hessian
+print min(facet ff,4*sqrt(3)*ff.area/sum(ff.edge,length^2))
+print avg(vertex,mean_curvature)
+v</pre>
+<table width="97%" cellpadding="7" cellspacing="2">
+<tr bgcolor="#d8ece8"><th>Facets</th><th>Worst score</th><th>Average H</th><th>Pressure</th></tr>
+<tr><td>96</td><td>0.876705</td><td>1.633855</td><td>3.267710</td></tr>
+<tr bgcolor="#e4edf4"><td>384</td><td>0.868504</td><td>1.617490</td><td>3.234979</td></tr></table>
+<p>The minimum score fell slightly. Yet the pressure moved closer to the smooth sphere prediction and both volumes printed as 1. The score measures triangle shape. Smaller triangles can follow a curved surface more closely even if some become less equilateral.</p>
+<p>Measure <a href="bending.htm#sphere-test">two squared curvature integrals</a> on the same sphere. See how their difference changes with refinement.</p>
+<h2 id="mode-count">When is a stationary shape stable?</h2>
+<p><a href="modes.htm#two-pushes">Compare opposite perturbations of a saddle</a>, <a href="onset.htm#pressure-turn">locate a pressure limit</a> or <a href="bending.htm#solver-help">diagnose a bad Newton step</a>.</p>
+<p>Write the constrained energy locally as E(x + u) &asymp; E(x) + b &middot; u + u<sup>T</sup>K u/2 in allowed coordinates. Here b is the reduced gradient and K the constrained Hessian, including the effect of the volume constraint.</p>
+<ul>
+<li><b>Large slope or changed mesh.</b> Use <a href="single.htm#g">gradient steps</a> and monitor volume. For a smooth, slowly converging stretch try <a href="iterate.htm#conjugate gradient">conjugate gradients</a>.</li>
+<li><b>Small slope, good triangles.</b> A <a href="commands.htm#hessian">Newton step</a> solves K u = &minus;b. Save a checkpoint first. If a full step overshoots, restore and try <a href="commands.htm#hessian_seek">hessian_seek</a> for a line search. Recheck constraints.</li>
+<li><b>Near stationarity.</b> In a mode of eigenvalue &lambda;, the quadratic energy change for amplitude t is &lambda;t&sup2;/2. A negative mode gives a downhill direction. A zero mode can reflect symmetry or require higher order analysis.</li>
+</ul>
+<p>On the <a href="#shape-check">96-facet cube</a>, <a href="commands.htm#eigenprobe">eigenprobe 0</a> counted <b>0 below, 0 equal, 49 above</b> zero. This tests the discrete degrees of freedom included by the current Hessian settings. It cannot certify a global minimum or exclude an instability on a finer mesh. If a negative count persists, inspect the <a href="eigentut.htm#eigenvalues">mode shape</a> and compare small perturbations in both directions at fixed volume.</p>
+<p>In Learn search for <b>Hessian step and Hessian seek</b>. Compare the energy and volume before and after each choice. Then revisit the <a href="labs.htm#rings-lab">ring film</a> and ask which mode could narrow the neck.</p>
+<p><a href="portfolio.htm">Field guide</a> &nbsp; / &nbsp; <a href="energies.htm">Energy reference</a> &nbsp; / &nbsp; <a href="quants.htm">Method catalog</a></p>
+</body></html>

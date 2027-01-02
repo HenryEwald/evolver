@@ -106,8 +106,9 @@ void DisposableValidation::poll()
 {
     if(finished || !engine) return;
     ++ticks;
-    if(!acceptedPending && engine->haveState && engine->ready &&
+    if(!acceptedPending && !engine->failed && !engine->finished && engine->haveState && engine->ready &&
             engine->stateValues.value("model_present").toBool()) {
+        if(collectModel && collectStep()) return;
         outcome.state=engine->stateValues;
         outcome.stdoutBytes=engine->stdoutBytes;
         outcome.stderrBytes=engine->stderrBytes;
@@ -121,6 +122,11 @@ void DisposableValidation::poll()
         outcome.stdoutBytes=engine->stdoutBytes;
         outcome.stderrBytes=engine->stderrBytes;
         finish(false,"The validation engine returned to the file-name prompt without opening the candidate.");
+    } else if(collecting && !acceptedPending && (engine->failed || engine->finished)) {
+        // The model was accepted before the engine ended; only its picture is missing.
+        outcome.stdoutBytes=engine->stdoutBytes;
+        outcome.stderrBytes=engine->stderrBytes;
+        finish(true);
     } else if(engine->failed || engine->finished) {
         outcome.stdoutBytes=engine->stdoutBytes;
         outcome.stderrBytes=engine->stderrBytes;
@@ -136,6 +142,40 @@ void DisposableValidation::poll()
         finish(false,prompt.isEmpty()?"Disposable engine validation timed out after 60 seconds":
             QString("Validation timed out after 60 seconds while waiting for input (%1). Check the datafile's read commands for interactive prompts.").arg(prompt));
     }
+}
+
+// One step of reading the accepted model: wait for its geometry, then ask for
+// the element pages in order. Every wait is bounded (about five seconds with
+// nothing new), and an incomplete model is left out, never half shown.
+bool DisposableValidation::collectStep()
+{
+    static const char *const types[]={"vertex","edge","facet","body"};
+    if(!collecting) { collecting=true; outcome.state=engine->stateValues; }
+    auto &model=outcome.model;
+    if(++collectIdle>250) return false;
+    // The load itself draws nothing. Asking for the detail of the whole surface
+    // makes the engine publish it, and no command runs.
+    if(!engine->haveGeometry) {
+        if(!pictureAsked) pictureAsked=engine->queryDetail({});
+        return true;
+    }
+    if(model.geometry.isEmpty()) {
+        model.geometry=engine->geometryBytes; model.manifest=engine->geometryManifest;
+        model.encoding=engine->geometryEncoding; collectIdle=0;
+    }
+    if(pageType>3) { model.complete=true; return false; }
+    if(pageAsked) return true;
+    pageAsked=engine->queryElementsFor({{"type",types[pageType]},{"offset",QString::number(pageOffset)},{"limit","200"}},
+        [this](const QJsonObject &page) {
+            pageAsked=false;
+            if(page.isEmpty()) return;            // no answer: asked again until the bound
+            collectIdle=0;
+            outcome.model.pages.append(page);
+            if(page.value("more").toBool()) pageOffset=page.value("next_offset").toString().toULongLong();
+            else { ++pageType; pageOffset=0; }
+            QTimer::singleShot(0,this,[this] { poll(); });
+        });
+    return true;
 }
 
 void DisposableValidation::finish(bool accepted, const QString &failure)

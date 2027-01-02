@@ -27,7 +27,7 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QButtonGroup>
-#include <QDesktopServices>
+#include "manualbrowser.h"
 #include <QRadioButton>
 #include <QShortcut>
 #include <QUrl>
@@ -413,7 +413,7 @@ void Player::build()
             if (b->isVisible() && b->isEnabled()) { b->setFocus(Qt::ShortcutFocusReason); return; }
         dock_->widget()->setFocus(Qt::ShortcutFocusReason);
     });
-    openUrl = [](const QString &url) { return QDesktopServices::openUrl(QUrl(url)); };
+    openUrl = [](const QString &url) { return ManualBrowser::open(QUrl(url)); };
     connect(contextButton_, &QPushButton::clicked, this, [this] { runContext(); });
 
     overlay_ = new Coach(w);
@@ -1661,7 +1661,9 @@ QWidget *Player::resolve(const QString &targetId, QAction **actionOut) const
             if (auto *bar = qobject_cast<QToolBar *>(o)) {
                 if (auto *b = bar->widgetForAction(a); b && b->isVisible() && b->window() == w) return b;
             } else if (auto *ow = qobject_cast<QWidget *>(o); ow && !qobject_cast<QMenu *>(ow)
-                       && ow->isVisible() && ow->window() == w && ow->objectName() == info->objectName) {
+                       && ow->isVisible() && ow->window() == w
+                       && (ow->objectName() == info->objectName || qobject_cast<QToolBar *>(ow->parentWidget()))) {
+                // The second case is an own button in a toolbar, as Stop has (D-310).
                 return ow;
             }
         }

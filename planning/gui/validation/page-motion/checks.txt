@@ -1,0 +1,15 @@
+2027-01-01 D-316, page changes and file opening in Design and Editor, working tree based on 103e3c94
+GUI Qt 6.8.3 MinGW 13.1.0 Release (build-gui-main), real windows off desktop, bin/evolver-engine.exe, RTX 5070 Laptop.
+Unit suite, each suite as its own process, 6 at a time: 526 suites, 0 failed.
+Affected routes, parallel 8: 55 of 56 PASS at the first attempt, page-motion included. updates and boot-screen PASS.
+  design-preparation: two checks that the event loop is never held for 250 ms failed (423 and 253 ms) while the unit
+  suites ran beside the routes. Alone it passed 34/34 three times.
+page-motion before the merge (worktree build): pages, design and editor parts, 3 runs each, 9 of 9 PASS.
+Frames reviewed (worktree build): page changes, Design arrival, panel collapse and expand, Editor opening, tab change
+and split.
+First failures, kept:
+  The Design drawing-in never came to rest: the view waited again on the overlay that was closing. Fixed.
+  The Editor tab row changed height 150 ms after a file opened, and again on a tab change. Both settle first now.
+  The view cube check looked while the picture still covered the view. Check corrected.
+Not covered: other graphics cards, mixed display scales, several monitors, remote desktop.
+Not run: full matrix, physics gates. The installer was not rebuilt; recorded hashes predate this change.

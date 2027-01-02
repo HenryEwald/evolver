@@ -47,7 +47,7 @@ UNIT_SUITE(learnRecorder)
     // Fields.
     is({use(1, "evolve.runCount", "5"), use(3, "evolve.runCount", "8")}, {"evolve.runCount target.changed"}, "changes of one field merge");
     const auto field = run({use(1, "evolve.runCount", "5"), use(3, "evolve.runCount", "8")});
-    u.check(field.steps().first().value("text").toString().startsWith("Set \"Run count\" to 8."), "with the last value: " + field.steps().first().value("text").toString());
+    u.check(field.steps().first().value("text").toString().startsWith("Set \"Iterations\" to 8."), "with the last value: " + field.steps().first().value("text").toString());
     is({use(1, "evolve.runCount", "5"), use(2, "evolve.refine"), use(3, "evolve.runCount", "8")},
        {"evolve.runCount target.changed", "evolve.refine target.activated", "evolve.runCount target.changed"}, "but not across another step");
     is({use(3, "evolve.refine"), use(2, "evolve.runCount", "5")}, {"evolve.runCount target.changed", "evolve.refine target.activated"},
@@ -99,7 +99,7 @@ UNIT_SUITE(learnRecorder)
     for (const auto &d : draft.check()) faults << d.text();
     for (int i = 0; i < draft.stepCount(); ++i) titles << draft.step(i).value("title").toString();
     u.check(draft.stepCount() == 7 && faults.isEmpty(), "every step loads: " + faults.join("; "));
-    u.check(titles == QStringList({"Choose Refine", "Set Run count", "Type a command", "Go to Editor", "Go to Design", "Turn on Steady spin", "Move feature"}), "titles: " + titles.join(", "));
+    u.check(titles == QStringList({"Choose Refine", "Set Iterations", "Type a command", "Go to Editor", "Go to Design", "Turn on Steady spin", "Move feature"}), "titles: " + titles.join(", "));
     const auto asks = [&] {
         int n = 0;
         for (const auto &p : advise(draft)) n += p.text.startsWith("Edit this text") && !p.blocks;

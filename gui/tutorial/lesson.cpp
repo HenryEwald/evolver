@@ -56,7 +56,7 @@ const QList<TargetInfo> &targets()
         {"evolve.viewport", "Evolve", "modelViewport", "Viewport", "Shows the live surface the engine published."},
         {"evolve.step", "Evolve", "stepAction", "Step", "Runs one iteration (F10)."},
         {"evolve.run", "Evolve", "runAction", "Run", "Runs the number of iterations beside it (F5)."},
-        {"evolve.runCount", "Evolve", "runCount", "Run count", "The iteration count Run uses."},
+        {"evolve.runCount", "Evolve", "runCount", "Iterations", "The iteration count Run uses."},
         {"evolve.stop", "Evolve", "stopAction", "Stop", "Requests a safe stop (Shift+F5)."},
         {"evolve.modelTree", "Evolve", "model", "Model tree", "Lists the bodies, constraints and quantities."},
         {"evolve.inspector", "Evolve", "inspector", "Inspector", "Shows the published engine values."},

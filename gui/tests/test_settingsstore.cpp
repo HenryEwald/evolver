@@ -27,6 +27,15 @@ UNIT_SUITE(settingsStore)
     disk.sync();
     u.check(disk.value("appearance/motion").toString()=="off" && !disk.contains("tutorials/reduceMotion"),
             "migration keeps an existing appearance/motion");
+    for(const bool automatic:{false,true})
+    {
+        const QString path=directory.filePath(automatic?"updates-on.ini":"updates-off.ini");
+        { QSettings seed(path,QSettings::IniFormat);seed.setValue("updates/automatic",automatic);seed.sync(); }
+        SettingsStore updates(nullptr,path);
+        u.check(updates.value("updates/mode").toString()==(automatic?"auto":"off")
+                && !QSettings(path,QSettings::IniFormat).contains("updates/automatic"),
+                automatic?"updates/automatic=true becomes the default update mode":"updates/automatic=false keeps updates off");
+    }
 
     u.check(store.value("theme").toString()=="system" && !store.isModified("theme"),"default read");
     QStringList signals_;

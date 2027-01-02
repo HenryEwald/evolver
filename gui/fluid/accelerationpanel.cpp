@@ -16,6 +16,43 @@
 #include <QTimer>
 #include <QVBoxLayout>
 namespace Fluid {
+namespace {
+OrbitBody presetBody(const QString &name)
+{
+    for(const auto &body:orbitBodies())if(body.name==name)return body;
+    return {};
+}
+// A custom body starts from the preset it replaces.
+void materializeBody(FluidDesign &d)
+{
+    auto &a=d.acceleration;const auto preset=presetBody(a.body);
+    if(!(preset.mu>0))return;
+    if(a.mu.isEmpty())a.mu=QString::number(preset.mu,'g',17);
+    if(a.bodyRadius.isEmpty())a.bodyRadius=QString::number(preset.radius,'g',17);
+}
+}
+QString accelerationModel(const FluidDesign &d)
+{
+    return d.acceleration.model.isEmpty()?(d.gravity.enabled?QString("uniform"):QString("off")):d.acceleration.model;
+}
+void setAccelerationModel(FluidDesign &d,const QString &key)
+{
+    d.acceleration.model=key;d.gravity.enabled=key=="uniform"||key=="both";
+}
+void setOrbitBody(FluidDesign &d,const QString &body)
+{
+    if(body=="custom")materializeBody(d);
+    else {d.acceleration.mu.clear();d.acceleration.bodyRadius.clear();}
+    d.acceleration.body=body;
+}
+void setOrbitMu(FluidDesign &d,const QString &value)
+{
+    materializeBody(d);d.acceleration.mu=value;d.acceleration.body="custom";
+}
+void setOrbitRadius(FluidDesign &d,const QString &value)
+{
+    materializeBody(d);d.acceleration.bodyRadius=value;d.acceleration.body="custom";
+}
 void buildAccelerationPanel(Shell &shell,QFormLayout *outer)
 {
     auto panel=new QWidget;panel->setObjectName("accelerationPanel");auto form=new QFormLayout(panel);outer->addRow(panel);
@@ -36,20 +73,15 @@ void buildAccelerationPanel(Shell &shell,QFormLayout *outer)
             "This source file has no generated Design geometry. Edit its loads in the datafile. Fluid settings alone cannot change its equations.");
         hint->setWordWrap(true);form->addRow(hint);
     }
-    const auto model=a.model.isEmpty()?(d.gravity.enabled?QString("uniform"):QString("off")):a.model;
+    const auto model=accelerationModel(d);
     const QStringList ids{"off","uniform","gradient","both"},labels{"Off","Uniform","Orbital gravity gradient","Uniform + gradient"};
     auto group=new QButtonGroup(form->parentWidget());
     for(int i=0;i<ids.size();++i) {
         auto button=new QRadioButton(labels[i]); button->setObjectName("accelerationModel_"+ids[i]); button->setChecked(model==ids[i]); group->addButton(button); form->addRow(button);
-        QObject::connect(button,&QRadioButton::clicked,&shell,[&shell,key=ids[i]] { auto after=shell.design; after.acceleration.model=key; after.gravity.enabled=key=="uniform" || key=="both"; shell.applyDesignEdit(after,"Set acceleration model"); });
+        QObject::connect(button,&QRadioButton::clicked,&shell,[&shell,key=ids[i]] { auto after=shell.design; setAccelerationModel(after,key); shell.applyDesignEdit(after,"Set acceleration model"); });
     }
-    auto arrows=new QCheckBox("Show acceleration field"); arrows->setObjectName("accelerationArrows"); arrows->setChecked(shell.property("accelerationArrows").toBool()); form->addRow(arrows);
-    QObject::connect(arrows,&QCheckBox::toggled,&shell,[&shell](bool on){
-        shell.setProperty("accelerationArrows",on);
-        if(on)showField(shell);
-        else if(auto w=shell.findChild<QWidget *>("fieldInspector"))w->close();
-        shell.layoutDesignOverlays();
-    });
+    auto arrows=new QCheckBox("Show acceleration field"); arrows->setObjectName("accelerationArrows"); arrows->setChecked(fieldShown(shell)); form->addRow(arrows);
+    QObject::connect(arrows,&QCheckBox::toggled,&shell,[&shell](bool on){setFieldShown(shell,on);});
     buildSpinSection(shell,form);
     title("Uniform settings");
     auto enabled=new QCheckBox("Uniform gravity enabled"); enabled->setObjectName("designGravity"); enabled->setChecked(d.gravity.enabled); form->addRow(enabled);
@@ -66,15 +98,11 @@ void buildAccelerationPanel(Shell &shell,QFormLayout *outer)
     text(fieldLabel("gz"),"design_gz",g.z,[](auto &d,QString v){d.gravity.direction.z=v;});
     auto hint=new QLabel("Tank accelerating toward +y: choose settling direction -y"); hint->setObjectName("designSettlingHint"); hint->setWordWrap(true); form->addRow(hint);
     title("Orbit (SI inputs)");
-    choice("Body","accelerationBody",{"Earth","Moon","Mars","custom"},a.body,[](auto &d,QString v){
-        if(v=="custom") { for(const auto &b:orbitBodies()) if(b.name==d.acceleration.body) { if(d.acceleration.mu.isEmpty())d.acceleration.mu=QString::number(b.mu,'g',17);if(d.acceleration.bodyRadius.isEmpty())d.acceleration.bodyRadius=QString::number(b.radius,'g',17); } }
-        else { d.acceleration.mu.clear();d.acceleration.bodyRadius.clear(); }
-        d.acceleration.body=v;
-    });
+    choice("Body","accelerationBody",{"Earth","Moon","Mars","custom"},a.body,setOrbitBody);
     double mu=0,radius=0; for(const auto &body:orbitBodies())if(body.name==a.body){mu=body.mu;radius=body.radius;}
     text("Altitude (m)","accelerationAltitude",a.altitude,[](auto &d,QString v){d.acceleration.altitude=v;});
-    text("Mu (m^3/s^2)","accelerationMu",a.mu.isEmpty()?QString::number(mu,'g',17):a.mu,[radius](auto &d,QString v){d.acceleration.mu=v;if(d.acceleration.bodyRadius.isEmpty())d.acceleration.bodyRadius=QString::number(radius,'g',17);d.acceleration.body="custom";});
-    text("Body radius (m)","accelerationBodyRadius",a.bodyRadius.isEmpty()?QString::number(radius,'g',17):a.bodyRadius,[mu](auto &d,QString v){d.acceleration.bodyRadius=v;if(d.acceleration.mu.isEmpty())d.acceleration.mu=QString::number(mu,'g',17);d.acceleration.body="custom";});
+    text("Mu (m^3/s^2)","accelerationMu",a.mu.isEmpty()?QString::number(mu,'g',17):a.mu,setOrbitMu);
+    text("Body radius (m)","accelerationBodyRadius",a.bodyRadius.isEmpty()?QString::number(radius,'g',17):a.bodyRadius,setOrbitRadius);
     text("Omega override (rad/s; empty = orbit)","accelerationOmega",a.omega,[](auto &d,QString v){d.acceleration.omega=v;});
     title("Orientation and vehicle CM (design lengths)");
     const auto axis=a.axis;

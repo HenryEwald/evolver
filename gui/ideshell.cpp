@@ -2,6 +2,7 @@
 // is the second page of the centre stack and has its own ribbon tool bar;
 // entering it hides the Explore docks the way Design does and restores them
 // on leaving.
+#include "motionwidgets.h"
 #include "shell.h"
 #include "commandhistory.h"
 #include "refreshprobe.h"
@@ -10,6 +11,8 @@
 #include "appearancedialog.h"
 #include "actions.h"
 #include "engine.h"
+#include "ide/previewmodel.h"
+#include <QMenu>
 #include "viewport.h"
 #include "ide/feindex.h"
 #include "ide/fetopology.h"
@@ -101,31 +104,21 @@ void Shell::buildEditorWorkspace()
         const auto status=Actions::availability(*spec,engine->stateValues,engine->haveState);
         return status.usable()?QString():status.explanation;
     };
-    // Task 29 (legend 13): a second, read-only view of the session's
-    // snapshots. Its camera never reaches the engine (no shell dispatch reads
-    // it for a sync); a click selects through the ordinary selection route and moves
-    // the caret to the element's row through the binding.
+    // D-312: the preview draws the un-evolved model of the Editor's own text
+    // (EditorWorkspace::previewModel). The session never feeds it, and its
+    // camera never reaches the engine.
     editorPreview=new Viewport;
     editorPreview->setObjectName("idePreviewView");
+    editorPreview->drawsFixture=false;
+    editorPreview->startArrivals();   // D-316: a document's first model is drawn in
     // QA-021, QA-022: small enough that the Editor with a bottom dock fits
     // 576 px (1280x720 at 125%) and 512 px (1366x768 at 150%).
     editorPreview->setMinimumHeight(56);
-    editorPreview->picked=[this](const Viewport::Pick &pick) {
-        if(!pick.hit || !pick.id) return;
-        // T4 (FIX-091): no caret jump or selection from a superseded picture.
-        if(const auto stale=pictureStaleReason(); !stale.isEmpty()) {
-            clearSelection("pick refused: "+stale);
-            notify("Pick refused: "+stale,6000);
-            return;
-        }
-        const QString key=editorKeyFor(pick.type,pick.id);
-        if(!key.isEmpty()) editorWorkspace->moveCaretToElement(loadedModelPath,key);
-        selectElement(pick.type,pick.id,pick.transformIndex,"the Editor preview");
-        refreshEditorHighlight();
-    };
+    editorPreview->picked=[this](const Viewport::Pick &pick) { if(pick.hit && pick.id) pickInEditorPreview(pick.type,pick.id); };
+    editorPreview->contextRequested=[this](const QPoint &pixel,const QPoint &global) { openEditorPreviewMenu(pixel,global); };
     editorWorkspace->setPreviewWidget(editorPreview);
-    geometryShown=0; renderGeometry();                // the snapshot already published
     editorWorkspace->caretElement=[this] { refreshEditorHighlight(); };
+    refreshEditorHighlight();
     editorWorkspace->sessionDetail=[this](const QString &key) { return editorBindingDetail(key); };
     editorWorkspace->selectInExplore=[this](const QString &key) {
         selectWorkspace(Workspace::Evolve,WorkspaceReason::Selection);
@@ -333,45 +326,94 @@ void Shell::beginEditorBinding(quint64 fromGeneration,const QString &path)
     renderAuthorBinding();
 }
 
+// D-312: the preview shows the current document's model and highlights what
+// the caret names: an element row's elements, or a declaration's members.
 void Shell::refreshEditorHighlight()
 {
     if(!editorPreview || !editorWorkspace) return;
-    const auto &binding=authorBinding;
-    const QString path=editorWorkspace->pathAt(editorWorkspace->currentIndex());
-    const bool sameFile=!path.isEmpty() && (path==binding.documentId ||
-        QFileInfo(path)==QFileInfo(binding.documentId));
-    const bool matches=engine && !engine->finished && !engine->failed && !treeNamePending &&
-        binding.state==AuthorBinding::State::Bound && binding.generation==engine->stateGeneration &&
-        engine->stateValues.value("model_present").toBool() &&
-        sameFile;
-    SceneRenderer::HighlightIds ids;
-    int primaryType=ElementKey::None;
-    quint64 primaryId=0;
-    if(matches) {
-        const QString key=editorWorkspace->previewElementKey();
-        ids=binding.memberships.value(key);
-        const auto entries=binding.byAuthor.value(key);
-        if(!entries.isEmpty()) {
-            primaryType=entries.first().type;
-            primaryId=entries.first().packedId;
+    const int index=editorWorkspace->currentIndex();
+    const auto model=editorWorkspace->previewModel(index);
+    if(!model) {
+        if(editorModelShown || editorPreview->notice!=editorWorkspace->previewCaption()) {
+            if(editorModelShown) editorCameras.insert(editorModelSerial,editorPreview->camera);
+            editorPreview->clearSnapshot(editorWorkspace->previewCaption());
         }
-        for(const auto &entry:entries) {
-            if(entry.type==ElementKey::Body)
-                ids[ElementKey::Facet].unite(binding.bodyFacets.value(entry.packedId));
-            else
-                ids[entry.type].insert(entry.packedId);
+        editorModelShown=nullptr;
+    } else if(model!=editorModelShown) {
+        const quint64 serial=editorWorkspace->previewSerial(index);
+        const auto snapshot=model->encoding=="evolver-primitives-v2" || model->encoding=="evolver-primitives-v3"
+            ? Snapshot::decode(model->geometry,model->manifest) : Snapshot();
+        if(editorModelShown && serial!=editorModelSerial) editorCameras.insert(editorModelSerial,editorPreview->camera);
+        // A document's view stays where the reader left it over new checks of
+        // its text and a visit to another tab.
+        const bool same=editorModelShown && serial==editorModelSerial;
+        if(!snapshot.valid) editorPreview->clearSnapshot("The preview's geometry could not be read: "+snapshot.error);
+        else {
+            // The same text checked again changes in place; a document seen
+            // before crossfades; a new one is drawn in, after the page.
+            const QString source=QString::number(serial);
+            editorPreview->modelSource=source;
+            if(same || editorCameras.contains(serial)) editorPreview->knowSource(source);
+            editorPreview->setSnapshot(snapshot,serial);
+            editorPreview->arriveAfter(Motion::crossfadeOverlay(this));
+            if(const auto camera=editorCameras.constFind(serial); !same && camera!=editorCameras.cend() &&
+                    camera->dimension==snapshot.viewDimension) editorPreview->camera=*camera;
         }
-        if(binding.stringModel) {
-            const auto facets=ids.value(ElementKey::Facet);
-            for(const quint64 id:facets) ids[ElementKey::Edge].unite(binding.stringFacetEdges.value(id));
-        }
+        editorModelShown=model; editorModelSerial=serial;
     }
-    editorPreview->setToolTip(binding.state==AuthorBinding::State::Invalid
-        ? tr("Source highlights are unavailable. Reload the datafile to bind its elements again.")
-        : tr("Source highlights follow the caret on the last loaded model."));
-    editorPreview->setHighlight(primaryType,primaryId);
-    editorPreview->setSourceOverlay(ids,matches && editorWorkspace->showPreviewVertexNumbers()
-        ? binding.vertexLabels : QHash<quint64,QString>());
+    SceneRenderer::HighlightIds ids;
+    QPair<int,quint64> primary(ElementKey::None,0);
+    if(model) {
+        const QString key=editorWorkspace->previewElementKey();
+        ids=model->elementsOf(key);
+        primary=model->primary(key);
+    }
+    editorPreview->setToolTip(tr("The model this text describes, before any command. Click an element to go to its "
+                                 "row; click it again for the constraints and other declarations it belongs to, or "
+                                 "right-click for the list."));
+    editorPreview->setHighlight(primary.first,primary.second);
+    editorPreview->setSourceOverlay(ids,model && editorWorkspace->showPreviewVertexNumbers()
+        ? model->vertexNumbers() : QHash<quint64,QString>());
+}
+
+// The first click on an element goes to its row; clicking it again steps
+// through the bodies and declarations it belongs to.
+void Shell::pickInEditorPreview(int type,quint64 packedId)
+{
+    const int index=editorWorkspace->currentIndex();
+    const auto model=editorWorkspace->previewModel(index);
+    if(!model) return;
+    const quint64 id=unorientedElementId(packedId);
+    const auto keys=model->keysOf(type,id);
+    if(keys.isEmpty()) { notify("The load made this element; the text has no row for it",5000); return; }
+    const bool again=editorPicked==qMakePair(type,id);
+    const qsizetype at=again?keys.indexOf(editorWorkspace->previewElementKey()):-1;
+    editorPicked={type,id};
+    // A declaration a newer edit removed is passed over.
+    for(qsizetype step=1;step<=keys.size();++step)
+        if(editorWorkspace->moveCaretToKey(index,keys[(at+step)%keys.size()])) break;
+    refreshEditorHighlight();
+}
+
+void Shell::openEditorPreviewMenu(const QPoint &pixel,const QPoint &global)
+{
+    const int index=editorWorkspace->currentIndex();
+    const auto model=editorWorkspace->previewModel(index);
+    const auto pick=editorPreview->pickAt(pixel);
+    QMenu menu(editorPreview);
+    menu.setObjectName("idePreviewMenu");
+    if(model && pick.hit && pick.id) {
+        for(const QString &key:model->keysOf(pick.type,pick.id))
+            menu.addAction("Go to "+Ide::previewKeyTitle(key),this,[this,index,key] {
+                editorWorkspace->moveCaretToKey(index,key); refreshEditorHighlight();
+            });
+        if(!menu.isEmpty()) menu.addSeparator();
+    }
+    const int shown=editorPreview->highlightType();
+    menu.addAction("Zoom to highlight",editorPreview,[this] { editorPreview->zoomToSelection(); })
+        ->setEnabled(shown>=ElementKey::Vertex && shown<=ElementKey::Facet);
+    menu.addAction("Home",editorPreview,[this] { editorPreview->homeView(); });
+    if(editorWorkspace->showMenu) editorWorkspace->showMenu(global,&menu); else menu.exec(global);
 }
 
 QString Shell::editorBindingDetail(const QString &key) const
@@ -387,18 +429,6 @@ QString Shell::editorBindingDetail(const QString &key) const
     if(entries.size()==1)
         return QString("engine %1[%2] (binding rev %3)").arg(word).arg(entries.first().ordinal).arg(b.revision);
     return QString("made into %1 engine %2s (binding rev %3)").arg(entries.size()).arg(word).arg(b.revision);
-}
-
-// A picked ID carries the orientation bit (src/storage.h SIGNMASK); the
-// binding holds the unoriented IDs.
-QString Shell::editorKeyFor(int type,quint64 packedId) const
-{
-    const auto &b=authorBinding;
-    if(b.state!=AuthorBinding::State::Bound) return {};
-    const quint64 id=unorientedElementId(packedId);
-    for(auto it=b.byAuthor.cbegin();it!=b.byAuthor.cend();++it)
-        for(const auto &e:it.value()) if(e.type==type && unorientedElementId(e.packedId)==id) return it.key();
-    return {};
 }
 
 // Task 33: a procedure of the Model tree opens at its definition in the

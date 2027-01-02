@@ -5,7 +5,7 @@
 #include "shell.h"
 #include "refreshprobe.h"
 #include <QComboBox>
-#include <QDesktopServices>
+#include "manualbrowser.h"
 #include <QDockWidget>
 #include <QFileDialog>
 #include <QFileInfo>
@@ -90,7 +90,7 @@ QWidget *Shell::buildSessionFilesPanel()
         runFileScope(scope->currentData().toString(),path->text());
     });
     connect(manual,&QPushButton::clicked,this,[manual] {
-        QDesktopServices::openUrl(QUrl(manual->property("manualUrl").toString()));
+        ManualBrowser::open(QUrl(manual->property("manualUrl").toString()));
     });
     describe(); layout->addWidget(files);
 
@@ -136,7 +136,7 @@ QWidget *Shell::buildSessionFilesPanel()
         });
         connect(stop,&QPushButton::clicked,this,[this,id] { runAction(id+"_off",{},"Files: Stop log"); });
         connect(help,&QPushButton::clicked,this,[help] {
-            QDesktopServices::openUrl(QUrl(help->property("manualUrl").toString()));
+            ManualBrowser::open(QUrl(help->property("manualUrl").toString()));
         });
         logLayout->addWidget(group);
     }
@@ -162,7 +162,7 @@ QWidget *Shell::buildSessionFilesPanel()
     legacySpec.manualFile="single.htm"; legacySpec.manualAnchor="F";
     legacyManual->setProperty("manualUrl",Actions::manualUrl(legacySpec,Actions::documentationRoot()));
     connect(legacyManual,&QPushButton::clicked,this,[legacyManual] {
-        QDesktopServices::openUrl(QUrl(legacyManual->property("manualUrl").toString()));
+        ManualBrowser::open(QUrl(legacyManual->property("manualUrl").toString()));
     });
     Theme::setRole(legacyManual,"help","book-open");
     legacyLayout->addWidget(legacyManual,0,Qt::AlignLeft);

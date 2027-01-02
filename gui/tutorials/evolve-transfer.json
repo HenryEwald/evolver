@@ -44,7 +44,7 @@
           "requires": "model",
           "annotations": [
             {"target": "evolve.run", "label": "Run", "text": "Runs the count of iterations (F5)."},
-            {"target": "evolve.runCount", "label": "Run count", "text": "How many iterations Run sends."}
+            {"target": "evolve.runCount", "label": "Iterations", "text": "How many iterations Run sends."}
           ],
           "success": "The finer mesh can bend closer to a sphere, so the energy falls below what the coarse cube reached."
         }

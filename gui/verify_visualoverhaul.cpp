@@ -188,10 +188,10 @@ int verifyVisualOverhaul(Shell &shell,Engine &engine,const QString &directory)
                 check(iconPaints(run) && iconPaints(button("modelTreeCollapse")) &&
                       iconPaints(qobject_cast<QToolButton *>(chrome->selector("console"))),
                       "Run, Model collapse and selected Console paint icons"+suffix);
-                auto *safeStop=stop?qobject_cast<QToolButton *>(workflow->widgetForAction(stop)):nullptr;
+                auto *safeStop=shell.findChild<QToolButton *>("stopButton");
                 auto *forceStop=force?qobject_cast<QToolButton *>(workflow->widgetForAction(force)):nullptr;
-                check(safeStop && forceStop && !safeStop->isEnabled() && !forceStop->isEnabled() &&
-                      iconPaints(safeStop) && iconPaints(forceStop),"disabled Stop controls keep their glyphs"+suffix);
+                check(safeStop && forceStop && !safeStop->isVisible() && !forceStop->isVisible(),
+                      "Stop and Force terminate stay out of the toolbar without a run"+suffix);
                 capture("evolve-before-run"+suffix);
             } else capture(WorkspaceEvidence::names()[mode].toLower()+suffix);
         }
@@ -285,6 +285,8 @@ int verifyVisualOverhaul(Shell &shell,Engine &engine,const QString &directory)
     shell.activateWindow();
     QTest::keyClick(&shell,Qt::Key_L,Qt::ControlModifier);
     QTest::qWait(120);
+    if(auto f=QApplication::focusWidget()) log<<"focus after Ctrl+L: "<<f->metaObject()->className()<<' '<<f->objectName()<<", input visible "<<shell.input->isVisible()<<'\n';
+    else log<<"focus after Ctrl+L: none, active "<<shell.isActiveWindow()<<", input visible "<<shell.input->isVisible()<<'\n';
     check(shell.input->isVisible() && shell.input->hasFocus(),"Ctrl+L focuses command input after restoring layout");
     if(auto form=shell.openActionForm("evolve.scale")) {
         QTest::qWait(150);

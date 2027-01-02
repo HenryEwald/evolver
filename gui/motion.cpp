@@ -40,6 +40,7 @@ int Motion::base(Token token)
     case Emphasis: return 280;
     case Camera: return 250;
     case Flash: return 700;
+    case Entrance: return 1000;
     }
     return 200;
 }

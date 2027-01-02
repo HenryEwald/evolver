@@ -34,6 +34,7 @@ and its numerical results.</p>
 <a href="#regime-map">Regime maps</a> &middot;
 <a href="#fluid-reference">Fluid reference and limits</a> &middot;
 <a href="#automation-ai">Automation and AI agents</a> &middot;
+<a href="#manual-library">Manual library</a> &middot;
 <a href="#learn">Learn</a> &middot;
 <a href="#reference">Terminal reference</a> &middot;
 <a href="#limits">Limits</a></nav>
@@ -45,24 +46,27 @@ from the Start menu. The packaged samples and manual resolve automatically.
 Look for the blue and purple catenoid on the Windows taskbar. The default
 working folder is <code>Documents\Surface Evolver</code>.</li>
 <li>Choose <strong>Evolve</strong> in the workspace bar, then select
-<strong>Try the cube</strong> in the <strong>Start evolving</strong> panel.
+<strong>Try the cube</strong> in the <strong>Start evolving</strong> panel, or
+one of the three example models.
 The bundled <code>cube.fe</code> starts at energy 6. Use
 <strong>Open a model</strong> (<kbd>Ctrl+O</kbd>) to browse for a datafile or
-<strong>Start the tutorial</strong> for the guided lesson.
+<strong>Getting Started</strong> for the guided first lesson.
 <strong>Browse tutorials</strong> opens Learn, which has them all. You can also drop
 one local <code>.fe</code> datafile or <code>.dmp</code> snapshot onto the Evolve
 viewport or its <strong>Start evolving</strong> panel. If the engine is busy,
-wait for it to finish and drop the file again.</li>
+wait for it to finish and drop the file again. The run controls, the energy and
+count readouts and the side panels appear once a model loads; until then slim
+tabs at the window's edges open the panels.</li>
 <li>After installation, double-click a <code>.fe</code> or Evolver
 <code>.dmp</code> file in Explorer to open it in a new Evolve window. If
 Windows already uses another app for that file type, choose
 <strong>Open with &gt; Surface Evolver</strong> and select <strong>Always</strong>
 to make it the default.</li>
-<li>Set the Workflow toolbar's <strong>Run count</strong> to 10. Editing
+<li>Set the Workflow toolbar's <strong>Iterations</strong> to 10. Editing
 the count prepares the next Run. Press
 <kbd>F5</kbd> or choose <strong>Run</strong>. On the default cube settings the
 energy becomes about 5.11249312772740. <strong>Step</strong> (<kbd>F10</kbd>)
-runs one iteration.</li>
+runs one iteration. The Inspector plots energy against iteration.</li>
 <li>Choose <strong>Refine</strong> (<kbd>Ctrl+R</kbd>), then run another 10
 iterations. There are now 96 facets and the energy is about 4.90465376266204.
 These are reference values for this sample, rather than convergence targets
@@ -176,14 +180,30 @@ choose Evolution, Mesh, Selection, Model, Display, Advanced Analysis, Files or
 Checkpoints. <strong>Window &gt; Panel rail</strong> shows the same list as a
 column beside the panel. While the Editor is open, its line, column, indent,
 encoding and problem counts sit in the window's status bar.</p>
-<p id="github"><strong>Updates.</strong> The desktop checks GitHub Releases
-five seconds after every startup and daily while open.
-Beta builds accept newer betas and stable releases. Stable builds accept
-stable releases only. The desktop downloads the installer, verifies its SHA-256
-against GitHub and asks whether to run setup on exit. You can cancel the download
-or decline setup. Save your work and close other copies before exiting.
-Clear <strong>Help &gt; Updates &gt; Download Updates Automatically</strong> to stop scheduled
-checks and downloads. Use <strong>Help &gt; Updates &gt; Check for Updates</strong> at any time.</p>
+<a name="updates"></a><p id="github"><strong>Updates.</strong> The desktop looks for a new
+version on GitHub five seconds after it starts and daily while open. It
+downloads the version while you work, and a button in the status bar shows when
+it is ready. Press the button to read the release notes and choose:</p>
+<ul>
+<li><strong>Restart and update</strong> asks about unsaved work, closes Surface
+Evolver, updates the installed program and opens it again with the same
+workspace and saved files. An evolved surface is kept only if you save it
+first; its model opens again.</li>
+<li><strong>Update when I close</strong> installs the version the next time you
+close the program.</li>
+<li><strong>Later</strong> keeps the download for another day.</li>
+<li><strong>Skip this version</strong> hides it until a newer one appears.</li>
+</ul>
+<p>The update waits while the engine works. If another window or an agent
+session uses the installation, the panel names it so that you can close it. If
+an update fails or the computer loses power, the old version is put back. A
+sample file that you edited is kept beside the new one as
+<strong>name (your copy)</strong>. After an update, <strong>Help &gt; Restore
+Previous Version</strong> goes back one version. An installation for all users
+asks for the Windows permission first. <strong>Help &gt; Check for
+Updates</strong> looks at once. In the Settings window, <strong>Updates</strong>
+chooses whether versions are downloaded, only announced or not looked for, and
+whether betas are offered.</p>
 <p><strong>Help &gt; Report a Bug</strong> opens a draft. Choose
 <strong>Pick from window</strong> to set the draft aside. Switch workspaces,
 open tabs or scroll to a field. Click each highlighted control you want to
@@ -385,22 +405,30 @@ it is already open. For the file the engine loaded, the row reads
 <em>Applied source</em>, <em>Changed since apply</em> or <em>Unsaved, changed
 since apply</em>. An applied source can describe a surface that has since
 been evolved.</p>
-<p><strong>Model preview.</strong> Place the caret on a vertex, edge, facet
-or body row to highlight it in the last loaded model. A numbered constraint
-or boundary declaration highlights its assigned elements. Use
-<strong>Vertex numbers</strong> to show or hide the source labels. While
-you edit, the preview still shows the last loaded surface. Apply to see
-your changes in the mesh. Refinement and other topology changes retire the
-source binding. Reload the datafile to restore the highlights.</p>
+<p><strong>Model preview.</strong> The preview shows the model as your text
+describes it, before any evolution. It updates a moment after you stop typing
+and does not change when you run or refine the model in Evolve. If the text
+has an error, the preview keeps the last valid model and its caption says
+so.</p>
+<p>Place the caret on a vertex, edge, facet or body row to highlight it. A
+constraint, boundary, quantity, method, attribute, parameter or
+<code>#define</code> highlights the elements that use it. Click an element in
+the preview to go to its row. Click it again to step through the declarations
+it belongs to, or right-click it to choose one from a list. Use
+<strong>Vertex numbers</strong> to show or hide the numbers from your
+text.</p>
+<p><strong>Math view.</strong> The Math button shows expressions as typeset
+math in every field: constraint formulas and integrands,
+<code>#define</code> bodies, parameters, values in element rows and
+assignments after <code>read</code>. An expression it cannot read stays as
+text.</p>
 <p><strong>Text and session.</strong> After Apply the document is <em>in
 sync</em>: its bytes are the ones the session loaded, and the session has not
 loaded another model since. While in sync, parameter lines show the session's
-value, body rows show the session's volume and pressure, the preview follows
-the caret's element, and the inspector shows that element. Any edit makes the
-document <em>out of sync</em>: the session hints disappear, the preview keeps
-the last applied geometry with the caption "last applied &middot; text
-differs", and the status bar says "text differs". Apply again to load the new
-text.</p>
+value, body rows show the session's volume and pressure, and the inspector
+shows the caret's element. Any edit makes the document <em>out of sync</em>:
+the session hints disappear and the status bar says "text differs". Apply
+again to load the new text.</p>
 <table>
 <thead><tr><th>Key</th><th>Action</th></tr></thead><tbody>
 <tr><td>Ctrl+S / Ctrl+Shift+S</td><td>Save / Save all</td></tr>
@@ -516,7 +544,7 @@ editor documents. Uninstall keeps your working files.</p>
 <table>
 <thead><tr><th>Terminal operation</th><th>Desktop route</th></tr></thead><tbody>
 <tr><td>Load a datafile</td><td>File &gt; Open model, Ctrl+O</td></tr>
-<tr><td><code>g</code>, <code>g 10</code></td><td>Step F10; set Run count then Run F5</td></tr>
+<tr><td><code>g</code>, <code>g 10</code></td><td>Step F10; set Iterations then Run F5</td></tr>
 <tr><td>Interrupt a long command</td><td>Stop, Shift+F5</td></tr>
 <tr><td><code>r</code></td><td>Refine, Ctrl+R; Mesh forms for scoped operations</td></tr>
 <tr><td><code>dump "name.dmp"</code></td><td>File &gt; Save snapshot, Ctrl+S</td></tr>
@@ -631,9 +659,13 @@ Editor Undo restores documents; simulation restore uses checkpoints.</p>
 repository's <code>planning/gui/release-checklist.md</code>,
 <code>coverage-operational.md</code> and <code>coverage-authoring.md</code>.</p>
 <h2 id="fluid-design">Fluid Design workspace</h2>
-<p>When you start the GUI without a model it opens Design on an empty
-unsaved design; the engine waits with no model loaded. To start in Explore /
-Evolve instead, choose Edit &gt; Preferences &gt; Start in &gt; Explore / Evolve. Opening
+<p>When you start the GUI, a short loading screen shows while the workspaces
+and the engine get ready. Click it, or press Escape, Space or Enter, to skip it.
+With Motion set to Reduced it is a still picture, and with Motion Off it does
+not show.</p>
+<p>Without a model the GUI opens Explore / Evolve; the engine waits with no model
+loaded. To start in Design on an empty unsaved design instead, choose Edit &gt;
+Preferences &gt; Start in &gt; Design. Opening
 a model from the command line always starts in Explore / Evolve.</p>
 <p>The empty view offers <strong>Start a design</strong>: Sketch on a plane
 opens the plane chooser, Create a solid opens the domed-tank command, and
@@ -731,12 +763,23 @@ The panel shows solver scales, Bond at L0 and a separate geometry-scale Bond
 check for density or length unit mistakes. Mesh previews generated edges and
 colours contact lines. Geometry is advisory; the engine remains the solver.</p>
 <h3>Inspect acceleration in Design and Evolve</h3>
-<p>Click <b>Acceleration</b> beside Refine in Evolve, open
-<b>View &gt; Acceleration field</b> (Ctrl+Shift+G) or check
-<b>Show acceleration field</b> in the Fluid acceleration controls. Move the
-inspector beside the model to watch the arrows as you rotate it. Choose
+<p>Click <b>Acceleration</b> on the viewport
+control bar, choose <b>View &gt; Acceleration field</b> (Ctrl+Shift+G) or check
+<b>Show acceleration field</b> in the Fluid acceleration controls. Arrows
+appear on the model with a badge at the top of the view. Click the icon beside
+the badge to open the inspector, and click it again to hide the inspector.
+The field stays on until you turn it off with the same button. Choose
 XZ, XY or YZ and slide the section through the model. Use <b>Face section
-in 3D</b> if the arrows overlap. Closing the inspector removes the arrows.</p>
+in 3D</b> if the arrows overlap.</p>
+<p><b>Gradient settings</b> in the inspector change the gradient. In Design,
+choose the model, orbit, radial axis, orbit normal, center of mass and
+coefficient; each change is one Undo step, and Apply sends the design to
+Evolve. In Evolve, change the strength, directions, center of mass or
+coefficient and press <b>Apply to model</b>. The strength is the gradient Bond
+number, which grows with the square of the orbit rate. Evolve edits change
+only the running model, so the design keeps its own values, and you then Step
+or Run to evolve the surface. A model without a gradient needs one turned on
+in Design first.</p>
 <p>Switch between uniform gravity, orbital gradient and their sum. Arrows
 show the projected vector. Equal lengths emphasizes direction. The color
 scale and A–B graph show full magnitudes and rescale with the field.
@@ -814,8 +857,8 @@ History. If the engine is running or waiting at a prompt, a Commit chip
 appears in the status bar; click it when the engine is Ready. Nothing is sent
 automatically. Front is the view from +X with +Z up.</p>
 <p>Choose View &gt; Camera &gt; Mouse preset. In every preset a left click selects, a right
-click opens the context menu and the wheel zooms about the point under the
-cursor. Orbit turns about the surface point you pressed on, or the model
+click opens the <a href="#quick-wheel">quick access wheel</a> and the mouse wheel
+zooms about the point under the cursor. Orbit turns about the surface point you pressed on, or the model
 centre when you press on empty space.</p>
 <table><thead><tr><th>Preset</th><th>Orbit</th><th>Pan</th><th>Drag zoom</th><th>Box zoom</th></tr></thead><tbody>
 <tr><td>Evolver (default)</td><td>Left drag</td><td>Middle drag, Shift+left drag</td><td>Wheel only</td><td>None</td></tr>
@@ -867,18 +910,20 @@ mesh display</a>, <a href="#section-plane">Section plane</a> and
 <p>The bottom viewport HUD shares View-menu actions for Home, Fit, selection
 framing, standard views, perspective, style, lighting, section and display
 options. Its chevron collapses it. Design uses a local camera.
-The Evolve toolbar row puts the model's work on the left (Open, Save, Step,
-Run count, <strong>Run</strong>, Stop, Force terminate, Refine) and window and
+The Evolve toolbar row puts the model's work on the left (Open, Save, Undo,
+Iterations, <strong>Run</strong>, Step, Refine) and window and
 engine housekeeping on the right (Search actions, Focus console, Reset layout,
-Refresh state, Startup options, Restart engine). Toolbar commands keep their
+Refresh state, Startup options, Restart engine). Stop appears during
+a run, and Force terminate while a Stop is pending. Evolution and design commands
+are in the Model menu, under <b>Evolution</b> and <b>Fluid design</b>. Toolbar commands keep their
 shortcuts and menu paths. Edit &gt; Preferences &gt; Theme
 offers System, Dark and Light. Dock captions provide Float and Close buttons;
 short tabs retain full-title tooltips. Status chips display engine state,
 published energy, volume residual, counts and camera commit state. A progress
 indicator shows engine execution.</p>
 <p>Choose View &gt; <strong>Copy viewport image</strong> to paste a picture
-into another application. The same action is in the menu that opens when you
-right-click empty viewport space. View &gt; <strong>Save viewport image...</strong>
+into another application. The same action is in the full menu of the wheel that
+opens when you right-click empty viewport space. View &gt; <strong>Save viewport image...</strong>
 and the Files panel's screenshot button save a PNG. A notice reports the
 result. Cancelling the picker closes it quietly. These actions run locally and
 leave History unchanged.</p>
@@ -965,6 +1010,17 @@ Controls lock as soon as a command starts, but their look changes only after
 (120&nbsp;ms or less) and stops repeating motion. <b>Off</b> makes every change
 at once. All three end in the same layout; the preview in the dialog shows the
 chosen mode. The setting is saved for your account.</p>
+<p>When you open a model in Evolve, the start screen clears and the panels glide
+in. The model&rsquo;s outline rises first and its surface follows, then the view
+cube comes together. Opening another model fades from one to the other, and
+loading the same file again only fades. Click, press a key or turn the wheel to
+hurry it along. Reduced fades the model in; Off shows it immediately.</p>
+<p>Changing between Evolve, Editor and Design turns one page into the other:
+panels that both pages have change size, and the others slide in from their own
+side. In Design, opening a file or a template draws the model in, lines first.
+Panels and ribbon tabs open the same way. In the Editor, a newly opened file
+unrolls from the top, another tab slides in from its side, and the preview draws
+in a model it has not shown before.</p>
 <p>Motion never delays a command, and every transition can be interrupted: a
 second click while something moves goes straight on to the new target. Values
 the engine publishes are never animated. Energy, residual and the Evolution
@@ -1097,6 +1153,14 @@ counts, procedures and functions, and your Home and saved views. It updates at
 every Ready boundary and keeps what you expanded or selected. It never sends a
 command. Double-click an item to open it in its panel; right-click for that
 panel's actions, such as Set target volume or Report quantities.</p>
+<p id="quick-wheel">Right-click the viewport in Evolve or Design to open the quick access
+wheel: eight shortcuts around the pointer, with <b>Full menu</b> in the centre. The
+shortcuts follow what you are doing: the open Evolve panel, the element under the
+pointer, the current Design tab, choosing a sketch plane, or drawing a sketch. Click
+a shortcut, or press 1 to 8 clockwise from the top. Arrow keys move the highlight,
+Enter activates it, Space opens the full menu and Escape closes the wheel. Dimmed
+shortcuts are unavailable; hover over one for its description. Every command that
+was in the right-click menu is in the full menu.</p>
 <p>Right-click an element in the viewport to select it and choose Inspect, Zoom
 to, Refine, Equiangulate, Delete, Dissolve, Set or Unset fixed, Set colour or
 Pop. These are the Mesh, Model and Selection panel operations: they send the
@@ -1386,8 +1450,8 @@ current value without constraining; an over-constraining new dimension offers
 <b>Make driven</b>. That button checks the current box text, including changes
 not yet submitted with Enter. Invalid input keeps focus without editing;
 valid input creates a reference dimension with one Design Undo.</p>
-<p><b>Sketch constraints.</b> Choose a constraint in the SKETCH tab or sketch
-context menu, then pick its geometry. For perpendicular, choose Perpendicular constraint
+<p><b>Sketch constraints.</b> Choose a constraint in the SKETCH tab or the full
+menu of the sketch wheel, then pick its geometry. For perpendicular, choose Perpendicular constraint
 in CONSTRAINTS and click the middle of each line; Shift is unnecessary.
 Controls stay clickable and their tooltips explain the required references
 (for example On Curve needs one point and one curve). The constraint applies
@@ -2240,9 +2304,8 @@ is the default coefficient; the published coefficient is retained for D-01
 comparisons. Radial and full tidal models are available.</p>
 <p>Readouts are advisory hydrostatic radial references from the first tank's
 sampled radial extent and first nonambient fluid; they are not engine results.
-The read-only energy preview uses the current generated datafile. Show field
-arrows adds a display-only direction schematic through the shared overlay
-layout, with uniform and gradient layers drawn separately. It changes no
+The read-only energy preview uses the current generated datafile. Show
+acceleration field draws display-only arrows on the model. It changes no
 Design data. Each field edit is one Design Undo entry.</p>
 <p><b>Steady spin</b> turns the whole model at a constant rate about a fixed
 axis. Choose model X, Y or Z, or Custom and three components; give a point the
@@ -2659,7 +2722,46 @@ project paths. Copy the Claude Desktop configuration into your client, then
 connect there. Test connection starts the selected server with --version and
 shows its server/catalog versions. Auto mode asks for consent before attaching
 to an enabled GUI and otherwise runs private engines.</p></section>
-<section><a name="tutorials"></a><h2 id="learn">Learn</h2>
+<section><a name="tutorials"></a><h2 id="manual-library">Browse the offline manual</h2>
+<p>Open <strong>Help &gt; Manual library</strong>. Start with the cube experiment
+to compare energy and volume, the two rings to explore stability, or the
+Newton experiment to separate solver convergence from mesh accuracy.
+Manual buttons open the relevant section in this reader. The reader stays
+beside your work. A modal form gets its own reader until you close the form.</p>
+<p>Press <strong>Ctrl+K</strong> to search topic names, headings and short
+excerpts. Press Enter to open the first result. Clear the search to see the
+groups and bookmarks again. Use <strong>Ctrl+F</strong> to find text on the
+current page. Previous and Next (Shift+F3 and F3) wrap at the ends. Use A- and A+ for text size.</p>
+<p>Move through search results to preview the selected topic below the list.
+Use <strong>On this page</strong> above the article to jump to linked headings.
+Under Build a model, <a href="../doc/construction.htm#tetrahedron">build a tetrahedron</a>
+or <a href="../doc/construction.htm#practice">find matching Learn tutorials</a>.
+Use <strong>Recently viewed</strong> to revisit the last 12 distinct page or section addresses in this reader.
+Try <a href="../doc/physics.htm#quantity-pair">reporting versus energy</a>,
+<a href="../doc/physics.htm#wall-work">contact angle</a> or the
+<a href="../doc/physics.htm#shape-check">curvature check</a>.</p>
+<p>In Learn, open <strong>Eigenvalue probe, modes and perturbation</strong>.
+At <strong>Push it both ways</strong>, use the manual link to compare
+<a href="../doc/modes.htm#two-pushes">neck profiles</a>. Load the wide result
+and classify it again. At <strong>Count again</strong>, open the
+<a href="../doc/onset.htm#release-volume">fixed and free volume comparison</a>.
+In <strong>Hanging drop and when it falls</strong>, use the link at
+<strong>A little more load</strong> to <a href="../doc/onset.htm#drop-limit">bracket a limit</a>.
+Opening either example leaves your practice model unchanged.</p>
+<p>For a separate mesh check, compare
+<a href="../doc/bending.htm#sphere-test">two bending methods</a> or
+<a href="../doc/bending.htm#solver-help">troubleshoot a Newton step</a>.</p>
+<p>Click inside a formatted command block and choose <strong>Select example</strong> to highlight the block.
+For part of a block, drag across just the lines you want.
+Press Ctrl+C to copy the selection. Reading a page sends no commands.</p>
+<p>In Learn, the tutorials <strong>Named quantities and methods</strong> and
+<strong>Hessian step and Hessian seek</strong> link to worked examples.
+On steps with hints, open the first hint to reveal the manual link.</p>
+<p>Bookmark saves the current page or linked section across sessions.
+Select it again to remove the bookmark. Home returns to the field guide.
+The reader accepts local manual pages and illustrations. Web links stay closed.</p>
+
+<h2 id="learn">Learn</h2>
 <p>Learn, at the right of the menu bar (Ctrl+Alt+G), opens a window for finding
 tutorials and help. It stays open beside your work; Esc closes it. The list at
 its left has the pages, each with the number of tutorials, topics or guides on

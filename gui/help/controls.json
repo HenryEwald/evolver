@@ -9218,7 +9218,7 @@
       "workspace": "evolve",
       "title": "Force terminate",
       "short": "Kill the engine process.",
-      "what": "Ends the engine process at once, without waiting for a safe point.",
+      "what": "Ends the engine process at once, without waiting for a safe point. It shows in the toolbar while a Stop is pending.",
       "sources": [
         "gui/shell.cpp:forceTerminateAction"
       ],
@@ -9230,6 +9230,42 @@
       ],
       "undo": "none",
       "since": "D-258"
+    },
+    {
+      "id": "evolve.edgeTab_model",
+      "object": "edgeTab_model",
+      "workspace": "evolve",
+      "title": "Model tab",
+      "short": "Open the Model panel.",
+      "what": "The slim tab that stands for the Model panel while no model is loaded.",
+      "sources": [
+        "gui/workspacechrome.cpp:edgeTab_"
+      ],
+      "act": "trigger",
+      "how": "Opens the panel. Loading a model opens it as well.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "D-310"
+    },
+    {
+      "id": "evolve.edgeTab_panel",
+      "object": "edgeTab_panel",
+      "workspace": "evolve",
+      "title": "Panel tab",
+      "short": "Open the last used side panel.",
+      "what": "The slim tab that stands for the Inspector, or the side panel you used last, while no model is loaded.",
+      "sources": [
+        "gui/workspacechrome.cpp:edgeTab_"
+      ],
+      "act": "trigger",
+      "how": "Opens the panel. Loading a model opens it as well.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "D-310"
     },
     {
       "id": "evolve.force_deletion",
@@ -14418,7 +14454,7 @@
       "id": "evolve.runCount",
       "object": "runCount",
       "workspace": "evolve",
-      "title": "Iterations to run",
+      "title": "Iterations",
       "short": "Iteration count used by Run.",
       "what": "The number of iterations the toolbar Run button sends.",
       "sources": [
@@ -14446,7 +14482,7 @@
       "id": "evolve.runCountLabel",
       "object": "runCountLabel",
       "workspace": "evolve",
-      "title": "Iterations to run",
+      "title": "Iterations",
       "short": "Iteration count used by Run.",
       "what": "Label of the iteration count box beside Run.",
       "sources": [
@@ -17259,7 +17295,7 @@
       "id": "evolve.solverRunCount",
       "object": "solverRunCount",
       "workspace": "evolve",
-      "title": "Run count",
+      "title": "Iterations",
       "short": "Iterations the Evolution panel's Run sends.",
       "what": "The number of iterations the Run button in the Evolution panel sends.",
       "sources": [
@@ -17588,7 +17624,7 @@
       "workspace": "evolve",
       "title": "Stop",
       "short": "Stop the running engine command at a safe point (Shift+F5).",
-      "what": "Asks the engine to stop the command it is running.",
+      "what": "Asks the engine to stop the command it is running. It shows in the toolbar during a run.",
       "sources": [
         "gui/workflow.cpp:Shell::requestStop",
         "gui/engine.cpp:Engine::cancel"
@@ -33372,15 +33408,15 @@
       "id": "design.accelerationArrows",
       "object": "accelerationArrows",
       "workspace": "design",
-      "title": "Show field arrows",
-      "short": "Draw acceleration field arrows in the Design view only.",
-      "what": "Draws arrows of the acceleration field over the Design view.",
+      "title": "Show acceleration field",
+      "short": "Draw acceleration field arrows on the viewport.",
+      "what": "Draws arrows of the acceleration field over the model in Design and Evolve.",
       "sources": [
         "gui/fluid/accelerationpanel.cpp:accelerationArrows",
         "gui/user-guide.html#acceleration"
       ],
       "act": "toggle",
-      "how": "Display only: the design and the engine do not change.",
+      "how": "Display only: the design and the engine do not change. The icon on the field opens the inspector.",
       "effects": [
         "none"
       ],
@@ -36327,7 +36363,7 @@
       "workspace": "editor",
       "title": "Vertex numbers",
       "short": "Show or hide source vertex numbers in the Model preview.",
-      "what": "Shows or hides the datafile vertex labels on the last loaded model in the Model preview.",
+      "what": "Shows or hides the vertex numbers of the text on the un-evolved model in the Model preview.",
       "sources": [
         "gui/ide/editorworkspace.cpp:idePreviewVertexNumbers",
         "gui/user-guide.html#author"
@@ -37177,7 +37213,7 @@
       "workspace": "editor",
       "title": "Math",
       "short": "Choose how expressions show as typeset math.",
-      "what": "Opens the math view menu: Off, Rendered with raw text at the caret, or Rendered editing.",
+      "what": "Opens the math view menu: Off, Rendered with raw text at the caret, or Rendered editing. It covers every field with an expression, #define bodies included.",
       "sources": [
         "gui/ide/editorworkspace.cpp:ribbonAction",
         "gui/ide/mathedit.cpp",
@@ -47501,6 +47537,908 @@
         "global.actionSearchAction"
       ],
       "since": "D-304 T47"
+    },
+    {
+      "id": "evolve.accelerationFieldButton",
+      "object": "accelerationFieldButton",
+      "workspace": "evolve",
+      "title": "Field inspector",
+      "short": "Open or hide the field inspector.",
+      "what": "Opens the window with the section map, the point probe and the gradient settings. A second click hides it; the field stays on the viewport.",
+      "sources": [
+        "gui/fluid/fieldarrows.cpp:accelerationFieldButton",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "toggle",
+      "how": "Display only: the design and the engine do not change. The icon sits beside the field badge while the field shows.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-308"
+    },
+    {
+      "id": "evolve.hud_actionAccelerationField",
+      "object": "hud_actionAccelerationField",
+      "workspace": "evolve",
+      "title": "Acceleration field",
+      "short": "Show the acceleration field on the viewport.",
+      "what": "Shows or hides the arrows of the acceleration field over the model.",
+      "sources": [
+        "gui/viewporthud.cpp:hud_actionAccelerationField",
+        "gui/user-guide.html#acceleration"
+      ],
+      "shortcut": "Ctrl+Shift+G",
+      "act": "toggle",
+      "how": "Display only: the design and the engine do not change. The icon on the field opens the inspector.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-308"
+    },
+    {
+      "id": "design.accelerationFieldButton",
+      "object": "accelerationFieldButton",
+      "workspace": "design",
+      "title": "Field inspector",
+      "short": "Open or hide the field inspector.",
+      "what": "Opens the window with the section map, the point probe and the gradient settings. A second click hides it; the field stays on the viewport.",
+      "sources": [
+        "gui/fluid/fieldarrows.cpp:accelerationFieldButton",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "toggle",
+      "how": "Display only: the design and the engine do not change. The icon sits beside the field badge while the field shows.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-308"
+    },
+    {
+      "id": "design.hud_actionAccelerationField",
+      "object": "hud_actionAccelerationField",
+      "workspace": "design",
+      "title": "Acceleration field",
+      "short": "Show the acceleration field on the viewport.",
+      "what": "Shows or hides the arrows of the acceleration field over the model.",
+      "sources": [
+        "gui/viewporthud.cpp:hud_actionAccelerationField",
+        "gui/user-guide.html#acceleration"
+      ],
+      "shortcut": "Ctrl+Shift+G",
+      "act": "toggle",
+      "how": "Display only: the design and the engine do not change. The icon on the field opens the inspector.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-308"
+    },
+    {
+      "id": "evolve.actionAccelerationField",
+      "object": "actionAccelerationField",
+      "workspace": "evolve",
+      "title": "Acceleration field",
+      "short": "Show the acceleration field on the viewport.",
+      "what": "Shows or hides the arrows of the acceleration field over the model.",
+      "sources": [
+        "gui/shell.cpp:actionAccelerationField",
+        "gui/user-guide.html#acceleration"
+      ],
+      "shortcut": "Ctrl+Shift+G",
+      "act": "toggle",
+      "how": "Display only: the design and the engine do not change. Evolve reads the published loads of the running model. The icon on the field opens the inspector.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-308"
+    },
+    {
+      "id": "design.fieldEditModel",
+      "object": "fieldEditModel",
+      "workspace": "design",
+      "title": "Acceleration model",
+      "short": "Chooses no field, uniform gravity, the gravity gradient, or both.",
+      "what": "Chooses no field, uniform gravity, the gravity gradient, or both.",
+      "sources": [
+        "gui/fluid/fieldarrows.cpp:fieldEditModel",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "Each change is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-308"
+    },
+    {
+      "id": "design.fieldEditBody_orbit",
+      "object": "fieldEditBody_orbit",
+      "workspace": "design",
+      "title": "Orbit body",
+      "short": "Orbit body of the gravity gradient.",
+      "what": "Chooses the body that the vehicle orbits. Custom body starts from the values of the current preset.",
+      "sources": [
+        "gui/fluid/fieldarrows.cpp:fieldEditBody_orbit",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "Each change is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-308"
+    },
+    {
+      "id": "design.fieldEditMu",
+      "object": "fieldEditMu",
+      "workspace": "design",
+      "title": "Body mu",
+      "short": "Sets the gravitational parameter of a custom body in m^3/s^2.",
+      "what": "Sets the gravitational parameter of a custom body in m^3/s^2.",
+      "sources": [
+        "gui/fluid/fieldarrows.cpp:fieldEditMu",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "Each change is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-308"
+    },
+    {
+      "id": "design.fieldEditRadius",
+      "object": "fieldEditRadius",
+      "workspace": "design",
+      "title": "Body radius",
+      "short": "Sets the radius of a custom body in m.",
+      "what": "Sets the radius of a custom body in m.",
+      "sources": [
+        "gui/fluid/fieldarrows.cpp:fieldEditRadius",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "Each change is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-308"
+    },
+    {
+      "id": "design.fieldEditAltitude",
+      "object": "fieldEditAltitude",
+      "workspace": "design",
+      "title": "Altitude",
+      "short": "Sets the orbit altitude in m.",
+      "what": "Sets the orbit altitude in m.",
+      "sources": [
+        "gui/fluid/fieldarrows.cpp:fieldEditAltitude",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "Each change is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-308"
+    },
+    {
+      "id": "design.fieldEditOmega",
+      "object": "fieldEditOmega",
+      "workspace": "design",
+      "title": "Orbit rate",
+      "short": "Sets the orbit rate in rad/s; empty uses the orbit.",
+      "what": "Sets the orbit rate in rad/s; empty uses the orbit.",
+      "sources": [
+        "gui/fluid/fieldarrows.cpp:fieldEditOmega",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "Each change is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-308"
+    },
+    {
+      "id": "design.fieldEditAxisX",
+      "object": "fieldEditAxisX",
+      "workspace": "design",
+      "title": "Radial axis X",
+      "short": "Sets the X component of the radial axis.",
+      "what": "Sets the X component of the radial axis.",
+      "sources": [
+        "gui/fluid/fieldarrows.cpp:fieldEditAxisX",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "Each change is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-308"
+    },
+    {
+      "id": "design.fieldEditNormalX",
+      "object": "fieldEditNormalX",
+      "workspace": "design",
+      "title": "Orbit normal X",
+      "short": "Sets the X component of the orbit normal.",
+      "what": "Sets the X component of the orbit normal.",
+      "sources": [
+        "gui/fluid/fieldarrows.cpp:fieldEditNormalX",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "Each change is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-308"
+    },
+    {
+      "id": "design.fieldEditCmX",
+      "object": "fieldEditCmX",
+      "workspace": "design",
+      "title": "Center of mass X",
+      "short": "Sets the X coordinate of the center of mass in design lengths.",
+      "what": "Sets the X coordinate of the center of mass in design lengths.",
+      "sources": [
+        "gui/fluid/fieldarrows.cpp:fieldEditCmX",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "Each change is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-308"
+    },
+    {
+      "id": "design.fieldEditAxisY",
+      "object": "fieldEditAxisY",
+      "workspace": "design",
+      "title": "Radial axis Y",
+      "short": "Sets the Y component of the radial axis.",
+      "what": "Sets the Y component of the radial axis.",
+      "sources": [
+        "gui/fluid/fieldarrows.cpp:fieldEditAxisY",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "Each change is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-308"
+    },
+    {
+      "id": "design.fieldEditNormalY",
+      "object": "fieldEditNormalY",
+      "workspace": "design",
+      "title": "Orbit normal Y",
+      "short": "Sets the Y component of the orbit normal.",
+      "what": "Sets the Y component of the orbit normal.",
+      "sources": [
+        "gui/fluid/fieldarrows.cpp:fieldEditNormalY",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "Each change is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-308"
+    },
+    {
+      "id": "design.fieldEditCmY",
+      "object": "fieldEditCmY",
+      "workspace": "design",
+      "title": "Center of mass Y",
+      "short": "Sets the Y coordinate of the center of mass in design lengths.",
+      "what": "Sets the Y coordinate of the center of mass in design lengths.",
+      "sources": [
+        "gui/fluid/fieldarrows.cpp:fieldEditCmY",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "Each change is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-308"
+    },
+    {
+      "id": "design.fieldEditAxisZ",
+      "object": "fieldEditAxisZ",
+      "workspace": "design",
+      "title": "Radial axis Z",
+      "short": "Sets the Z component of the radial axis.",
+      "what": "Sets the Z component of the radial axis.",
+      "sources": [
+        "gui/fluid/fieldarrows.cpp:fieldEditAxisZ",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "Each change is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-308"
+    },
+    {
+      "id": "design.fieldEditNormalZ",
+      "object": "fieldEditNormalZ",
+      "workspace": "design",
+      "title": "Orbit normal Z",
+      "short": "Sets the Z component of the orbit normal.",
+      "what": "Sets the Z component of the orbit normal.",
+      "sources": [
+        "gui/fluid/fieldarrows.cpp:fieldEditNormalZ",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "Each change is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-308"
+    },
+    {
+      "id": "design.fieldEditCmZ",
+      "object": "fieldEditCmZ",
+      "workspace": "design",
+      "title": "Center of mass Z",
+      "short": "Sets the Z coordinate of the center of mass in design lengths.",
+      "what": "Sets the Z coordinate of the center of mass in design lengths.",
+      "sources": [
+        "gui/fluid/fieldarrows.cpp:fieldEditCmZ",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "Each change is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-308"
+    },
+    {
+      "id": "design.fieldEditCoefficient",
+      "object": "fieldEditCoefficient",
+      "workspace": "design",
+      "title": "Radial coefficient",
+      "short": "Chooses the hydrostatic (1/2) or published (1) energy coefficient.",
+      "what": "Chooses the hydrostatic (1/2) or published (1) energy coefficient.",
+      "sources": [
+        "gui/fluid/fieldarrows.cpp:fieldEditCoefficient",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "Each change is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-308"
+    },
+    {
+      "id": "design.fieldEditTidal",
+      "object": "fieldEditTidal",
+      "workspace": "design",
+      "title": "Tidal model",
+      "short": "Chooses the radial term only or the full tidal field.",
+      "what": "Chooses the radial term only or the full tidal field.",
+      "sources": [
+        "gui/fluid/fieldarrows.cpp:fieldEditTidal",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "Each change is one Design Undo step. Nothing is sent to the engine until Apply.",
+      "effects": [
+        "design"
+      ],
+      "undo": "design-stack",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-308"
+    },
+    {
+      "id": "evolve.fieldLiveStrength",
+      "object": "fieldLiveStrength",
+      "workspace": "evolve",
+      "title": "Gradient strength",
+      "short": "Sets the gradient Bond number of the running model.",
+      "what": "Sets the gradient Bond number of the running model.",
+      "sources": [
+        "gui/fluid/fieldarrows.cpp:fieldLiveStrength",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "The strength grows with the square of the orbit rate. Other fluids keep their ratio to this one. The value waits until you press Apply to model. It changes the running model only; the design keeps its own values.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-308"
+    },
+    {
+      "id": "evolve.fieldLiveAxisX",
+      "object": "fieldLiveAxisX",
+      "workspace": "evolve",
+      "title": "Radial axis X",
+      "short": "Sets the X component of the radial axis.",
+      "what": "Sets the X component of the radial axis.",
+      "sources": [
+        "gui/fluid/fieldarrows.cpp:fieldLiveAxisX",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "The value waits until you press Apply to model. It changes the running model only; the design keeps its own values.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-308"
+    },
+    {
+      "id": "evolve.fieldLiveNormalX",
+      "object": "fieldLiveNormalX",
+      "workspace": "evolve",
+      "title": "Orbit normal X",
+      "short": "Sets the X component of the orbit normal.",
+      "what": "Sets the X component of the orbit normal.",
+      "sources": [
+        "gui/fluid/fieldarrows.cpp:fieldLiveNormalX",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "The value waits until you press Apply to model. It changes the running model only; the design keeps its own values.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-308"
+    },
+    {
+      "id": "evolve.fieldLiveCmX",
+      "object": "fieldLiveCmX",
+      "workspace": "evolve",
+      "title": "Center of mass X",
+      "short": "Sets the X coordinate of the center of mass in model lengths.",
+      "what": "Sets the X coordinate of the center of mass in model lengths.",
+      "sources": [
+        "gui/fluid/fieldarrows.cpp:fieldLiveCmX",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "The value waits until you press Apply to model. It changes the running model only; the design keeps its own values.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-308"
+    },
+    {
+      "id": "evolve.fieldLiveAxisY",
+      "object": "fieldLiveAxisY",
+      "workspace": "evolve",
+      "title": "Radial axis Y",
+      "short": "Sets the Y component of the radial axis.",
+      "what": "Sets the Y component of the radial axis.",
+      "sources": [
+        "gui/fluid/fieldarrows.cpp:fieldLiveAxisY",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "The value waits until you press Apply to model. It changes the running model only; the design keeps its own values.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-308"
+    },
+    {
+      "id": "evolve.fieldLiveNormalY",
+      "object": "fieldLiveNormalY",
+      "workspace": "evolve",
+      "title": "Orbit normal Y",
+      "short": "Sets the Y component of the orbit normal.",
+      "what": "Sets the Y component of the orbit normal.",
+      "sources": [
+        "gui/fluid/fieldarrows.cpp:fieldLiveNormalY",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "The value waits until you press Apply to model. It changes the running model only; the design keeps its own values.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-308"
+    },
+    {
+      "id": "evolve.fieldLiveCmY",
+      "object": "fieldLiveCmY",
+      "workspace": "evolve",
+      "title": "Center of mass Y",
+      "short": "Sets the Y coordinate of the center of mass in model lengths.",
+      "what": "Sets the Y coordinate of the center of mass in model lengths.",
+      "sources": [
+        "gui/fluid/fieldarrows.cpp:fieldLiveCmY",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "The value waits until you press Apply to model. It changes the running model only; the design keeps its own values.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-308"
+    },
+    {
+      "id": "evolve.fieldLiveAxisZ",
+      "object": "fieldLiveAxisZ",
+      "workspace": "evolve",
+      "title": "Radial axis Z",
+      "short": "Sets the Z component of the radial axis.",
+      "what": "Sets the Z component of the radial axis.",
+      "sources": [
+        "gui/fluid/fieldarrows.cpp:fieldLiveAxisZ",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "The value waits until you press Apply to model. It changes the running model only; the design keeps its own values.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-308"
+    },
+    {
+      "id": "evolve.fieldLiveNormalZ",
+      "object": "fieldLiveNormalZ",
+      "workspace": "evolve",
+      "title": "Orbit normal Z",
+      "short": "Sets the Z component of the orbit normal.",
+      "what": "Sets the Z component of the orbit normal.",
+      "sources": [
+        "gui/fluid/fieldarrows.cpp:fieldLiveNormalZ",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "The value waits until you press Apply to model. It changes the running model only; the design keeps its own values.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-308"
+    },
+    {
+      "id": "evolve.fieldLiveCmZ",
+      "object": "fieldLiveCmZ",
+      "workspace": "evolve",
+      "title": "Center of mass Z",
+      "short": "Sets the Z coordinate of the center of mass in model lengths.",
+      "what": "Sets the Z coordinate of the center of mass in model lengths.",
+      "sources": [
+        "gui/fluid/fieldarrows.cpp:fieldLiveCmZ",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "The value waits until you press Apply to model. It changes the running model only; the design keeps its own values.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-308"
+    },
+    {
+      "id": "evolve.fieldLiveCoefficient",
+      "object": "fieldLiveCoefficient",
+      "workspace": "evolve",
+      "title": "Radial coefficient",
+      "short": "Chooses the hydrostatic (1/2) or published (1) energy coefficient.",
+      "what": "Chooses the hydrostatic (1/2) or published (1) energy coefficient.",
+      "sources": [
+        "gui/fluid/fieldarrows.cpp:fieldLiveCoefficient",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "The value waits until you press Apply to model. It changes the running model only; the design keeps its own values.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-308"
+    },
+    {
+      "id": "evolve.fieldLiveTidal",
+      "object": "fieldLiveTidal",
+      "workspace": "evolve",
+      "title": "Tidal model",
+      "short": "Chooses the radial term only or the full tidal field.",
+      "what": "Chooses the radial term only or the full tidal field.",
+      "sources": [
+        "gui/fluid/fieldarrows.cpp:fieldLiveTidal",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "set",
+      "how": "The value waits until you press Apply to model. It changes the running model only; the design keeps its own values.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-308"
+    },
+    {
+      "id": "evolve.fieldLiveApply",
+      "object": "fieldLiveApply",
+      "workspace": "evolve",
+      "title": "Apply to model",
+      "short": "Send the changed gradient settings to the engine.",
+      "what": "Sends the changed gradient settings to the running model and recalculates it.",
+      "sources": [
+        "gui/fluid/fieldarrows.cpp:fieldLiveApply",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "trigger",
+      "how": "Sends one command that assigns only the changed `gg_*` and `ggbond_*` parameters, then `recalc`. The axis and the normal are scaled to unit length. Step or Run afterwards to evolve the surface.",
+      "effects": [
+        "history"
+      ],
+      "undo": "engine-checkpoint",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-308"
+    },
+    {
+      "id": "evolve.fieldLiveRevert",
+      "object": "fieldLiveRevert",
+      "workspace": "evolve",
+      "title": "Revert",
+      "short": "Drop the gradient values not yet applied.",
+      "what": "Drops the values that were not applied and shows the published ones.",
+      "sources": [
+        "gui/fluid/fieldarrows.cpp:fieldLiveRevert",
+        "gui/user-guide.html#acceleration"
+      ],
+      "act": "trigger",
+      "how": "Nothing is sent to the engine.",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "manual": "../gui/user-guide.html#acceleration",
+      "since": "D-308"
+    },
+    {
+      "id": "global.githubCheck",
+      "object": "githubCheck",
+      "workspace": "global",
+      "title": "Check for updates",
+      "short": "Look for a new version now.",
+      "what": "Asks the project's GitHub releases page for the newest version and opens the update panel with the result.",
+      "sources": [
+        "gui/update/updates.cpp:githubCheck",
+        "gui/user-guide.html#updates"
+      ],
+      "manual": "../gui/user-guide.html#updates",
+      "act": "trigger",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "D-314",
+      "how": "Choose it in the Help menu. Surface Evolver also checks once a day unless Settings, Updates turns that off."
+    },
+    {
+      "id": "global.restorePreviousVersion",
+      "object": "restorePreviousVersion",
+      "workspace": "global",
+      "title": "Restore previous version",
+      "short": "Go back to the version before the last update.",
+      "what": "Closes Surface Evolver, puts the files of the previous version back and opens it again. Your models and settings are not changed.",
+      "sources": [
+        "gui/update/updates.cpp:restorePreviousVersion",
+        "gui/user-guide.html#updates"
+      ],
+      "manual": "../gui/user-guide.html#updates",
+      "act": "trigger",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "D-314",
+      "how": "Choose it in the Help menu. It is available after an update, until the installation changes again. The version you leave is not offered again."
+    },
+    {
+      "id": "global.updateChip",
+      "object": "updateChip",
+      "workspace": "global",
+      "title": "Update",
+      "short": "Open the update panel.",
+      "what": "Shows in the status bar that a new version is available, is downloading or is ready. It opens the update panel and changes nothing itself.",
+      "sources": [
+        "gui/update/updatepanel.cpp:updateChip",
+        "gui/user-guide.html#updates"
+      ],
+      "manual": "../gui/user-guide.html#updates",
+      "act": "trigger",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "D-314",
+      "how": "Press it when it suits you. It stays there until you update or skip the version."
+    },
+    {
+      "id": "global.updatePrimary",
+      "object": "updatePrimary",
+      "workspace": "global",
+      "title": "Next step of the update",
+      "short": "Download, try again, or restart and update.",
+      "what": "Starts the step the button names. Restart and update asks about unsaved work, closes Surface Evolver, replaces the installed files and opens the program again with the same workspace and saved files.",
+      "sources": [
+        "gui/update/updatepanel.cpp:updatePrimary",
+        "gui/user-guide.html#updates"
+      ],
+      "manual": "../gui/user-guide.html#updates",
+      "act": "trigger",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "D-314",
+      "how": "It is not available while the engine calculates or another program uses the installation; the panel names that program. The evolved state of a surface is kept only if you save it first."
+    },
+    {
+      "id": "global.updateOnClose",
+      "object": "updateOnClose",
+      "workspace": "global",
+      "title": "Update when I close",
+      "short": "Install the update the next time you close the program.",
+      "what": "The prepared update is installed after you close Surface Evolver. The program does not open again by itself.",
+      "sources": [
+        "gui/update/updatepanel.cpp:updateOnClose",
+        "gui/user-guide.html#updates"
+      ],
+      "manual": "../gui/user-guide.html#updates",
+      "act": "trigger",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "D-314",
+      "how": "Press the button again to undo the choice."
+    },
+    {
+      "id": "global.updateSkip",
+      "object": "updateSkip",
+      "workspace": "global",
+      "title": "Skip this version",
+      "short": "Do not offer this version again.",
+      "what": "Hides this version. A later version is offered as usual.",
+      "sources": [
+        "gui/update/updatepanel.cpp:updateSkip",
+        "gui/user-guide.html#updates"
+      ],
+      "manual": "../gui/user-guide.html#updates",
+      "act": "trigger",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "D-314",
+      "how": "Help, Check for updates shows the skipped version again."
+    },
+    {
+      "id": "global.updateLater",
+      "object": "updateLater",
+      "workspace": "global",
+      "title": "Later",
+      "short": "Close the panel and keep the update.",
+      "what": "Closes the panel. A download continues, and a finished one is kept.",
+      "sources": [
+        "gui/update/updatepanel.cpp:updateLater",
+        "gui/user-guide.html#updates"
+      ],
+      "manual": "../gui/user-guide.html#updates",
+      "act": "trigger",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "D-314",
+      "how": "The button in the status bar opens the panel again."
+    },
+    {
+      "id": "global.updatePage",
+      "object": "updatePage",
+      "workspace": "global",
+      "title": "Open release page",
+      "short": "Show this version on GitHub.",
+      "what": "Opens the page of this version in your web browser, where the setup program can be downloaded too.",
+      "sources": [
+        "gui/update/updatepanel.cpp:updatePage",
+        "gui/user-guide.html#updates"
+      ],
+      "manual": "../gui/user-guide.html#updates",
+      "act": "trigger",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "D-314",
+      "how": "Use it when the update cannot be downloaded or installed here."
+    },
+    {
+      "id": "global.whatsNewClose",
+      "object": "whatsNewClose",
+      "workspace": "global",
+      "title": "Continue",
+      "short": "Close What's new.",
+      "what": "Closes the summary of the new version. It is shown once after an update.",
+      "sources": [
+        "gui/update/updatepanel.cpp:whatsNewClose",
+        "gui/user-guide.html#updates"
+      ],
+      "manual": "../gui/user-guide.html#updates",
+      "act": "trigger",
+      "effects": [
+        "none"
+      ],
+      "undo": "none",
+      "since": "D-314"
     }
   ]
 }

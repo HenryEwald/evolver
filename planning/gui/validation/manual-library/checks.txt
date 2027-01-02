@@ -1,0 +1,56 @@
+2027-01-01  D-311  Offline manual library
+Base a91e36f7 with local edits including D-310 and the manual work.
+Qt 6.8.3, GCC 13.1.0 Release, build-gui-main, build-native-270/bin engine and CLI.
+Raw runs under build-gui-main/manual-tests. Off-desktop real-window checks.
+
+Checked 59 local href and src references in the new pages and backlinks.
+Fresh 2.70a CLI, EVOLVERPATH set to fe and doc, one command per line.
+cube.fe  g 10, c, v, r, c, g 10, v
+24 to 96 facets, energy 5.11249312772740 to 4.90465376265612, volume 1 to 1.00000000429515.
+cat.fe  rmax := 2, recalc, r, g 10, r, g 10, print min(vertex,sqrt(x^2+y^2))
+Area 23.8270546453226 then 23.9291041085045, minimum radius 1.68018863838056.
+First attempt omitted recalc and raised ERROR 9000 at the boundary.
+cube.fe  g 10, r, g 10, hessian, v, hessian, v
+Energy 4.90452354363368 then 4.90452354246968, volume 1.00000000000205 then 1.
+
+Build started before CMake source registration failed to link ManualBrowser::open.
+Reconfigured and rebuilt successfully. Staging with merged PowerShell stderr stopped
+at the windeployqt translations warning. Staging with separate streams succeeded.
+First broader run 20270101-172703-2c042d38 MIXED during parallel builds.
+11 routes passed including manual-browser 17/17. Three failures retained.
+control-help 66/67, hold gesture failed in scale-2 child.
+learn 1090/1091, Tab reachability in tools evolve-predict at 1280 px dark.
+tutorial 37/40, evolve.stop missing, engine busy, stopped the stuck test.
+Rebuilt after concurrent changes to tutorial/player.cpp and verify_tutorial.cpp.
+
+Final real-window run after rebuild, same routes, no retries.
+RUN 20270101-173146-94d0c15b run-20270101-173146-94d0c15b.manifest.txt sha256-at-end 729fa5b45b522aaa4402911ff8bef690492e3ad3d64e798dc4e09941d64bb070
+manual-browser PASS 17/17 4s exit=0 dir manual-browser-4
+actions PASS 71/71 6s exit=0 dir actions-2
+display PASS 83/83 15s exit=0 dir display-2
+analysis PASS 58/58 11s exit=0 dir analysis-2
+evolution PASS 102/102 14s exit=0 dir evolution-2
+external-io PASS 52/52 6s exit=0 dir external-io-2
+startup PASS 181/181 25s exit=0 dir startup-2
+session PASS 103/103 31s exit=0 dir session-2
+session-files PASS 70/70 19s exit=0 dir session-files-2
+ide-writing PASS 35/35 12s exit=0 dir ide-writing-2
+control-help PASS 67/67 30s exit=0 dir control-help-2
+tutorial PASS 67/67 19s exit=0 dir tutorial-2
+learn PASS 1091/1091 160s exit=0 dir learn-2
+shell PASS 25/25 4s exit=0 dir shell-2
+TOTAL 14 routes, 14 PASS, 0 FAIL, 0 FLAKY, retry 0, 232s, parallel 4, PARTIAL
+
+Manual index unit 19/19 including field guide and labs, 1314 topics in 192 ms.
+Route inventory 209 declared, 204 matrix, 0 errors. Link and layout checks passed.
+Package staged from build-gui-main and build-native-270 without optional CAD.
+GUI SHA256 17a19b88b0415aeaf5f0d13fd3c12d0b656dcb7f196ebe8612821f11a6f7a209
+Setup SHA256 44814751c6239562ba8a8e7095bbdbda0a6c437ffac6ddaf6131470adb682119
+Verified all 216 staged file hashes. Without EVOLVERPATH and with Windows-only PATH,
+staged --verify-package passed 26 checks and --verify-manual-browser passed 17.
+selftest.ps1 stopped at the existing per-user install guard. Nothing installed or
+removed. Installation, uninstall and clean-machine validation remain unverified.
+Full gui-unit CTest during parallel builds and GUI checks failed two timing limits
+(519 suites, 18959 passed, 2 failed). Manual index load 350 ms vs <300 ms,
+slowest file 50 ms vs <50 ms. Three isolated manualindex runs passed all 19
+checks each, load 172/178/170 ms and slowest file 30/31/29 ms. Limits unchanged.

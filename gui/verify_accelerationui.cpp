@@ -63,7 +63,17 @@ int verifyAccelerationUi(Shell &shell,Engine &engine,const QString &directory)
     auto coefficient=shell.findChild<QComboBox *>("accelerationCoefficient");const int undo=shell.designUndo.index();if(coefficient){coefficient->setCurrentText("published");QMetaObject::invokeMethod(coefficient,"activated",Qt::DirectConnection,Q_ARG(int,coefficient->currentIndex()));}
     QTest::qWait(30);check(shell.design.acceleration.coefficient=="published"&&shell.designUndo.index()==undo+1,"published coefficient is one Undo entry");shell.designUndo.undo();QTest::qWait(30);
     auto arrows=shell.findChild<QCheckBox *>("accelerationArrows");const auto before=shell.design.serialize();const int arrowUndo=shell.designUndo.index();if(arrows)arrows->click();QTest::qWait(50);
-    auto overlay=shell.findChild<QWidget *>("accelerationFieldOverlay");check(overlay&&overlay->isVisible()&&shell.design.serialize()==before&&shell.designUndo.index()==arrowUndo,"field arrows are a display-only overlay with no document change");
+    auto opener=shell.viewport->findChild<QToolButton *>("accelerationFieldButton");check(opener&&opener->isVisible()&&shell.design.serialize()==before&&shell.designUndo.index()==arrowUndo,"showing the field puts its icon on the viewport with no document change");
+    auto window=shell.findChild<QWidget *>("fieldInspector");
+    check(window&&!window->isVisible()&&opener&&!opener->isChecked(),"showing the field does not open the inspector");
+    if(window)window->setProperty("arrowsPainted",0);
+    shell.viewport->grabFramebuffer();
+    check(window&&window->property("arrowsPainted").toInt()>0,"arrows draw while the inspector is closed");
+    if(opener)opener->click();QTest::qWait(50);
+    check(window&&window->isVisible()&&opener&&opener->isChecked(),"field icon opens the inspector in Design");
+    if(opener)opener->click();QTest::qWait(50);
+    check(window&&!window->isVisible()&&opener&&opener->isVisible()&&!opener->isChecked()&&arrows&&shell.property("accelerationArrows").toBool(),"second click hides the inspector and keeps the field");
+    if(opener)opener->click();QTest::qWait(50);
     log<<"before capture window "<<shell.width()<<'x'<<shell.height()<<" minimum "<<shell.minimumSizeHint().width()<<'x'<<shell.minimumSizeHint().height()<<'\n';
     shell.resize(1200,720);shell.viewport->fit();shell.runDesignAction("design.gravity");QTest::qWait(200);
     check(shell.width()<=1200&&shell.height()<=720,"window remains resizable to1200x720 logical pixels");
@@ -72,7 +82,7 @@ int verifyAccelerationUi(Shell &shell,Engine &engine,const QString &directory)
     check(panel&&scroll&&std::abs(panel->mapTo(scroll->viewport(),QPoint()).y())<80,"Acceleration action reveals its section in the long Fluid form");
     if(panel){panel->grab().save(directory+"/acceleration-panel.png");check(true,"full panel captured at current scale");}
     shell.grab().save(directory+"/window.png");
-    auto inspector=shell.findChild<QWidget *>("fieldInspector");
+    auto inspector=window;
     auto components=shell.findChild<QLabel *>("fieldComponents");
     auto click=[&](QString name){
         auto b=shell.findChild<QPushButton *>(name);
@@ -110,8 +120,37 @@ int verifyAccelerationUi(Shell &shell,Engine &engine,const QString &directory)
     if(plane&&offset){plane->setCurrentIndex(0);offset->setValue(0);}
     if(unit&&density){unit->click();density->setValue(6);}
     check(click("fieldCombined")&&magnitude()>.09,"combined field includes the uniform contribution");
-    shell.setDesignMode(false);check(overlay&&!overlay->isVisible(),"field overlay hidden in Explore");
-    QTest::qWait(400);
+    // The gradient editor in Design: one Undo entry per change, shared with the form.
+    {
+        auto type=[&](const QString &name,const QString &value){
+            auto input=shell.findChild<QLineEdit *>(name);const int start=shell.designUndo.index();
+            if(input&&input->isEnabled()){input->setFocus();input->selectAll();QTest::keyClicks(input,value);QTest::keyClick(input,Qt::Key_Return);}
+            QTest::qWait(50);return input&&shell.designUndo.index()==start+1;
+        };
+        const double was=magnitude();click("fieldGradient");const double gradient=magnitude();
+        check(type("fieldEditOmega","0.02")&&shell.design.acceleration.omega=="0.02"&&std::abs(magnitude()/gradient-4)<1e-9,
+            "Design omega edit is one Undo entry and scales the gradient by 4");
+        auto form=shell.findChild<QLineEdit *>("accelerationOmega");
+        check(form&&form->text()=="0.02","Acceleration form follows the inspector edit");
+        auto pick=[&](const QString &name,const QString &key){
+            auto box=shell.findChild<QComboBox *>(name);if(!box)return;
+            box->setCurrentIndex(box->findData(key));QMetaObject::invokeMethod(box,"activated",Qt::DirectConnection,Q_ARG(int,box->currentIndex()));QTest::qWait(50);
+        };
+        pick("fieldEditModel","uniform");
+        auto omega=shell.findChild<QLineEdit *>("fieldEditOmega");
+        check(shell.design.acceleration.model=="uniform"&&shell.design.gravity.enabled&&omega&&!omega->isEnabled(),"model choice turns the gradient off and disables its rows");
+        pick("fieldEditModel","both");
+        pick("fieldEditBody_orbit","custom");
+        auto mu=shell.findChild<QLineEdit *>("fieldEditMu");
+        check(shell.design.acceleration.body=="custom"&&!shell.design.acceleration.mu.isEmpty()&&mu&&mu->isVisible(),"custom body starts from the preset and shows its rows");
+        inspector->grab().save(directory+"/design-editor.png");
+        while(shell.designUndo.index()>arrowUndo)shell.designUndo.undo();
+        QTest::qWait(250);
+        check(shell.design.serialize()==before&&omega&&omega->text()=="0.01"&&mu&&!mu->isVisible(),"Undo returns the design and the editor rows");
+        click("fieldCombined");check(magnitude()==was,"Undo returns the combined field");
+    }
+    shell.setDesignMode(false);QTest::qWait(400);
+    check(opener&&opener->isVisible(),"field and its icon stay on in Evolve");
     check(inspector&&inspector->isVisible()&&click("fieldUniform")&&std::abs(magnitude()-.1)<1e-12,
         "Evolve reads the applied signed load");
     const auto revision=engine.stateRevision;
@@ -131,13 +170,69 @@ int verifyAccelerationUi(Shell &shell,Engine &engine,const QString &directory)
         return !engine.busy()&&engine.stateRevision>step&&engine.geometrySnapshot>geometry;
     }),"evolution step publishes new state and geometry");
     log<<"step state "<<step<<" -> "<<engine.stateRevision<<" geometry "<<geometry<<" -> "<<engine.geometrySnapshot<<"\n";
-    if(inspector)inspector->close();
+    // The gradient editor in Evolve sends one command for the running model.
+    {
+        const auto parameter=[&](const QString &name){
+            for(auto item:engine.stateValues["parameters"].toArray())
+                if(item.toObject()["name"].toString().toLower()==name)return item.toObject()["value"].toString().toDouble();
+            return double(NAN);
+        };
+        const auto document=shell.design.serialize();
+        auto apply=shell.findChild<QPushButton *>("fieldLiveApply"),revert=shell.findChild<QPushButton *>("fieldLiveRevert");
+        auto status=shell.findChild<QLabel *>("fieldLiveStatus");
+        auto type=[&](const QString &name,const QString &value){
+            auto input=shell.findChild<QLineEdit *>(name);if(!input||!input->isVisible())return false;
+            input->setFocus();input->selectAll();QTest::keyClicks(input,value);return true;
+        };
+        check(apply&&apply->isVisible()&&!apply->isEnabled(),"Apply to model waits for a change");
+        // The history checkpoint after the step also publishes a state.
+        quint64 settled=0;QElapsedTimer quiet;quiet.start();
+        wait([&]{if(engine.busy()||quint64(engine.stateRevision)!=settled){settled=quint64(engine.stateRevision);quiet.restart();}return quiet.elapsed()>500;});
+        const double strength=parameter("ggbond_water");const auto unchanged=engine.stateRevision;
+        check(type("fieldLiveStrength","abc")&&apply->isEnabled(),"typing enables Apply to model");
+        apply->click();QTest::qWait(100);
+        log<<"refusal revision "<<unchanged<<" -> "<<engine.stateRevision<<" status "<<(status?status->text():QString())<<"\n";
+        check(engine.stateRevision==unchanged&&status&&status->text().contains("needs a number"),"text that is not a number is refused");
+        revert->click();QTest::qWait(50);
+        auto input=shell.findChild<QLineEdit *>("fieldLiveStrength");
+        check(!apply->isEnabled()&&input&&std::abs(input->text().toDouble()-strength)<=1e-9*std::abs(strength),"Revert shows the published strength");
+        const double shown=magnitude();
+        type("fieldLiveStrength",QString::number(strength*4,'g',17));QTest::qWait(400);
+        check(input->text()==QString::number(strength*4,'g',17),"a pending edit survives the refresh timer");
+        apply->click();
+        check(wait([&]{return !engine.busy()&&std::abs(parameter("ggbond_water")/strength-4)<1e-12&&std::abs(magnitude()/shown-4)<1e-9;}),
+            "Apply to model changes the published strength and the field");
+        type("fieldLiveAxisX","0");type("fieldLiveAxisZ","2");type("fieldLiveCmY","0.25");apply->click();
+        check(wait([&]{return !engine.busy()&&parameter("gg_cy")==.25;})&&parameter("gg_ax")==0&&parameter("gg_az")==1,
+            "axis is normalised and sent with the center of mass");
+        type("fieldLiveAxisZ","0");apply->click();
+        check(status->text().contains("nonzero"),"zero axis is refused");revert->click();
+        check(shell.design.serialize()==document,"Evolve edits leave the design alone");
+        QTest::qWait(250);inspector->grab().save(directory+"/evolve-editor.png");
+    }
+    if(inspector)inspector->close();QTest::qWait(50);
+    check(opener&&opener->isVisible()&&!opener->isChecked()&&shell.property("accelerationArrows").toBool(),"closing the window keeps the field in Evolve");
     auto action=shell.findChild<QAction *>("actionAccelerationField");
     auto bar=shell.findChild<QToolBar *>("workflow");
-    auto tool=bar&&action?qobject_cast<QToolButton *>(bar->widgetForAction(action)):nullptr;
-    if(tool)tool->click();
-    check(tool&&tool->isVisible()&&!tool->icon().isNull()&&inspector&&inspector->isVisible(),
-          "Evolve toolbar icon opens the shared inspector");
+    check(action&&bar&&!bar->widgetForAction(action),"the switch lives in the viewport toolbar and View menu, not the Evolve toolbar");
+    auto tool=shell.viewport->findChild<QToolButton *>("hud_actionAccelerationField");
+    check(tool&&tool->isVisible()&&!tool->icon().isNull()&&tool->isChecked(),"viewport toolbar button is pressed while the field shows");
+    if(tool)tool->click();QTest::qWait(50);
+    check(action&&!action->isChecked()&&opener&&!opener->isVisible()&&!shell.property("accelerationArrows").toBool(),"viewport toolbar button turns the field off");
+    if(tool)tool->click();QTest::qWait(50);
+    check(opener&&opener->isVisible()&&inspector&&!inspector->isVisible(),"viewport toolbar button shows the field without the inspector");
+    auto hud=shell.viewport->findChild<QToolButton *>("hud_actionAccelerationField");
+    check(hud&&hud->isVisible()&&hud->isChecked(),"viewport control bar has the same switch");
+    for(int width:{1100,1400}){
+        shell.resize(width,800);QTest::qWait(200);
+        const QRect icon=opener->geometry();
+        check(shell.viewport->rect().contains(icon)&&icon.right()<shell.viewport->width()-(shell.viewport->presentation.showCube?128:0),QString("field icon clears the view cube at %1").arg(width));
+    }
+    shell.grab().save(directory+"/evolve-field.png");
+    if(opener)opener->click();QTest::qWait(50);
+    check(inspector&&inspector->isVisible(),"field icon opens the inspector in Evolve");
+    if(opener)opener->click();QTest::qWait(50);
+    check(inspector&&!inspector->isVisible(),"field icon hides the inspector in Evolve");
     shell.grab().save(directory+"/toolbar.png");
     if(inspector)inspector->close();
     shell.setDesignMode(true);shell.runDesignAction("design.gravity");QTest::qWait(250);
@@ -159,9 +254,37 @@ int verifyAccelerationUi(Shell &shell,Engine &engine,const QString &directory)
     }
     log<<"published Bond "<<actual<<" design "<<shell.design.gravity.bond<<" status "<<shell.studyStatus<<"\n";
     check(std::abs(actual-.35)<1e-12,"ribbon Apply publishes the last typed Bond number");
+    // A gradient set at run time and the same gradient applied from Design give one energy.
+    {
+        auto seed=[&](const QString &omega,const QString &cm){
+            shell.setDesignMode(true);auto next=shell.design;
+            next.acceleration.model="both";next.acceleration.omega=omega;next.acceleration.cm.z=cm;
+            shell.applyDesignEdit(next,"Runtime gradient reference");QTest::qWait(100);
+            if(applyOpen)applyOpen->click();
+            return wait([&]{return !shell.handoff.pending()&&!shell.studyValidation&&!engine.busy()&&!shell.designMode&&shell.loadedDesignHash==shell.design.sha256Hex();});
+        };
+        auto energy=[&]{return engine.stateValues["total_energy"].toString().toDouble();};
+        auto strength=[&]{
+            for(auto item:engine.stateValues["parameters"].toArray())
+                if(item.toObject()["name"].toString().toLower()=="ggbond_water")return item.toObject()["value"].toString();
+            return QString();
+        };
+        const bool second=seed("0.6","0.3");const double target=energy();const auto load=strength();
+        const bool first=seed("0.3","1");const double start=energy();
+        check(first&&second&&start!=target&&!load.isEmpty(),"two gradients apply from Design with different energies");
+        if(opener&&!inspector->isVisible())opener->click();QTest::qWait(300);
+        for(auto pair:{qMakePair(QString("fieldLiveStrength"),load),qMakePair(QString("fieldLiveCmZ"),QString("0.3"))})
+            if(auto input=shell.findChild<QLineEdit *>(pair.first)){input->setFocus();input->selectAll();QTest::keyClicks(input,pair.second);}
+        const auto sent=engine.stateRevision;
+        if(auto apply=shell.findChild<QPushButton *>("fieldLiveApply"))apply->click();
+        wait([&]{return !engine.busy()&&engine.stateRevision>sent&&strength()==load;});
+        log<<"gradient energy start "<<QString::number(start,'g',17)<<" runtime "<<QString::number(energy(),'g',17)<<" design "<<QString::number(target,'g',17)<<"\n";
+        check(std::abs(energy()-target)<=1e-12*std::abs(target),"runtime gradient edit matches a fresh Design Apply to 1e-12 relative");
+        if(inspector)inspector->close();
+    }
+    if(action&&action->isChecked())action->trigger();
     if(action)action->trigger();
-    check(inspector&&inspector->isVisible(),"View menu reopens field in Evolve");
-    if(inspector)inspector->close();
+    check(opener&&opener->isVisible()&&inspector&&!inspector->isVisible(),"View menu shows the field in Evolve");
     const QString vane=directory+"/vane-test.fe";
     QFile originalFile("fe/vanetank-zero-thickness.fe");
     originalFile.open(QIODevice::ReadOnly);
@@ -223,7 +346,7 @@ int verifyAccelerationUi(Shell &shell,Engine &engine,const QString &directory)
             check(std::abs(result.captured(2).toDouble()-expected)<1e-12*expected,
                 "orbital energy matches analytic ring second moment to 1e-12 relative");
         }
-        if(tool)tool->click();
+        if(opener&&!inspector->isVisible())opener->click();QTest::qWait(250);
         click("fieldUniform");
         check(!shell.designMode&&components&&components->property("units").toString()=="m/s²"&&std::abs(magnitude()-2.5)<1e-12,"live hand SI gravity matches Design");
         check(!shell.designMode&&click("fieldGradient")&&magnitude()>0,"hand orbital gradient is visible in Evolve");

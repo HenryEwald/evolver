@@ -7020,6 +7020,173 @@ uniform_knot_energy selects whole curves because the charge at each vertex
 depends on the lengths of all incident edges. A partial curve gives error
 5937 before evaluation. Disconnected unselected curves contribute nothing.
 
+## D-307 - Quick access wheel on right click (2027-01-01)
+
+A right click in the Evolve and Design viewports opens a wheel of eight shortcuts
+instead of a list. The user approved the mockups and asked for separate shortcuts
+in sketching and on each 3D screen.
+
+- The centre opens the full menu with the original actions in their original order,
+  so nothing that was reachable is lost. Right-drag navigation is unchanged.
+- The shortcuts depend on the open Evolve panel, the picked element type, the Design
+  tab, the sketch plane chooser or the active sketch. Fit view, Views and Home keep
+  their places on the Design tabs and Evolve panels.
+- A sector triggers an existing QAction or ribbon button. An unavailable one stays
+  visible and dimmed. The wheel adds no command and no input path.
+- Shortcuts were chosen from the toolbar, ribbon and workflows. There are no usage counts.
+- The wheel is dark in both themes, as in the approved mockups. The full menu follows
+  the theme.
+
+## D-308 - Field switch, on-field icon and gradient editing (2027-01-01)
+
+The user asked for the acceleration button in the Evolve toolbar, an icon on the
+field that opens and hides the inspector in both views, and gradient edits in the
+inspector.
+
+- Showing the field and opening the inspector are separate. The toolbar, viewport
+  control bar, View menu and Design checkbox share one switch for the field.
+- The field no longer opens the inspector. Closing the inspector keeps the field.
+- The icon sits beside the field badge at the top centre, clear of the Browser,
+  Sketch palette and view cube. It replaces the Design text button.
+- In Design each gradient change is one Undo entry through the Acceleration form's
+  setters. In Evolve one Apply to model command assigns the changed parameters and
+  recalculates. It changes the running model only, so the design can differ from it.
+- The strength in Evolve is the published gradient Bond number. With several fluids
+  the others keep their ratio, because all share one orbit.
+- This replaces the earlier rule that the inspector never submits loads.
+
+## D-309 - Loading screen, and the program starts in Evolve (2027-01-01)
+
+The user supplied a boot-sequence mockup and asked for it at start-up, shown as soon
+as possible, with the GUI prepared behind it and Evolve as the first page.
+
+- The loading screen is its own window with its own render thread and OpenGL context,
+  so building the GUI does not stop the motion. Its background is painted with GDI
+  before OpenGL starts, which takes the driver about a fifth of a second.
+- Picture, curves and captions follow the mockup, except that the turning hourglass may
+  reach past the icon tile, as the user asked. The mockup simulates six seconds of
+  loading; the program needs about one, so the shortest run is one turn of the
+  hourglass (3 s), the mockup's one-second hold and its droplets, about 6.5 s in all.
+  A slow start keeps the hourglass turning. Captions follow real work, never ahead.
+- A click, Escape, Space or Enter skips it once the main window is ready.
+- Design and the Editor are built behind it, so their first opening has no pause.
+- Reduced motion shows a still picture with a short fade; motion Off shows none.
+  Routes, unattended tests and test profiles skip it, except `--verify-boot-screen`
+  and `--boot-screen`.
+- Start in defaults to Explore / Evolve. This replaces the Design default of D-174.
+  A saved choice is kept.
+
+## D-310 - Evolve start screen and grouped run controls (2027-01-01)
+
+The user asked for a quieter first screen, one place for the run controls and a
+readable convergence plot.
+
+- Without a model the toolbar shows Open, Save and housekeeping only. Iterations,
+  Run, Step, Refine, Undo and the energy, residual and count readouts come with the
+  model. This is a user-directed exception to the rule that an unavailable control
+  stays visible with a reason. The actions keep their menus and shortcuts.
+- The Model, side and Console panels fold to slim tabs on the start screen. The first
+  model opens the panels that were open before. A panel the user opens or closes
+  meanwhile stays as they left it, and a project saved on the start screen keeps the
+  same promise.
+- "Open a model" is the filled button and "Getting Started" (the first-run lesson) the
+  second. "Try the cube" and "Browse tutorials" are links. A cube-to-sphere drawing and
+  three example models replace the gradient button. Low windows fold the parts away in
+  a fixed order, never the choices.
+- The state reads "Ready. No model loaded" in place of "Input needed (file_name)".
+- Evolve and Design are workspace tabs only. Their menus are now Model > Evolution and
+  Model > Fluid design. This amends the order in critique F8 and D-244. The brand icon
+  beside the tabs is gone (it stays in the title bar and taskbar).
+- Order of the run group: Iterations, Run, Step, Refine. Stop shows during a run that
+  lasts 200 ms or more and Force terminate while a Stop is pending, so a short command
+  does not move the toolbar. The Evolution panel's Stop follows the same rule, and
+  Shift+F5 works at once.
+- Acceleration leaves the main toolbar. It stays on the viewport toolbar and in the View
+  menu (amends D-308).
+- The colour legend is a card at the top left of the view, clear of the viewport toolbar.
+- The energy plot shows a prompt until a run, then energy against iteration with round
+  tick values. It reads the energies the engine prints and sends nothing.
+
+## D-311 - Local manual navigation (2027-01-01)
+
+Use Qt Widgets and the existing manual index (D-238). The desktop manual,
+guide and contextual help share a reader. A modal dialog owns a temporary
+reader so the user can consult it while preserving form input. Store bookmarks
+as page names and case-sensitive fragments so they survive moving the install.
+The reader accepts manual HTML and local illustrations, including the desktop
+guide's image directory. The old online manual masthead resolves to the bundled
+copy. Unavailable links leave the current page in place with a status message.
+
+Keep worked examples in doc/ as ordinary linked HTML, available to the editor,
+Learn and the package. Example commands are text. Reading a lesson never
+submits commands or changes a model. Check numerical examples with the CLI.
+
+## D-312 - The Editor preview shows the text's own model (2027-01-01)
+
+Requested by the user. This amends D-238 and D-242.
+
+- The Model preview no longer draws the Evolve session. The disposable
+  validation engine publishes the surface it built before any command, with its
+  element pages, and `Ide::PreviewModel` joins them to the text by original
+  label. Running, refining or replacing the session does not change it.
+- Rejected text keeps the last valid model, with a caption that says so.
+- Every declaration is a highlight target. A constraint or boundary shows its
+  elements. A quantity, method, attribute, parameter or macro shows the elements
+  whose rows or declarations use it, followed through other declarations. A
+  global quantity shows every element its method reads.
+- A click opens the element's row. Repeated clicks step through its declarations,
+  and the right-click menu lists them.
+- The math view covers `#define` bodies, header values, element rows and
+  read-section assignments. An expression `MathTree` cannot read stays raw.
+
+## D-313 - How a model arrives in Evolve (2027-01-01)
+
+Requested by the user. This extends D-252 and D-310.
+
+- Opening a model plays one timeline, `Entrance::at` (1000 ms in Full). The
+  outline rises through the view, the surface follows with a thin-film glint at
+  its edge, and the view cube's faces come together while it turns to the
+  camera. The axes, names, notes and control bar come last.
+- The old picture stays until the new model is ready. A file that does not load
+  leaves it alone.
+- `Curtain` covers a layout change. The window lays itself out once, behind a
+  picture of its old state, and pieces of the two pictures move. Docks and the
+  OpenGL view are never resized frame by frame.
+- Changing models crossfades into the entrance. Loading the same file again only
+  fades. A click, key or wheel step hurries the entrance; commands never wait.
+- Reduced is one even fade of 120 ms or less. Off draws the model at once. All
+  modes end in the same pixels.
+- An exported image always shows the finished model.
+- `--verify-entrance` runs in Full. With `EVOLVER_MOTION_FRAMES=1` it writes each
+  composed frame, including what QPainter draws on the OpenGL view, for review.
+
+## D-314 - The installed program updates itself (2027-01-01)
+
+Requested by the user. This amends D-298.
+
+- A release carries an update package (`.evup`) beside the installer: a JSON
+  index and every staged file, compressed by itself. The program that reads
+  packages also writes them, so no archive library is added.
+- The new version's own executable, unpacked in the user's update folder,
+  exchanges the files while the program is closed. Files are first copied in
+  full to `.update` in the installation. The exchange is renames only, and a
+  plan written before it lets any interruption be undone or finished.
+- An update never starts by itself. The status bar shows it; the panel offers
+  Restart and update, Update when I close, Later and Skip this version. It
+  waits for the engine and names other programs that use the installation.
+- Only files that differ are replaced. An edited sample or manual page is kept
+  as "name (your copy)" when the release changes it. User files, settings,
+  shortcuts and associations stay.
+- One previous version is kept for Help > Restore Previous Version.
+- The program reopens in the same workspace with its saved files. Evolved
+  state returns only from a saved file.
+- Settings, Updates: download, announce or off; betas as the installed version,
+  never or always. `updates/automatic` is migrated.
+- The package is checked against GitHub's SHA-256 and its own manifest. It is
+  not signed. Signing and binary patches are left for later.
+- The installer stays for first installations, repair, and updates from
+  Beta 1.5 or earlier.
+
 ## D-315 - One table lays out the menu bar (2027-01-01)
 
 The registry appended every action to the menu of its group, so File, View and Model ran past the bottom of the screen.
@@ -7034,3 +7201,19 @@ Mesh, Analysis, Scripts, History, Window and Help. Every menu fits a 768 px high
   kind, and history states have none. Ribbon actions use `ev-` icons, as before.
 - `MenuLayout::path` is the source of an action's menu path in search. Write paths in docs and help the same way.
 - Menus stay owned by the code that made them and keep their object names, so a workspace can still enable or fill them.
+
+## D-316 - Page changes move one picture, and Design and Editor open their files like Evolve (2027-01-01)
+
+Requested by the user. Extends the model entrance (D-313) to the other pages.
+
+- Evolve, Design and Editor change as a turned page. The window lays the new page out once behind a picture of the
+  old one and lets it settle before its picture is taken, so nothing snaps after the move.
+- A Design document arrives in Design's own order: wires draw in, the film follows, then the dimension notes appear.
+  The view cube and the controls stay where they are. The view keeps the old picture until the new drawing is ready.
+- A Design panel or step that changes size is moved as pictures of its parts (`Reshape`), never by resizing widgets
+  frame by frame.
+- A file opened in Editor unrolls below its tab. Switching tabs refreshes the live-model row in the same step.
+- Commands never wait. A second page change during the first starts from what is on the screen.
+- Reduced is one even fade and Off is instant (D-252). All modes end in the same pixels.
+- `--verify-page-motion` fails when anything moves after its picture was taken, and compares the resting picture
+  with a fresh repaint.

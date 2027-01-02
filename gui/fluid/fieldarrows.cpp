@@ -3,20 +3,27 @@
 #include "vanefield.h"
 #include "../shell.h"
 #include "../engine.h"
+#include "../theme.h"
 #include "evaluator.h"
 #include "orbit.h"
 #include <QButtonGroup>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDialog>
+#include <QFormLayout>
 #include <QJsonArray>
 #include <QLabel>
+#include <QLineEdit>
 #include <QMouseEvent>
 #include <QPainter>
+#include <QPointer>
 #include <QPushButton>
+#include <QScreen>
+#include <QScrollArea>
 #include <QSignalBlocker>
 #include <QSlider>
 #include <QTimer>
+#include <QToolButton>
 #include <QVBoxLayout>
 
 namespace Fluid {
@@ -81,18 +88,26 @@ AccelerationField preview(const FluidDesign &d)
     return f;
 }
 
+QMap<QString,double> publishedParameters(const Engine &e)
+{
+    QMap<QString,double> params;
+    for(const auto &entry:e.stateValues["parameters"].toArray()){
+        const auto o=entry.toObject();
+        bool ok=false;const double value=o["value"].toString().toDouble(&ok);
+        if(ok)params[o["name"].toString().toLower()]=value;
+    }
+    return params;
+}
+
 AccelerationField live(const Engine &e,QComboBox *fluid)
 {
     AccelerationField f;
     f.source="Evolve · revision "+QString::number(e.stateRevision);
     const auto &state=e.stateValues;
-    QMap<QString,double> params;
+    const auto params=publishedParameters(e);
     QStringList loads;
     for(const auto &entry:state["parameters"].toArray()){
-        const auto o=entry.toObject();
-        const QString name=o["name"].toString().toLower();
-        bool ok=false;double value=o["value"].toString().toDouble(&ok);
-        if(ok)params[name]=value;
+        const QString name=entry.toObject()["name"].toString().toLower();
         if(name.startsWith("bond_"))loads<<name.mid(5);
         if(name.startsWith("ggbond_"))loads<<name.mid(7);
     }
@@ -212,6 +227,20 @@ public:
     QVector<QLineF> section;
     bool design=false;
     QString stamp;
+    // The icon on the field, and the badge beside it.
+    QPointer<QToolButton> opener;
+    QRect chip;
+    QString chipText;
+    // Gradient editor: design rows write the document, live rows the parameters.
+    struct DesignRow { QWidget *editor;std::function<QString(const FluidDesign &)> get; };
+    QVector<DesignRow> designRows;
+    struct LiveRow { QLineEdit *input;QString name; };   // an empty name is the strength
+    QVector<LiveRow> liveRows;
+    QWidget *designEdits=nullptr,*liveEdits=nullptr,*orbitRows=nullptr;
+    QLabel *editHint=nullptr,*editStatus=nullptr;
+    QComboBox *liveCoefficient=nullptr,*liveTidal=nullptr;
+    QPushButton *apply=nullptr,*revert=nullptr;
+    qulonglong editGeneration=0;
     int mode()const{return modes->checkedId();}
     Vec3 at(QPointF q)const{return origin+(u*q.x()+v*q.y())*radius;}
     QPointF screen(QPointF q)const{return plot.center()+QPointF(q.x(),-q.y())*(plot.width()/2);}
@@ -219,11 +248,13 @@ public:
     explicit Inspector(Shell &s):QDialog(&s,Qt::Window),shell(s)
     {
         setObjectName("fieldInspector");setWindowTitle("Acceleration field  —  Surface Evolver");
-        resize(1240,750);
+        resize(qMin(1500,shell.screen()->availableGeometry().width()*95/100),750);
         setStyleSheet("#fieldInspector {background:#161c25;} #fieldInspector QWidget {color:#e6edf6;font:14px 'Segoe UI';}"
             "#fieldInspector QFrame[panel=true] {background:#222832;border:1px solid #394352;}"
-            "#fieldInspector QPushButton,#fieldInspector QComboBox {background:#2c3441;border:1px solid #485768;border-radius:4px;padding:7px;}"
+            "#fieldInspector QPushButton,#fieldInspector QComboBox,#fieldInspector QLineEdit {background:#2c3441;border:1px solid #485768;border-radius:4px;padding:7px;}"
             "#fieldInspector QPushButton:checked {background:#214267;border-color:#539bf5;}"
+            "#fieldInspector QLineEdit {padding:5px;} #fieldInspector QLineEdit:focus {border-color:#539bf5;}"
+            "#fieldInspector QPushButton:disabled,#fieldInspector QLineEdit:disabled,#fieldInspector QComboBox:disabled {color:#7d8a9b;}"
             "#fieldInspector QPushButton:hover {border-color:#88e5ff;}"
             "#fieldInspector QLabel[heading=true] {color:#a6c3e2;font:bold 12px 'Segoe UI';padding-top:6px;}"
             "#fieldInspector QCheckBox {padding:2px;} #fieldInspector QComboBox QAbstractItemView {background:#222832;}");
@@ -270,7 +301,7 @@ public:
         label(left,"SECTION PLANE",true);
         plane->addItems({"XZ","XY","YZ"});plane->setObjectName("fieldPlane");left->addWidget(plane);
         offset=slider("fieldOffset",-100,100,0);position=label(left);
-        auto face=new QPushButton("Face section in 3D");face->setObjectName("fieldFace");left->addWidget(face);
+        auto face=new QPushButton("Face section in 3D");face->setObjectName("fieldFace");face->setAutoDefault(false);left->addWidget(face);
         connect(face,&QPushButton::clicked,this,[this]{
             auto direction=cross(u,v);
             const double xyz[]={direction.x,direction.y,direction.z};
@@ -278,7 +309,7 @@ public:
         });
         left->addStretch();
         for(auto combo:{plane,fluid})connect(combo,&QComboBox::currentIndexChanged,this,[this]{refresh(true);});
-        auto reset=new QPushButton("Reset display");reset->setObjectName("fieldReset");left->addWidget(reset);
+        auto reset=new QPushButton("Reset display");reset->setObjectName("fieldReset");reset->setAutoDefault(false);left->addWidget(reset);
         connect(reset,&QPushButton::clicked,this,[this]{
             mirror->setChecked(false);probe[0]={.65,.35};probe[1]={-.7,-.25};modes->button(2)->setChecked(true);probes->button(0)->setChecked(true);
             for(auto b:{overlay,heat,wire,axes,contours})b->setChecked(true);
@@ -296,18 +327,62 @@ public:
         readout=label(right);readout->setObjectName("fieldComponents");
         label(right,"MAGNITUDE   /   A TO B",true);profile=label(right);
         slope=label(right);right->addStretch();
-        label(right,"Display estimates only. Changing the view leaves the model untouched.");
-        connect(&timer,&QTimer::timeout,this,[this]{refresh(false);});
+        label(right,"Probe values are display estimates. Only the gradient settings change the design or the model.");
+        buildEditor(panel(286));
+        opener=new QToolButton(shell.viewport);opener->setObjectName("accelerationFieldButton");
+        opener->setCheckable(true);opener->setCursor(Qt::PointingHandCursor);opener->setIconSize(QSize(16,16));
+        // The badge is always dark, so the icon does not follow the theme.
+        opener->setStyleSheet("QToolButton {background:rgba(20,28,40,225);border:1px solid #485768;border-radius:4px;padding:0;}"
+            "QToolButton:hover,QToolButton:focus {border-color:#88e5ff;} QToolButton:checked {background:#214267;border-color:#539bf5;}");
+        opener->hide();
+        connect(opener,&QToolButton::clicked,this,[this]{
+            if(isVisible()&&!isMinimized())hide();
+            else {showNormal();raise();}
+            syncOpener();
+        });
+        shell.viewport->installEventFilter(this);
+        connect(&timer,&QTimer::timeout,this,[this]{refresh(false);placeOpener();syncApply();});
+    }
+    ~Inspector()override{delete opener.data();}
+    void buildEditor(QVBoxLayout *);
+    void syncEditor();
+    void syncApply();
+    bool applyLive();
+    void clearLiveEdits();
+    bool liveEdited()const;
+    QString strengthName()const{return fluid->currentText()=="Vane tank"?QString("ggbond_gas"):"ggbond_"+fluid->currentText();}
+    // The vane tank integrates over the gas, so its published load is negative.
+    double strengthSign()const{return fluid->currentText()=="Vane tank"?-1:1;}
+    void setShown(bool on)
+    {
+        if(on){
+            shell.viewport->setProperty("fieldInspector",QVariant::fromValue(static_cast<QObject *>(this)));
+            refresh(true);timer.start(160);
+        }else{
+            timer.stop();hide();shell.viewport->setProperty("fieldInspector",QVariant());
+        }
+        placeOpener();shell.viewport->update();
+    }
+    void syncOpener()
+    {
+        if(!opener)return;
+        const bool open=isVisible()&&!isMinimized();
+        opener->setChecked(open);
+        opener->setIcon(Theme::icon(open?"panel-right-close":"panel-right-open",QColor("#e6edf6")));
+        const QString title=open?"Hide the field inspector":"Open the field inspector";
+        opener->setToolTip(title);opener->setAccessibleName(title);
+    }
+    void placeOpener();
+    bool eventFilter(QObject *object,QEvent *event)override
+    {
+        if(object==shell.viewport&&(event->type()==QEvent::Resize||event->type()==QEvent::DynamicPropertyChange))placeOpener();
+        return QDialog::eventFilter(object,event);
     }
     void showEvent(QShowEvent *)override{
-        shell.viewport->setProperty("fieldInspector",QVariant::fromValue(static_cast<QObject *>(this)));
-        refresh(true);timer.start(160);
+        refresh(true);syncOpener();
     }
-    void hideEvent(QHideEvent *)override{
-        timer.stop();shell.viewport->setProperty("fieldInspector",QVariant());shell.viewport->update();shell.setProperty("accelerationArrows",false);
-        if(auto b=shell.findChild<QCheckBox *>("accelerationArrows")){QSignalBlocker guard(b);b->setChecked(false);}
-        shell.layoutDesignOverlays();
-    }
+    // Closing the window leaves the field on the viewport.
+    void hideEvent(QHideEvent *)override{syncOpener();}
     void refresh(bool force);
     void inspect();
     void paint3D(QPainter &);
@@ -366,7 +441,7 @@ void Inspector::refresh(bool force)
             if(count==2)line(hit[0],hit[1]);
         }
     };
-    if(wire->isChecked()&&field.error.isEmpty()){
+    if(isVisible()&&wire->isChecked()&&field.error.isEmpty()){   // only the map draws the section
         cut(scene.facets);cut(scene.constraintFacets);
         for(int j=0;j<scene.edges.size();j+=1+int(scene.edges.size()/60000)){
             auto a=point(scene.edges[j].point[0]),b=point(scene.edges[j].point[1]);
@@ -381,7 +456,274 @@ void Inspector::refresh(bool force)
         mode()==1?QString("The orbital term is zero at the vehicle center of mass."):
         QString("Combined adds uniform gravity and the orbital term. Spin is excluded."))+
         "<br>Arrows show projected direction. Color and profile use the full vector. The square samples space around the model.");
+    syncEditor();
     inspect();shell.viewport->update();
+}
+
+// The badge and the icon stay at the top centre, between the Browser and the
+// view cube or Sketch palette.
+void Inspector::placeOpener()
+{
+    if(!opener)return;
+    const bool on=fieldShown(shell)&&!shell.viewport->showingExportPreview();
+    opener->setVisible(on);
+    if(!on)return;
+    syncOpener();
+    const auto insets=shell.viewport->property("designFitInsets").toRect();   // left, top, right, bottom
+    const bool inDesign=shell.designMode;
+    const int left=8+(inDesign?insets.x():0);
+    const int right=shell.viewport->width()-8-qMax(shell.viewport->presentation.showCube?128:0,inDesign?insets.width():0);
+    const auto metrics=shell.viewport->fontMetrics();
+    const QString text=field.error.isEmpty()?plane->currentText()+"   ·   "+modes->checkedButton()->text().mid(1).trimmed():
+        "Acceleration   ·   "+field.error;
+    const int height=metrics.height()+10,side=qMax(24,height);
+    chipText=metrics.elidedText(text,Qt::ElideRight,qMax(0,right-left-side-22));
+    const int width=metrics.horizontalAdvance(chipText)+18,total=width+4+side;
+    const int x=qBound(left,(shell.viewport->width()-total)/2,qMax(left,right-total));
+    const QRect next(x,10,width,side);
+    if(next!=chip){chip=next;shell.viewport->update();}
+    opener->setGeometry(x+width+4,10,side,side);
+    opener->raise();
+}
+
+void Inspector::buildEditor(QVBoxLayout *l)
+{
+    auto heading=[](QVBoxLayout *to,QString text){
+        auto a=new QLabel(text);a->setProperty("heading",true);a->setWordWrap(true);to->addWidget(a);return a;
+    };
+    auto note=[](QVBoxLayout *to,QString text){
+        auto a=new QLabel(text);a->setWordWrap(true);a->setMinimumWidth(0);to->addWidget(a);return a;
+    };
+    heading(l,"GRADIENT SETTINGS");
+    auto scroll=new QScrollArea;scroll->setObjectName("fieldEditScroll");scroll->setWidgetResizable(true);scroll->setFrameShape(QFrame::NoFrame);
+    scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    scroll->setStyleSheet("#fieldEditScroll,#fieldEditBody {background:transparent;}");
+    auto body=new QWidget;body->setObjectName("fieldEditBody");scroll->setWidget(body);l->addWidget(scroll,1);
+    auto column=new QVBoxLayout(body);column->setContentsMargins(0,0,8,0);column->setSpacing(6);
+    editHint=note(column,"");editHint->setObjectName("fieldEditHint");
+
+    // Design: each change is one Undo entry, as in the Acceleration form.
+    designEdits=new QWidget;column->addWidget(designEdits);
+    auto d=new QVBoxLayout(designEdits);d->setContentsMargins(0,0,0,0);d->setSpacing(6);
+    using Set=std::function<void(FluidDesign &,QString)>;
+    using Get=std::function<QString(const FluidDesign &)>;
+    auto commit=[this](const Set &set,const QString &value,const QString &what){
+        auto after=shell.design;set(after,value);shell.applyDesignEdit(after,"Set "+what);refresh(true);
+    };
+    auto choice=[&](QVBoxLayout *to,QString name,QString what,QList<QPair<QString,QString>> items,Get get,Set set){
+        auto box=new QComboBox;box->setObjectName(name);box->setAccessibleName(what);
+        for(const auto &item:items)box->addItem(item.first,item.second);
+        to->addWidget(box);designRows.append({box,get});
+        connect(box,&QComboBox::activated,this,[this,box,commit,set,get,what]{
+            const auto value=box->currentData().toString();
+            if(value!=get(shell.design))commit(set,value,what);
+        });
+    };
+    auto input=[&](QLayout *to,QString name,QString what,Get get,Set set){
+        auto edit=new QLineEdit;edit->setObjectName(name);edit->setAccessibleName(what);edit->setToolTip(what);edit->setMinimumWidth(0);
+        if(to)to->addWidget(edit);
+        designRows.append({edit,get});
+        connect(edit,&QLineEdit::editingFinished,this,[this,edit,commit,set,get,what]{
+            if(!edit->isModified())return;
+            edit->setModified(false);
+            if(edit->text()!=get(shell.design))commit(set,edit->text(),what);
+        });
+        return edit;
+    };
+    auto triple=[&](QString name,QString what,Vec3Expr Acceleration::*member){
+        note(d,what);
+        auto row=new QHBoxLayout;row->setSpacing(4);d->addLayout(row);
+        int i=0;
+        for(auto part:{&Vec3Expr::x,&Vec3Expr::y,&Vec3Expr::z}){
+            const auto axis=QString("XYZ").mid(i++,1);
+            input(row,name+axis,what+" "+axis,[member,part](const FluidDesign &a){return a.acceleration.*member.*part;},
+                [member,part](FluidDesign &a,QString v){a.acceleration.*member.*part=v;});
+        }
+    };
+    choice(d,"fieldEditModel","acceleration model",{{"Off","off"},{"Uniform","uniform"},{"Gravity gradient","gradient"},{"Uniform + gradient","both"}},
+        accelerationModel,setAccelerationModel);
+    orbitRows=new QWidget;d->addWidget(orbitRows);
+    auto designColumn=d;d=new QVBoxLayout(orbitRows);d->setContentsMargins(0,0,0,0);d->setSpacing(6);
+    heading(d,"ORBIT");
+    choice(d,"fieldEditBody_orbit","orbit body",{{"Earth","Earth"},{"Moon","Moon"},{"Mars","Mars"},{"Custom body","custom"}},
+        [](const FluidDesign &a){return a.acceleration.body;},setOrbitBody);
+    auto form=new QFormLayout;form->setContentsMargins(0,0,0,0);form->setRowWrapPolicy(QFormLayout::DontWrapRows);d->addLayout(form);
+    form->addRow("Mu (m³/s²)",input(nullptr,"fieldEditMu","body mu in m³/s²",[](const FluidDesign &a){return a.acceleration.mu;},setOrbitMu));
+    form->addRow("Radius (m)",input(nullptr,"fieldEditRadius","body radius in m",[](const FluidDesign &a){return a.acceleration.bodyRadius;},setOrbitRadius));
+    form->addRow("Altitude (m)",input(nullptr,"fieldEditAltitude","altitude in m",
+        [](const FluidDesign &a){return a.acceleration.altitude;},[](FluidDesign &a,QString v){a.acceleration.altitude=v;}));
+    auto omega=input(nullptr,"fieldEditOmega","orbit rate in rad/s; empty uses the orbit",
+        [](const FluidDesign &a){return a.acceleration.omega;},[](FluidDesign &a,QString v){a.acceleration.omega=v;});
+    omega->setPlaceholderText("from orbit");form->addRow("ω (rad/s)",omega);
+    heading(d,"DIRECTION AND CENTER");
+    triple("fieldEditAxis","Radial axis",&Acceleration::axis);
+    triple("fieldEditNormal","Orbit normal",&Acceleration::normal);
+    triple("fieldEditCm","Center of mass (design lengths)",&Acceleration::cm);
+    heading(d,"GRADIENT MODEL");
+    const QList<QPair<QString,QString>> coefficients{{"Hydrostatic (1/2)","hydrostatic"},{"Published (1)","published"}};
+    const QList<QPair<QString,QString>> tides{{"Radial term only","radial"},{"Full tidal field","full"}};
+    choice(d,"fieldEditCoefficient","radial coefficient",coefficients,
+        [](const FluidDesign &a){return a.acceleration.coefficient;},[](FluidDesign &a,QString v){a.acceleration.coefficient=v;});
+    choice(d,"fieldEditTidal","tidal model",tides,
+        [](const FluidDesign &a){return a.acceleration.tidal;},[](FluidDesign &a,QString v){a.acceleration.tidal=v;});
+    designColumn->addStretch();
+
+    // Evolve: the same quantities as published parameters of the running model.
+    liveEdits=new QWidget;column->addWidget(liveEdits);
+    auto e=new QVBoxLayout(liveEdits);e->setContentsMargins(0,0,0,0);e->setSpacing(6);
+    auto liveInput=[&](QLayout *to,QString name,QString what,QString parameter){
+        auto edit=new QLineEdit;edit->setObjectName(name);edit->setAccessibleName(what);edit->setToolTip(what);edit->setMinimumWidth(0);
+        to->addWidget(edit);liveRows.append({edit,parameter});
+        connect(edit,&QLineEdit::textEdited,this,[this]{editStatus->clear();syncApply();});
+        connect(edit,&QLineEdit::returnPressed,this,[this]{applyLive();});
+    };
+    note(e,"Strength (gradient Bond number, ∝ ω²)");
+    liveInput(e,"fieldLiveStrength","Gradient Bond number","");
+    auto liveTriple=[&](QString name,QString what,QString prefix){
+        note(e,what);auto row=new QHBoxLayout;row->setSpacing(4);e->addLayout(row);
+        for(auto axis:{"x","y","z"})liveInput(row,name+QString(axis).toUpper(),what+" "+QString(axis).toUpper(),prefix+axis);
+    };
+    liveTriple("fieldLiveAxis","Radial axis","gg_a");
+    liveTriple("fieldLiveNormal","Orbit normal","gg_n");
+    liveTriple("fieldLiveCm","Center of mass (model lengths)","gg_c");
+    auto liveChoice=[&](QString name,QString what,QList<QPair<QString,QString>> items,QList<double> values){
+        auto box=new QComboBox;box->setObjectName(name);box->setAccessibleName(what);
+        for(int i=0;i<items.size();i++)box->addItem(items[i].first,values[i]);
+        note(e,what);e->addWidget(box);
+        connect(box,&QComboBox::activated,this,[this,box]{box->setProperty("edited",true);editStatus->clear();syncApply();});
+        return box;
+    };
+    liveCoefficient=liveChoice("fieldLiveCoefficient","Radial coefficient",coefficients,{.5,1});
+    liveTidal=liveChoice("fieldLiveTidal","Tidal model",tides,{0,1});
+    auto buttons=new QHBoxLayout;e->addLayout(buttons);
+    apply=new QPushButton("Apply to model");apply->setObjectName("fieldLiveApply");
+    revert=new QPushButton("Revert");revert->setObjectName("fieldLiveRevert");
+    for(auto b:{apply,revert}){b->setAutoDefault(false);buttons->addWidget(b);}
+    connect(apply,&QPushButton::clicked,this,[this]{applyLive();});
+    connect(revert,&QPushButton::clicked,this,[this]{clearLiveEdits();editStatus->clear();refresh(true);});
+    editStatus=note(e,"");editStatus->setObjectName("fieldLiveStatus");
+    column->addStretch();
+}
+
+void Inspector::clearLiveEdits()
+{
+    for(const auto &row:liveRows)row.input->setModified(false);
+    for(auto box:{liveCoefficient,liveTidal})box->setProperty("edited",false);
+}
+
+bool Inspector::liveEdited()const
+{
+    for(const auto &row:liveRows)if(row.input->isModified())return true;
+    return liveCoefficient->property("edited").toBool()||liveTidal->property("edited").toBool();
+}
+
+void Inspector::syncEditor()
+{
+    designEdits->setVisible(design);
+    if(design){
+        liveEdits->hide();
+        const auto &d=shell.design;
+        const bool editable=d.hasGeometry()||d.userText.isEmpty()||handVaneField(d.userText);
+        const auto model=accelerationModel(d);
+        const bool gradient=model=="gradient"||model=="both";
+        editHint->setText(!editable?"This datafile sets its own loads. Edit them in the Editor workspace.":
+            gradient?"Each change is one Undo step in the design. Apply the design to use it in Evolve.":
+            "Choose a model with the gravity gradient to edit the orbit.");
+        designEdits->setEnabled(editable);orbitRows->setEnabled(gradient);
+        for(const auto &row:designRows){
+            const auto value=row.get(d);
+            if(auto box=qobject_cast<QComboBox *>(row.editor))box->setCurrentIndex(box->findData(value));
+            else if(auto edit=static_cast<QLineEdit *>(row.editor);!(edit->hasFocus()&&edit->isModified())&&edit->text()!=value)edit->setText(value);
+        }
+        const bool custom=d.acceleration.body=="custom";
+        for(const auto &row:designRows)
+            if(row.editor->objectName()=="fieldEditMu"||row.editor->objectName()=="fieldEditRadius"){
+                auto form=static_cast<QFormLayout *>(orbitRows->findChild<QFormLayout *>());
+                form->setRowVisible(row.editor,custom);
+            }
+        return;
+    }
+    const auto params=publishedParameters(*shell.engine);
+    const bool available=params.contains(strengthName())&&params.contains("gg_k")&&!shell.engine->stateValues["truncated"].toBool();
+    liveEdits->setVisible(available);
+    editHint->setText(available?"Changes the running model only. The design keeps its own values.":
+        "This model has no gravity gradient. Turn it on in Design, then Apply.");
+    // Values typed for another model or another fluid do not carry over.
+    if(editGeneration!=shell.engine->stateGeneration){clearLiveEdits();editStatus->clear();editGeneration=shell.engine->stateGeneration;}
+    const auto strength=liveRows.first().input;
+    if(strength->property("parameter").toString()!=strengthName()){strength->setModified(false);strength->setProperty("parameter",strengthName());}
+    if(!available)return;
+    for(const auto &row:liveRows){
+        if(row.input->isModified())continue;
+        const double value=row.name.isEmpty()?strengthSign()*params[strengthName()]:params.value(row.name,NAN);
+        const auto text=QString::number(value+0.,'g',10);
+        if(row.input->text()!=text)row.input->setText(text);
+    }
+    auto select=[&](QComboBox *box,double value){
+        if(box->property("edited").toBool())return;
+        int index=-1;
+        for(int i=0;i<box->count();i++)if(box->itemData(i).toDouble()==value)index=i;
+        box->setPlaceholderText(number(value));box->setCurrentIndex(index);
+    };
+    select(liveCoefficient,params.value("gg_k"));select(liveTidal,params.value("gg_t"));
+    syncApply();
+}
+
+void Inspector::syncApply()
+{
+    const bool edited=liveEdited();
+    apply->setEnabled(edited&&shell.engine->ready&&!shell.engine->busy());
+    revert->setEnabled(edited);
+}
+
+bool Inspector::applyLive()
+{
+    if(design||!liveEdited())return false;
+    auto refuse=[this](const QString &why){editStatus->setText(why);return false;};
+    if(!shell.engine->ready||shell.engine->busy())return refuse("Wait for the engine to finish.");
+    const auto params=publishedParameters(*shell.engine);
+    if(!params.contains(strengthName()))return refuse("This model has no gravity gradient.");
+    QStringList commands;
+    auto assign=[&](const QString &name,double value){
+        if(params.value(name,NAN)!=value)commands<<name+" := "+QString::number(value,'g',17);
+    };
+    QMap<QString,double> typed;
+    for(const auto &row:liveRows){
+        if(!row.input->isModified())continue;
+        bool ok=false;const double value=row.input->text().trimmed().toDouble(&ok);
+        if(!ok||!std::isfinite(value)){row.input->setFocus();return refuse(row.input->accessibleName()+" needs a number.");}
+        typed[row.name]=value;
+    }
+    if(typed.contains("")){
+        const double before=params[strengthName()],after=strengthSign()*typed[""];
+        if(typed[""]<0)return refuse("The strength cannot be negative.");
+        // Every fluid shares the orbit, so the other loads keep their density ratio.
+        for(auto it=params.begin();it!=params.end();++it){
+            if(!it.key().startsWith("ggbond_")||it.key()==strengthName())continue;
+            if(before==0)return refuse("The strength is zero, so the ratio between fluids is unknown. Set it in Design.");
+            assign(it.key(),it.value()*(after/before));
+        }
+        assign(strengthName(),after);
+    }
+    for(const QString &prefix:{QString("gg_a"),QString("gg_n")}){
+        Vec3 a{};double *part[]={&a.x,&a.y,&a.z};bool edited=false;
+        for(int i=0;i<3;i++){
+            const auto name=prefix+QString("xyz").mid(i,1);
+            edited|=typed.contains(name);*part[i]=typed.value(name,params.value(name,NAN));
+        }
+        if(!edited)continue;
+        if(!(norm(a)>0)||!std::isfinite(norm(a)))return refuse(prefix=="gg_a"?"The radial axis needs a nonzero length.":"The orbit normal needs a nonzero length.");
+        a=unit(a);
+        for(int i=0;i<3;i++)assign(prefix+QString("xyz").mid(i,1),*part[i]);
+    }
+    for(auto name:{"gg_cx","gg_cy","gg_cz"})if(typed.contains(name))assign(name,typed[name]);
+    if(liveCoefficient->property("edited").toBool())assign("gg_k",liveCoefficient->currentData().toDouble());
+    if(liveTidal->property("edited").toBool())assign("gg_t",liveTidal->currentData().toDouble());
+    if(commands.isEmpty()){clearLiveEdits();refresh(true);editStatus->setText("The model already has these values.");return false;}
+    if(!shell.dispatch("{ "+commands.join("; ")+"; recalc }","Inspector"))return refuse("The engine did not take the change. See the Console.");
+    clearLiveEdits();syncApply();
+    editStatus->setText("Sent to the model. Step or Run to evolve with the new gradient.");
+    return true;
 }
 
 void Inspector::inspect()
@@ -513,7 +855,9 @@ void Map::paintEvent(QPaintEvent *)
 
 void Inspector::paint3D(QPainter &p)
 {
-    if(!isVisible()||!overlay->isChecked()||!field.error.isEmpty()||shell.designMode!=design)return;
+    if(!fieldShown(shell)||shell.viewport->showingExportPreview())return;
+    p.fillRect(chip,QColor(20,28,40,225));p.setPen(field.error.isEmpty()?colours[mode()]:QColor("#e6edf6"));p.drawText(chip,Qt::AlignCenter,chipText);
+    if(!overlay->isChecked()||!field.error.isEmpty()||shell.designMode!=design)return;
     if(!design&&(shell.engine->stateGeneration!=shell.engine->geometryGeneration||
         property("generation").toULongLong()!=shell.engine->stateGeneration))return;
     p.save();p.setRenderHint(QPainter::Antialiasing);
@@ -527,11 +871,12 @@ void Inspector::paint3D(QPainter &p)
     const double area=std::abs(horizontal.x()*vertical.y()-vertical.x()*horizontal.y());
     const double extent=qMax(QPointF::dotProduct(horizontal,horizontal),QPointF::dotProduct(vertical,vertical));
     const bool edgeOn=area<extent*.12;
-    QString badge=plane->currentText()+"   ·   "+modes->checkedButton()->text().mid(1).trimmed();
-    if(edgeOn)badge+="   ·   Edge-on: use Face section in 3D";
-    const auto label=p.fontMetrics().boundingRect(badge);
-    const QRect chip((shell.viewport->width()-label.width())/2-9,10,label.width()+18,label.height()+10);
-    p.fillRect(chip,QColor(20,28,40,225));p.setPen(colours[mode()]);p.drawText(chip,Qt::AlignCenter,badge);
+    if(edgeOn){
+        // A second line, so the icon keeps its place while the view turns.
+        const QString hint="Edge-on: use Face section in 3D";
+        const QRect line(chip.x(),chip.bottom()+4,p.fontMetrics().horizontalAdvance(hint)+18,p.fontMetrics().height()+6);
+        p.fillRect(line,QColor(20,28,40,225));p.setPen(QColor("#e6edf6"));p.drawText(line,Qt::AlignCenter,hint);
+    }
     const int k=samples->value();
     for(int i=1-k;i<k;i++)for(int j=1-k;j<k;j++){
         if(edgeOn&&(QPointF::dotProduct(horizontal,horizontal)<QPointF::dotProduct(vertical,vertical)?i:j))continue;
@@ -561,27 +906,21 @@ void paintField(QWidget *viewport,QPainter &p)
     auto w=static_cast<Inspector *>(viewport->property("fieldInspector").value<QObject *>());
     if(w)w->paint3D(p);
 }
-void showField(Shell &shell)
+bool fieldShown(const Shell &shell) { return shell.property("accelerationArrows").toBool(); }
+void setFieldShown(Shell &shell,bool on)
 {
-    auto w=inspector(&shell);
-    if(!w){
-        w=new Inspector(shell);
-        QObject::connect(w,&QObject::destroyed,shell.viewport,[v=shell.viewport]{v->setProperty("fieldInspector",QVariant());});
-        w->move(shell.geometry().center()-QPoint(w->width()/2,w->height()/2));
+    if(fieldShown(shell)!=on){
+        shell.setProperty("accelerationArrows",on);
+        auto w=inspector(&shell);
+        if(!w&&on){
+            w=new Inspector(shell);
+            QObject::connect(w,&QObject::destroyed,shell.viewport,[v=shell.viewport]{v->setProperty("fieldInspector",QVariant());});
+            w->move(shell.geometry().center()-QPoint(w->width()/2,w->height()/2));
+        }
+        if(w)w->setShown(on);
     }
-    shell.setProperty("accelerationArrows",true);
-    if(auto b=shell.findChild<QCheckBox *>("accelerationArrows")){QSignalBlocker guard(b);b->setChecked(true);}
-    w->showNormal();w->raise();shell.layoutDesignOverlays();
-}
-QWidget *fieldArrowOverlay(Shell &shell)
-{
-    auto widget=shell.viewportCentre->findChild<QPushButton *>("accelerationFieldOverlay");
-    if(!widget){
-        widget=new QPushButton("↗  Field inspector",shell.viewportCentre);
-        widget->setObjectName("accelerationFieldOverlay");
-        QObject::connect(widget,&QPushButton::clicked,&shell,[&shell]{showField(shell);});
-    }
-    widget->setVisible(shell.designMode&&shell.property("accelerationArrows").toBool());
-    return widget;
+    // The toolbar and View menu action and the Design checkbox show one state.
+    if(auto action=shell.findChild<QAction *>("actionAccelerationField"))action->setChecked(on);
+    if(auto box=shell.findChild<QCheckBox *>("accelerationArrows")){QSignalBlocker guard(box);box->setChecked(on);}
 }
 }

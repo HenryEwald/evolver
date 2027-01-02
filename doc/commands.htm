@@ -1176,6 +1176,12 @@ Syntax:
 EIGENPROBE <em>expr</em>
 EIGENPROBE(<em>expr</em>,<em>expr</em>)
 </pre>
+<table width="97%" cellpadding="8" bgcolor="#e0efea"><tr><td>
+<b>Reading a probe at zero</b><br>
+<code>1 &lt;, 0 ==, 111 &gt;</code> means one negative direction.
+<a href="modes.htm#two-pushes">See both signs of the mode</a> &middot;
+<a href="modes.htm#recover-film">Repeat after relaxation</a>
+</td></tr></table>
 The first form prints the number of
   eigenvalues of the energy Hessian that are less than, equal to, and
    greater than <em><a href="syntax.htm#expr">expr</a></em>. 
@@ -1426,6 +1432,8 @@ using a full-fledged browser such as Netscape or Mosaic.
 	be accessed with the <a href="#move">move</a> command.  Not all
 	energies and constraints have Hessian calculations yet.  See
 	the <a href="eigentut.htm">Hessian tutorial</a> for more.
+<p>Try <a href="labs.htm#newton-lab">two Newton steps on a drop</a>
+to distinguish convergence on one mesh from accuracy of the shape.</p>
 
 <hr>
 <a name="hessian_menu"></a><h2>HESSIAN_MENU</h2>
@@ -1612,6 +1620,7 @@ steps 1 and z, then repeatedly use x to pick an eigenvector, 4 to move, and
 7 to restore.
 <hr>
 <a name="hessian_seek"></a><h2>HESSIAN_SEEK</h2>
+<p><a href="bending.htm#solver-help">Check pressure, feasibility and mesh quality before retrying a step.</a></p>
 
 <a href="#command language">Main prompt command</a>.
         Seeks to minimize energy along the direction found by Newton's
@@ -2546,6 +2555,10 @@ your application.  Examples:
 
 <hr>
 <a name="ritz"></a><h2>RITZ</h2>
+<p><b>Reading the output.</b> Check the counts below, at and above the shift.
+The printed values can appear in convergence order. In the
+<a href="onset.htm#continue-volume">pressure sweep</a> the second value
+reveals an instability that the first value alone would miss.</p>
 
 <a href="#command language">Main prompt command</a>.
 For finding eigenvalues of the energy Hessian near a given value.

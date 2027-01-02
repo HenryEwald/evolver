@@ -116,3 +116,50 @@ var
 begin
   Result := not RegQueryStringValue(HKCR, Extension, '', Existing) or (Existing = '');
 end;
+
+{ D-314: updates replace and add files after Setup wrote its uninstall log.
+  The manifests in the installation name every file of the installed release,
+  so uninstall removes those too. A name that could lead outside the
+  installation is ignored, and files the user added stay. }
+function InsideInstallation(Name: String): Boolean;
+begin
+  Result := (Name <> '') and (Pos(':', Name) = 0) and (Pos('..', Name) = 0) and
+    (Copy(Name, 1, 1) <> '\') and (Pos('/', Name) = 0);
+end;
+
+procedure RemoveListedFiles(Manifest: String);
+var
+  Lines: TArrayOfString;
+  Name, Folder: String;
+  I: Integer;
+begin
+  if not LoadStringsFromFile(ExpandConstant('{app}\') + Manifest, Lines) then
+    exit;
+  for I := 0 to GetArrayLength(Lines) - 1 do
+  begin
+    { 64 hexadecimal digits, two spaces, the relative path }
+    Name := Copy(Lines[I], 67, Length(Lines[I]));
+    if (Copy(Lines[I], 65, 2) = '  ') and InsideInstallation(Name) then
+    begin
+      DeleteFile(ExpandConstant('{app}\') + Name);
+      Folder := ExtractFileDir(Name);
+      { RemoveDir leaves a folder that still holds something. }
+      while Folder <> '' do
+      begin
+        if not RemoveDir(ExpandConstant('{app}\') + Folder) then
+          break;
+        Folder := ExtractFileDir(Folder);
+      end;
+    end;
+  end;
+  DeleteFile(ExpandConstant('{app}\') + Manifest);
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  if CurUninstallStep <> usUninstall then
+    exit;
+  RemoveListedFiles('MANIFEST.sha256');
+  RemoveListedFiles('MANIFEST-cad.sha256');
+  DelTree(ExpandConstant('{app}\.update'), True, True, True);
+end;

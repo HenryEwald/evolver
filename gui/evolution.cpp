@@ -49,7 +49,7 @@
 #include <QToolButton>
 #include <QVBoxLayout>
 #include <QWidget>
-#include <QDesktopServices>
+#include "manualbrowser.h"
 #include <QHBoxLayout>
 #include <QUrl>
 #include "theme.h"
@@ -87,7 +87,7 @@ static QToolButton *manualButton(const ActionSpec &spec)
     help->setToolTip("Manual: "+spec.title);
     help->setProperty("manualUrl",url);
     Theme::setRole(help,"help","book-open");
-    QObject::connect(help,&QToolButton::clicked,help,[url] { QDesktopServices::openUrl(QUrl(url)); });
+    QObject::connect(help,&QToolButton::clicked,help,[url] { ManualBrowser::open(QUrl(url)); });
     return help;
 }
 // A list-row command (with an optional published value beside it) and, on the
@@ -139,7 +139,7 @@ void Shell::buildEvolutionPanel()
     auto runRow=new FlowLayout(runControls);runRow->setContentsMargins(0,0,0,0);
     auto count=new QSpinBox;count->setAlignment(Qt::AlignRight);count->setObjectName("solverRunCount");
     count->setRange(runCount->minimum(),runCount->maximum());count->setValue(runCount->value());
-    count->setAccessibleName("Run count");runRow->addWidget(count);
+    count->setAccessibleName("Iterations");runRow->addWidget(count);
     connect(count,&QSpinBox::valueChanged,runCount,&QSpinBox::setValue);
     connect(runCount,&QSpinBox::valueChanged,count,&QSpinBox::setValue);
     for(const QString &name:{QString("runAction"),QString("stepAction"),QString("stopAction")}) {
@@ -147,6 +147,7 @@ void Shell::buildEvolutionPanel()
         button->setDefaultAction(findChild<QAction *>(name));button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
         Theme::setRole(button,"command");
         runRow->addWidget(button);
+        if(name=="stopAction") { dockStop=button;button->hide(); }   // D-310: shown by presentRunControls
     }
     outer->addWidget(runControls);
 

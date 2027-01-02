@@ -77,6 +77,13 @@ public:
     // Saved with a workspace document: the remembered selector choices.
     QJsonObject state() const;
     // D-252 S3/S4: the rail's travelling accent edge and the drawer's line.
+    // D-310: with no model loaded the model tree, panel and drawer have nothing
+    // to show, so they shrink to slim tabs at the edges; the arrangement comes
+    // back with the model. enableStart is called once the default layout is
+    // recorded; updateStart follows the engine.
+    void enableStart() { startEnabled=true; updateStart(); }
+    void updateStart();
+    bool startMode() const { return starting; }
     SelectionIndicator *railEdge() const { return edge; }
     SelectionIndicator *drawerLine() const { return line; }
 protected:
@@ -105,8 +112,8 @@ private:
     bool compactRail=false;
     QList<QAbstractButton *> siblings(QAbstractButton *button) const;
 
-    // D-252: grows a just-opened dock from a sliver to its remembered size.
-    void growDock(QDockWidget *dock,Qt::Orientation orientation,int size);
+    // D-313: runs open() and brings the dock in at its remembered size.
+    void growDock(QDockWidget *dock,Qt::Orientation orientation,int size,const std::function<void()> &open);
     void resetDock(QDockWidget *dock,Qt::Orientation orientation,int size);
     void sizeArea(Qt::Orientation orientation,int from,int size,int ms);
     // Runs swap with the outgoing pane crossfading over the incoming one.
@@ -115,6 +122,18 @@ private:
     int panelWidth=0, drawerHeight=0;
     // D-252: the rows the rail edge and drawer line last marked.
     QPointer<QAbstractButton> railShown, drawerShown;
+
+    void enterStart();
+    void leaveStart();
+    void showEdgeTabs();
+    QList<QDockWidget *> panelAreaDocks() const;
+    bool startEnabled=false, starting=false;
+    // What was open before the tabs took over and the user has not changed.
+    bool keptTree=false;
+    QPointer<QDockWidget> keptPanel, keptDrawer;
+    int keptTreeWidth=0, keptPanelWidth=0, keptDrawerHeight=0;
+    QWidget *treeEdge=nullptr, *panelEdge=nullptr;
+    QToolButton *treeTab=nullptr, *panelTab=nullptr;
 
     Shell &shell;
     QWidget *railFrame=nullptr;

@@ -171,6 +171,8 @@ learn-walk-editor
 learn-walk-problems
 learn-walk-agent
 motion
+entrance
+page-motion
 ui-sweep
 control-help
 agent-overlay
@@ -186,6 +188,7 @@ hang-capture
 evolve-start
 about
 github
+updates
 viewport-image
 evolve-history
 model-history
@@ -205,3 +208,6 @@ stl-export
 sequence
 viewer
 early-fixes
+manual-browser
+quick-wheel
+boot-screen

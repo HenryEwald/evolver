@@ -104,7 +104,7 @@ const QSet<QString> &formsWithoutHelp()
     static const QSet<QString> list{
         "gui/about.cpp", "gui/assist/agentdrive.cpp", "gui/assist/assisthostimpl.cpp", "gui/cad/cadshell.cpp",
         "gui/cad/facespanel.cpp", "gui/fluid/designpanel.cpp", "gui/fluid/designworkspace.cpp", "gui/help/coveragedialog.cpp",
-        "gui/learn/share.cpp", "gui/researchpanel.cpp", "gui/session.cpp"};
+        "gui/learn/share.cpp", "gui/researchpanel.cpp", "gui/session.cpp", "gui/update/updatepanel.cpp"};
     return list;
 }
 

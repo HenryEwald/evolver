@@ -6,7 +6,7 @@ if (WIN32 AND NOT (CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND
   message(FATAL_ERROR "The phase-03 Windows GUI kit is Qt 6.8.3 / MinGW-w64 GCC 13.1.0")
 endif ()
 add_executable(evolver-gui WIN32 main.cpp verificationroutes.cpp install.cpp shell.cpp viewport.cpp camera.cpp snapshot.cpp detailregion.cpp
-  workflow.cpp actions.cpp menulayout.cpp menuorganizer.cpp actionform.cpp actionshell.cpp constraintview.cpp
+  workflow.cpp startpanel.cpp actions.cpp menulayout.cpp menuorganizer.cpp actionform.cpp actionshell.cpp constraintview.cpp
   selection.cpp inspector.cpp evolution.cpp mesh.cpp model.cpp analysis.cpp
   display.cpp files.cpp checkpoints.cpp startup.cpp session.cpp sessionfiles.cpp externalio.cpp
   authoring/modeldocument.cpp authoring/sourceimport.cpp authoring/validation.cpp
@@ -172,6 +172,11 @@ if(NOT EVOLVER_RELEASE_VERSION MATCHES "^[0-9]+\\.[0-9]+[a-z]?$")
   message(FATAL_ERROR "VERSION must contain a release such as 2.70a")
 endif()
 target_sources(evolver-gui PRIVATE github.cpp bugreport.cpp reportlog.cpp verify_github.cpp)
+# D-314: updates in place.
+qt6_wrap_cpp(EVOLVER_UPDATE_MOC update/updates.h)
+target_sources(evolver-gui PRIVATE ${EVOLVER_UPDATE_MOC} update/package.cpp update/apply.cpp update/system.cpp update/updater.cpp
+  update/updates.cpp update/updatepanel.cpp verify_updates.cpp)
+target_sources(evolver-gui-unit PRIVATE update/package.cpp update/apply.cpp tests/test_update.cpp)
 # Keep the installer base VERSION separate from the GitHub prerelease tag.
 set(EVOLVER_DESKTOP_SUFFIX "-beta.5")
 set_property(SOURCE main.cpp APPEND PROPERTY COMPILE_DEFINITIONS
@@ -183,8 +188,17 @@ target_sources(evolver-gui PRIVATE viewportsketch.cpp)
 
 target_sources(evolver-gui-unit PRIVATE tests/test_modeltree.cpp modeltree.cpp)
 target_sources(evolver-gui PRIVATE modeltree.cpp)
-target_sources(evolver-gui PRIVATE contextmenus.cpp)
+target_sources(evolver-gui PRIVATE contextmenus.cpp quickwheel.cpp)
 target_sources(evolver-gui PRIVATE verify_modeltree.cpp)
+target_sources(evolver-gui PRIVATE manualbrowser.cpp verify_manualbrowser.cpp)
+target_sources(evolver-gui PRIVATE verify_quickwheel.cpp)
+
+# D-309: the loading screen.
+target_sources(evolver-gui PRIVATE boot/bootscene.cpp boot/bootsplash.cpp boot/bootstart.cpp verify_bootscreen.cpp)
+target_sources(evolver-gui-unit PRIVATE tests/test_boottiming.cpp)
+if(WIN32)
+  target_link_libraries(evolver-gui PRIVATE dwmapi gdi32 opengl32)
+endif()
 
 target_sources(evolver-gui-unit PRIVATE tests/test_report.cpp)
 target_sources(evolver-gui PRIVATE fluid/report.cpp)
@@ -254,6 +268,7 @@ target_sources(evolver-gui PRIVATE cad/bodyconvert.cpp verify_cadbody.cpp)
 target_sources(evolver-gui PRIVATE cad/projectedges.cpp)
 
 target_sources(evolver-gui-unit PRIVATE ribbonmodel.cpp tests/test_ribbonmodel.cpp)
+target_sources(evolver-gui-unit PRIVATE tests/test_quickwheel.cpp)
 target_sources(evolver-gui PRIVATE ribbonmodel.cpp)
 
 target_sources(evolver-gui PRIVATE ribbon.cpp)
@@ -715,6 +730,8 @@ set_source_files_properties(tests/test_mathspans.cpp PROPERTIES
   COMPILE_DEFINITIONS "EVOLVER_SOURCE_ROOT=\"${PROJECT_SOURCE_DIR}\"")
 set(EVOLVER_IDE_TEST_SOURCES tests/test_felexer.cpp tests/test_fekeywords.cpp tests/test_documentstate.cpp tests/test_feindex.cpp tests/test_fetopology.cpp tests/test_ideoutline.cpp tests/test_fecompletion.cpp tests/test_snippets.cpp tests/test_manualindex.cpp tests/test_fehover.cpp tests/test_idenavigation.cpp tests/test_gotobox.cpp tests/test_fesearch.cpp tests/test_ferename.cpp tests/test_felint.cpp tests/test_problemsmodel.cpp tests/test_feformat.cpp)
 target_sources(evolver-gui PRIVATE ide/feindex.cpp)
+target_sources(evolver-gui PRIVATE ide/previewmodel.cpp)
+target_sources(evolver-gui-unit PRIVATE ide/previewmodel.cpp tests/test_previewmodel.cpp)
 target_sources(evolver-gui-unit PRIVATE ide/feindex.cpp tests/test_feindex.cpp)
 target_sources(evolver-gui PRIVATE ide/fetopology.cpp)
 target_sources(evolver-gui-unit PRIVATE ide/fetopology.cpp tests/test_fetopology.cpp)
@@ -756,7 +773,10 @@ set_source_files_properties(${EVOLVER_IDE_TEST_SOURCES} PROPERTIES
 target_sources(evolver-gui PRIVATE motion.cpp)
 target_sources(evolver-gui-unit PRIVATE motion.cpp tests/test_motion.cpp)
 target_sources(evolver-gui PRIVATE appearancedialog.cpp)
-target_sources(evolver-gui PRIVATE motionwidgets.cpp)
+target_sources(evolver-gui PRIVATE motionwidgets.cpp reshape.cpp)
+# D-313: a model's entrance in the Evolve view.
+target_sources(evolver-gui PRIVATE entrance.cpp viewportarrival.cpp curtain.cpp verify_entrance.cpp verify_pagemotion.cpp)
+target_sources(evolver-gui-unit PRIVATE entrance.cpp tests/test_entrance.cpp tests/test_reshape.cpp)
 target_sources(evolver-gui PRIVATE feedback.cpp shellfeedback.cpp)
 target_sources(evolver-gui PRIVATE motionstyle.cpp verify_motion.cpp)
 

@@ -180,8 +180,8 @@
         "It runs up to 500 iterations on each side."
       ],
       "manual": {
-        "page": "eigentut.htm#unstable surfaces",
-        "label": "unstable surfaces"
+        "page": "modes.htm#two-pushes",
+        "label": "Compare both neck profiles"
       },
       "try": {
         "goal": "Both sides relaxed.",
@@ -234,8 +234,8 @@
         "Show target opens the Classify tab of the Stability panel."
       ],
       "manual": {
-        "page": "catenoid.htm#catenoid example",
-        "label": "the catenoid"
+        "page": "onset.htm#release-volume",
+        "label": "Change the count without moving the film"
       },
       "try": {
         "goal": "A film with no negative eigenvalue.",

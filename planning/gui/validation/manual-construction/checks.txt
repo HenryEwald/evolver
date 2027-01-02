@@ -1,0 +1,40 @@
+2027-01-01  D-311  Construction lessons and reader navigation
+Base a91e36f7 with local edits including the manual library. Stop excluded.
+Qt 6.8.3, GCC 13.1.0, build-gui-main, build-native-270/bin engine and CLI.
+Raw work under build-gui-main/manual-construction. Learn illustrations from
+manual-tests/learn-2/home-new-760-light.png and search-detail-light.png.
+
+Checked 116 local links, fragments and images in the field guide, labs,
+construction and added reference and guide links. Replayed the printed
+blocks from construction.htm with fresh 2.70a CLI processes.
+corner.fe  4 vertices, 6 edges, 4 facets, 1 body. Volume 0.166666666666667.
+Area 2.36602540378444, face 3 area 0.866025403784439.
+r, c, constraint count, g 5, v, maximum absolute z on constraint 1
+10 vertices, 24 edges, 16 facets, 6 constrained. Energy 1.69296880370895.
+Volume 0.166666897987661, plane residual 0.
+Negative body face list without target gives -0.166666666666667, same area.
+Omitted edge 1 constraint gives 5 constrained vertices after r.
+cat.fe  edge 1 length 1.5088795 then 0.781096420893046 after r.
+12 upper boundary vertices, minimum radius 1.5088795.
+info_only footprint 0.5 before and after r, 0.283335937407064 after g 5.
+
+Rebuilt evolver-gui and evolver-gui-unit. Isolated manualindex PASS 20/20,
+1325 topics in 156 ms, slowest step 22 ms. Route inventory 209 declared,
+204 matrix, zero errors. Reviewed construction, orientation and practice captures.
+First reader pass 22/22 (20270101-174729-25e2d0cb), then 23/23 with image check.
+Scoped manual, editor and contextual help routes. Unrelated integration
+routes from the shared tree and the full unit suite were not run.
+RUN 20270101-175108-3a2008ee sha256-at-end f2ec73b37794dbb56f66ce0a804f86ff2448c2955b2507c95d9e71c3155d0fe2
+manual-browser PASS 23/23 4s exit=0
+ide-writing PASS 35/35 11s exit=0
+control-help PASS 67/67 30s exit=0
+TOTAL 3 PASS, 0 FAIL, 0 FLAKY, retry 0, parallel 1, PARTIAL
+
+PowerShell stderr redirection stopped first stage on windeployqt translation
+warning. Staged package2 without stderr redirection, optional CAD excluded.
+GUI SHA256 d8f0dd3fee343b0fa651b6ba4887baa0ab6e9e1091af965861f38ac8c999c47d
+Setup SHA256 b0c63dfa34a223edfa725462affe9bba20f9493a452a30b5ef35f8364db7c159
+All 220 manifest hashes matched. Windows-only PATH, EVOLVERPATH cleared.
+Staged --verify-package PASS 26, --verify-manual-browser PASS 23, exits 0.
+selftest.ps1 FAIL at existing per-user install guard. Nothing installed or
+removed. Installation, uninstall and clean-machine validation outstanding.

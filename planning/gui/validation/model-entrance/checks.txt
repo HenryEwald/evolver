@@ -1,0 +1,19 @@
+2027-01-01 D-313, model entrance in Evolve, working tree based on a91e36f7
+GUI Qt 6.8.3 MinGW 13.1.0 Release (worktree build-gui), real windows off desktop, bin/evolver-engine.exe,
+RTX 5070 Laptop.
+entrance route 35/35 at normal speed, and again while filming at a third of the speed.
+Frames reviewed: opening, switching, reloading, Reduced, panel and drawer closing and opening, and cat.fe,
+slidestr.fe and twointor.fe in the light theme.
+Unit suite, each suite as its own process: 522 suites, 0 failed.
+Affected routes, parallel 8: 45 of 52 PASS at the first attempt.
+  startup, session, session-files, ide-session: the worktree had no bin/evolver.exe to compare with. 4 of 4 PASS
+  once it was there.
+  dense-mesh, ide-port-chrome, agent-overlay: also fail on the bin/ GUI built before this change, run side by side
+  with the new one, with the same failed checks (FIX-753, FIX-754, FIX-755).
+First failures, kept:
+  Reduced faded with a vertical gradient. It is now one even fade.
+  Closing a panel dragged strips of the view with it, docks showed above the moving picture, and a switch left the
+  view empty for 200 ms. All fixed before the runs above.
+  Unit entranceFrames "Reduced moves nothing" also looked at the finished frame. Check corrected.
+Not covered: other graphics cards, mixed display scales, several monitors, remote desktop.
+Not run: full matrix, physics gates. The installer was not rebuilt; recorded hashes predate this change.

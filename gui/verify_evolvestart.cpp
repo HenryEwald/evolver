@@ -14,7 +14,15 @@
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QDockWidget>
+#include <QLabel>
+#include <QLineEdit>
+#include <QMenu>
+#include <QMenuBar>
 #include <QPushButton>
+#include <QToolBar>
+#include <QToolButton>
+#include <QSpinBox>
 #include <QTextStream>
 #include <QTimer>
 #include <QWindow>
@@ -58,6 +66,61 @@ int verifyEvolveStart(Shell &shell,Engine &engine,const QString &directory)
     check(!panel->isVisible(),"panel stays out of Design");
     shell.selectWorkspace(Shell::Workspace::Evolve);
     check(panel->isVisible(),"returning to empty Evolve restores the panel");
+    QTest::qWait(300);
+    // D-310: nothing that needs a model takes room before there is one.
+    const auto seen=[&](const char *name) {
+        auto w=shell.findChild<QWidget *>(name);
+        return w && w->isVisible();
+    };
+    const auto bar=shell.findChild<QToolBar *>("workflow");
+    const auto button=[&](const char *name) {
+        auto action=shell.findChild<QAction *>(name);
+        return bar && action?bar->widgetForAction(action):nullptr;
+    };
+    const auto shown=[&](const char *name) { auto w=button(name); return w && w->isVisible(); };
+    const auto stopButton=shell.findChild<QToolButton *>("stopButton");
+    const auto dockShown=[&](const char *name) {
+        auto d=shell.findChild<QDockWidget *>(name);
+        return d && d->isVisible();
+    };
+    const auto readouts=[&] { return shell.energyLabel->isVisible() || shell.countsLabel->isVisible(); };
+    check(!shown("runAction") && !shown("stepAction") && !shown("refineAction") && !seen("stopButton") &&
+          !shown("forceTerminateAction") && !seen("runCount") && !seen("runCountLabel"),
+          "run controls are hidden without a model");
+    check(shown("openModelAction") && shell.findChild<QAction *>("stepAction")->shortcut()==QKeySequence("F10") &&
+          !shell.findChild<QAction *>("stepAction")->isEnabled(),"Open stays, and the hidden actions are held");
+    check(!button("actionAccelerationField"),"Acceleration is not on the main toolbar");
+    check(!readouts(),"energy and count readouts are hidden without a model");
+    check(!dockShown("model") && !dockShown("inspector") && !dockShown("console"),"the empty panels are collapsed");
+    check(seen("edgeTab_model") && seen("edgeTab_panel"),"slim tabs stand for Model and the Inspector");
+    {
+        QStringList said;
+        for(auto l : shell.findChildren<QLabel *>()) if(l->isVisible()) said<<l->text();
+        const auto all=said.join('|');
+        check(all.contains("Ready. No model loaded") && !all.contains("file_name") && !all.contains("Engine ready"),
+              "the status reads Ready. No model loaded");
+    }
+    {
+        QStringList menus;
+        for(auto a : shell.menuBar()->actions()) if(a->menu() && a->isVisible()) menus<<a->text().remove('&');
+        auto evolution=shell.findChild<QMenu *>("evolutionMenu"),fluid=shell.findChild<QMenu *>("fluidDesignMenu");
+        check(!menus.contains("Evolve") && !menus.contains("Design") && menus.contains("Model") &&
+              evolution && fluid && evolution->actions().size()>5 && fluid->actions().size()>5,
+              "Evolve and Design are tabs only, with their commands under Model ("+menus.join(", ")+")");
+    }
+    check(open->y()+open->height()<=lesson->y()+lesson->height() && open->height()>=lesson->height() && open->width()>=lesson->width(),
+          "Open a model leads the choices");
+    check(seen("evolveStartArt") && seen("evolveStartCatenoid") && seen("evolveStartDrop") && seen("evolveStartColumn"),
+          "the cube to sphere drawing and three example models show");
+    if(auto tab=shell.findChild<QToolButton *>("edgeTab_model")) {
+        QTest::mouseClick(tab,Qt::LeftButton);
+        QTest::qWait(200);
+        check(dockShown("model") && !seen("edgeTab_model"),"the Model tab opens its panel");
+        auto hide=shell.findChild<QToolButton *>("modelTreeCollapse");
+        if(hide) QTest::mouseClick(hide,Qt::LeftButton);
+        QTest::qWait(200);
+        check(!dockShown("model") && seen("edgeTab_model"),"and it folds back to the tab");
+    }
     check(Verify::captureWindow(&shell,out,"evolve-start"),"captured the empty Evolve window");
     {
         // The card in the other palette, then the original scheme again.
@@ -83,12 +146,13 @@ int verifyEvolveStart(Shell &shell,Engine &engine,const QString &directory)
         log<<"window "<<shell.height()<<" px, view "<<panel->height()<<" px, card "<<(card?card->height():0)<<" px\n";
         check(card && browse && panel->rect().contains(card->geometry()) &&
               card->rect().contains(QRect(browse->mapTo(card,QPoint()),browse->size())),"the folded card fits a low view");
-        check(cube->geometry().bottom()+4<open->y() && open->geometry().bottom()+4<lesson->y() &&
-              browse && lesson->geometry().bottom()+4<browse->y(),"its buttons stay apart");
+        const auto place=[&](QWidget *w) { return QRect(w->mapTo(card,QPoint()),w->size()); };
+        check(card && browse && !place(open).intersects(place(lesson)) && !place(cube).intersects(place(browse)) &&
+              place(lesson).bottom()<place(cube).top() && place(open).bottom()<place(browse).top(),"its buttons stay apart");
         Verify::captureWindow(&shell,out,"evolve-start-low");
         shell.resize(size);
         QTest::qWait(200);
-        check(cube->height()==56,"the full card is back");
+        check(seen("evolveStartArt") && seen("evolveStartColumn"),"the full card is back");
     }
 
     bool pickerShown=false;
@@ -107,7 +171,7 @@ int verifyEvolveStart(Shell &shell,Engine &engine,const QString &directory)
     QTest::mouseClick(lesson,Qt::LeftButton);
     check(shell.tutorial->session().lesson().id=="evolve-first-run" &&
           shell.tutorial->session().state()==Tutorial::Session::State::Intro && shell.historyRecords.isEmpty(),
-          "Start the tutorial opens the first-run lesson introduction before loading practice");
+          "Getting Started opens the first-run lesson introduction before loading practice");
     shell.tutorial->close();
     auto browse=shell.findChild<QPushButton *>("evolveStartBrowse");
     if(browse) QTest::mouseClick(browse,Qt::LeftButton);
@@ -133,6 +197,48 @@ int verifyEvolveStart(Shell &shell,Engine &engine,const QString &directory)
         log<<"history row kind "<<int(row.kind)<<" origin "<<row.origin<<" command "<<row.command<<'\n';
     check(!panel->isVisible() && shell.viewport->parentWidget()==shell.viewportCentre && shell.viewport->isValid(),
           "loaded Evolve shows the original viewport and hides the panel");
+    check(wait([&] { return shown("runAction") && dockShown("inspector"); }) && shown("stepAction") && shown("refineAction") &&
+          seen("runCount") && readouts() && !seen("stopButton") && !shown("forceTerminateAction"),
+          "a model brings the run controls and readouts, without Stop");
+    check(dockShown("model") && dockShown("inspector") && dockShown("console") && !seen("edgeTab_model") && !seen("edgeTab_panel"),
+          "the panels are back where they were");
+    QTest::qWait(300);
+    Verify::captureWindow(&shell,out,"evolve-loaded");
+    {
+        const int left=button("stepAction")?button("stepAction")->x():0;
+        check(shell.runCount->x()<button("runAction")->x() && button("runAction")->x()<left &&
+              left<button("refineAction")->x(),"Iterations, Run, Step and Refine stand in one group");
+    }
+    {
+        auto trace=shell.findChild<QWidget *>("inspectorEnergyTrace");
+        const auto at=[&] { return trace?trace->property("plottedIterations").toInt():-1; };
+        const auto press=[&](const char *name) {
+            const int rows=shell.historyRecords.size();
+            if(auto b=button(name)) QTest::mouseClick(b,Qt::LeftButton);
+            wait([&] { return shell.historyRecords.size()>rows && engine.ready && !engine.busy(); });
+            QTest::qWait(150);
+        };
+        shell.runCount->setValue(10);
+        press("runAction");
+        const int first=at();
+        press("runAction");
+        press("stepAction");
+        check(first==10 && at()==21,QString("the energy plot counts each iteration once (%1, then %2)").arg(first).arg(at()));
+        Verify::captureWindow(&shell,out,"evolve-plotted");
+    }
+    shell.input->setText("g 100000000");
+    QTest::keyClick(shell.input,Qt::Key_Return);
+    check(wait([&] { return seen("stopButton"); }) && !shown("forceTerminateAction"),"Stop shows during a long run");
+    const auto dockStop=shell.findChild<QToolButton *>("solver_stopAction");
+    check(dockStop && !dockStop->isHidden(),"and in the Evolution panel");
+    QTest::qWait(300);
+    Verify::captureWindow(&shell,out,"evolve-running");
+    if(stopButton) QTest::mouseClick(stopButton,Qt::LeftButton);
+    check(wait([&] { return engine.ready; }) && wait([&] { return !seen("stopButton") && !shown("forceTerminateAction"); }),
+          "and leaves when the run ends");
+    check(dockStop && dockStop->isHidden(),"and leaves the Evolution panel");
+    QTest::qWait(300);
+    Verify::captureWindow(&shell,out,"evolve-stopped");
     log<<"RESULT "<<(passed?"PASS":"FAIL")<<'\n';
     return passed?0:1;
 }

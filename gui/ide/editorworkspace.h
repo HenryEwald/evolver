@@ -15,6 +15,7 @@
 #include "ide/problemsmodel.h"
 #include "ide/runstate.h"
 #include "theme.h"
+#include "authoring/validation.h"
 
 #include <QDateTime>
 #include <QElapsedTimer>
@@ -45,13 +46,12 @@ class QSettings;
 class QThread;
 class QTimer;
 class QUrl;
-namespace Authoring { class DisposableValidation; }
-
 namespace Ide {
 
 class FeEditor;
 class FeIndex;
 struct IndexView;
+struct PreviewModel;
 class OutlinePanel;
 class BreadcrumbBar;
 class CompletionPopup;
@@ -94,6 +94,7 @@ public:
     DocumentState *stateAt(int index);
     int indexOfPath(const QString &path) const;
     void setCurrent(int index);
+    void settlePage();                          // D-316: pending refreshes run before the page is shown
     void checkDisk();                           // reload or keep a file changed outside
     void applyTheme(Theme::Scheme);
     // Task 12: the index of the document's current revision, or null while
@@ -116,8 +117,8 @@ public:
     void triggerCompletion(FeEditor *,bool explicitly);
     void insertSnippetById(const QString &id);   // at the caret, on its own line
     std::function<QJsonArray()> engineSymbols;   // published values.symbols (read and script slots)
-    // Task 16: hover cards and F1. `openManual` replaces the system browser
-    // (the existing help route, QDesktopServices) in the routes.
+    // Task 16: hover cards and F1. `openManual` lets verification routes
+    // inspect the target before the internal manual opens.
     HoverCard *hoverCard(int index) const;
     void showHoverAt(FeEditor *,QPoint viewportPoint);
     const ManualIndex &manualIndex();
@@ -248,7 +249,13 @@ public:
     // session hints, the preview and the inspector. Elements are named by
     // keys "vertex:6", "edge:10", "face:2", "body:1" (the datafile labels).
     QString elementKeyAt(int index,int line) const;          // the element row on that line, or empty
-    bool moveCaretToElement(const QString &path,const QString &key);   // a preview click
+    // The row of an element key, or the declaration of a PreviewModel key.
+    bool moveCaretToElement(const QString &path,const QString &key);
+    bool moveCaretToKey(int index,const QString &key);      // a preview click
+    // D-312: the un-evolved model of the document's last valid text, and a
+    // number that is that document's own while the workspace lives.
+    std::shared_ptr<const PreviewModel> previewModel(int index) const;
+    quint64 previewSerial(int index) const;
     void setPreviewWidget(QWidget *);                       // Shell's preview view
     QString previewCaption() const;
     QString previewElementKey() const;
@@ -334,6 +341,12 @@ private:
         QElapsedTimer previewClock;
         PreviewOutcome previewResult;
         QByteArray previewOut, previewErr;
+        // D-312: what the accepted check read, until the index of the same
+        // revision is there to join it.
+        std::shared_ptr<const Authoring::ValidationResult::Model> collected;
+        quint64 collectedRevision=0;
+        std::shared_ptr<const PreviewModel> model;
+        quint64 modelSerial=0;
         QVector<EngineMessage> session;
         QVector<Problem> merged;                           // what Problems and the squiggles show
         // Task 27: an Apply or Run script waiting for the session to answer,
@@ -361,6 +374,12 @@ private:
     ::ElidedLabel *liveRelation=nullptr;
     QToolButton *openLiveButton=nullptr,*applyOpenButton=nullptr;
     QTimer *liveTimer=nullptr;
+    // D-316: a change of document moves only the editor area.
+    void showDocument(int index);
+    void changeDocument(int index);
+    int shownDocument=-1;
+    bool opening=false;
+    void applySplit(bool on);
     bool handoffPending=false;
     QString handoffNote;
     QTreeView *projectTree=nullptr;
@@ -459,6 +478,8 @@ private:
     QMenu *mathMenu=nullptr;                       // the View › Math drop-down (ideMathMode)
     void attachSplit();                            // shows the current document in the split view
     void startPreview(int index,bool forced);
+    void buildPreviewModel(int index);
+    quint64 modelSerials=0;
     void previewFinished(FeEditor *,quint64 revision,const PreviewOutcome &,const QByteArray &out,const QByteArray &err);
     void refreshProblems(int index);               // Problems, squiggles, status
     void showIndex(int index);                  // semantic styles, fold summaries, outline

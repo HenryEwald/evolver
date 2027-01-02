@@ -1,5 +1,5 @@
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
-<HEAD><TITLE>Surface Evolver Documentation</title></head>
+<HEAD><TITLE>Hessian and stability tutorial</title></head>
 <BODY>
 <!--NewPage-->
 <center>
@@ -9,14 +9,17 @@ Surface Evolver</a> Documentation</h1>
 <a href="evolver.htm#doc top">Back to top of Surface Evolver documentation.</a>
 <a href="index.htm">Index.</a>
 
+<p><a href="physics.htm#mode-count">Read a worked eigenvalue count</a> &middot; <a href="physics.htm#shape-check">Check the mesh and pressure</a></p>
 <a name="hessian tutorial"></a>
 <h1>Hessian, Eigenvalues, Eigenvectors, and Stability
 in the Surface Evolver</h1>
 
-Our motto: The purpose of calculus is to turn every problem
-into a linear algebra problem.
-<p>
-Contents:
+<table width="97%" cellpadding="9" cellspacing="2">
+<tr bgcolor="#e0efea"><td><b>Count</b></td><td><a href="#eigenprobe">Probe the Hessian</a> at zero after settling the mesh.</td></tr>
+<tr bgcolor="#e4edf4"><td><b>Inspect</b></td><td><a href="#eigenvector visualization">View the motion</a> and check which boundaries stay fixed.</td></tr>
+<tr bgcolor="#e0efea"><td><b>Test</b></td><td><a href="modes.htm#two-pushes">Compare both directions in Learn</a> and <a href="#eigenvalue accuracy">check resolution</a>.</td></tr>
+</table>
+<h2>Contents</h2>
 <ol>
 <li> <a href="#configuration space">How to think of surfaces discretized in the Evolver.</a>
 <li> <a href="#hessian intro">What is the Hessian?</a>
@@ -722,109 +725,30 @@ Saddle is safe to use even when nowhere near an equilibrium point.
 
 <hr><a name="unstable surfaces"></a><h2>
 14. Detecting the onset of instability and evolving unstable surfaces.</h2>
+<p>First try the <a href="modes.htm#thin-film">open film with fixed rings</a>. The next example adds a volume constraint, which changes the allowed motions.</p>
 
-The Hessian features can be used to detect the onset of instability
-as some parameter changes, and even evolve unstable equilibrium surfaces.
-<p>
-Instability detection is done by watching eigenvalues with the ritz
-command.  As an example, consider a ring of liquid outside a cylinder, with
-the volume increasing until the symmetric ring becomes unstable.  This
-is set up in the datafile catbody.fe, which is just cat.fe with a body
-defined from the facets. Run catbody.fe with this initial evolution:
-<pre>  u
-  g 5
-  r
-  g 5
-  body[1].target := 2
-  g 5
-  r
-  body[1].target := 3
-  g 5
-  hessian
-  hessian
-  linear_metric
-  ritz(0,5)
-</pre>This gives eigenvalues<pre>
-Eigencounts:    0 &lt;,  0 ==,  167 &gt;
-  1.    0.398411128930840
-  2.    0.398411128930842
-  3.    1.905446082321839
-  4.    1.905446082321843
-  5.    4.4342055632012
-</pre>
-Note we are still in a stable, positive definite situation, but the
-lowest eigenvalues are near enough to zero that we need to take care
-in increasing the volume.  Try an increment of 0.1:
-<pre>  body[1].target += 0.1
-  g 5
-  hessian
-  hessian
-  ritz(0,5)
-Eigencounts:    0 &lt;,  0 ==,  167 &gt;
-  1.    0.287925880010193
-  2.    0.287925880010195
-  3.    1.775425717998147
-  4.    1.775425717998151
-  5.    4.2705109310529
-</pre>
-A little linear interpolation suggests try an increment of 0.3:
-<pre>  body[1].target += 0.3
-  g 5
-  hessian
-  hessian
-  hessian
-  ritz(0,5)
-Eigencounts:    0 &lt;,  0 ==,  167 &gt;
-  1.    0.001364051154697
-  2.    0.0013640511547
-  3.    1.4344757227809
-  4.    1.4344757227809
-  5.    3.8350719808531
-</pre>
-So we are now very very close to the critical volume.  In view of
-the coarse triangulation here, it is probably not worth the trouble
-to narrow down the critical volume further, but rather refine 
-and repeat the process.  But for now keep this surface running
-for the next paragraph.
-<p>
-<b>Evolving into unstable territory</b>
-Typically these are surfaces with just a few unstable modes.
-The idea is to get close to the desired equilibrium and use
-"hessian" to reach it. 
-Regular 'g' gradient descent
- iteration should not be used.  To change the surface,
-i.e. to follow an equilibrium curve through a phase diagram,
-make small changes to the control parameter and use a couple of
-hessian iterations to reconverge each time.  Particular care
-is needed near bifurcation points, because of the several
-equilibrium curves that meet.  When approaching a bifurcation
-point, try to jump over it so there is no ambiguity as to 
-which curve you are following.  The approach to a bifurcation point
-can be detected by watching eigenvalues. An eigenvalue crosses 0
-when a surface introduces new modes of instability.
-<p>
-Example: Catbody.fe, continued.  With catbody.fe in the nearly-critical
-state found above, increase the body volume by steps of .1 and run
-hessian a couple of times each step:
-<pre> body[1].target += .1
- hessian
- hessian
- hessian
- hessian
- body[1].target += .1
- hessian
- hessian
- hessian
- hessian
- body[1].target += .1
- hessian
- hessian
- hessian
- hessian
-</pre>
-So hessian alone is enough to evolve with, as long as you stay
-near enough to the equilibrium.
-<p>
+<h3 id="follow-branch">Choose what to hold fixed</h3>
+<p>Use <b>catbody.fe</b> to test the same mesh twice. The body has a volume
+offset for the ends. Keep the definition in the file when comparing targets.</p>
+<table width="97%" cellpadding="8" cellspacing="2">
+<tr bgcolor="#e0efea"><td><b>Equilibrium</b></td><td><a href="onset.htm#equal-pressure">Adjust to zero pressure</a> before removing the target. Both tests then have the same stationary shape.</td></tr>
+<tr bgcolor="#e4edf4"><td><b>Continuation</b></td><td><a href="onset.htm#continue-volume">Step the volume</a> and solve from the preceding mesh. Apply the measured pressure when releasing the target.</td></tr>
+<tr bgcolor="#e0efea"><td><b>Onset</b></td><td><a href="onset.htm#pressure-turn">Read the pressure curve</a>. Between volumes 1.72 and 1.73 one mode changes sign at fixed pressure. Fixed volume still gives zero negative modes.</td></tr>
+</table>
+<p>Older examples starting with a jump to volume 2 and then 3 can give
+projection warnings with the bundled file. Discard an unconverged state.
+The mesh, control parameter and metric all matter when comparing results.</p>
+<h3 id="unstable-branch">Follow an unstable equilibrium</h3>
+<p>Save a settled state. Change one parameter slightly, then use
+<a href="#hessian iteration">Newton steps</a> to recover stationarity.
+Gradient descent can leave a saddle even when it starts very close.
+Check the constraint errors, shape and negative count at every step.</p>
+<p>Near a zero mode the Newton system can become nearly singular.
+A turning point can put two equilibria at the same load. At a bifurcation
+distinct branches meet. A small eigenvalue alone cannot distinguish these
+cases. Track a shape measurement such as neck radius and try smaller steps
+from the saved mesh. Compare <a href="#eigenvalue accuracy">finer meshes</a>
+before reporting a critical load.</p>
 Other methods for evolving unstable surfaces:
 <ul>
 <li>Using symmetry.  If the unstable surface is more symmetric than the

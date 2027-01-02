@@ -625,7 +625,7 @@ int verifyEvolution(Shell &shell, Engine &engine, const QString &directory)
                 log << "  not a registry Evolve action: " << id << '\n'; }
         }
         check(registered, QString("all %1 evolution controls are registry actions "
-                                  "in the Evolve menu").arg(ids.size()));
+                                  "in the Evolution menu").arg(ids.size()));
         bool menued = true;
         for (const auto &id : ids)
             if (!shell.findChild<QAction *>("action_" + id)) {

@@ -1,0 +1,46 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Follow a negative eigenmode</title></head>
+<body>
+<p><a href="portfolio.htm">Field guide</a> / <a href="#two-pushes">Both directions</a> / <a href="#probe-film">CLI experiment</a> / <a href="#recover-film">Recovery</a></p>
+<h1 id="thin-film">Can a balanced film fall either way?</h1>
+<p>Two fixed rings of radius 1 stand 1.2 apart. A thin soap film spans them. There is no enclosed body, so the neck can change without a volume correction. Unit tension makes area the energy. Predict what will happen if you widen the neck slightly. Then try narrowing it.</p>
+<p>Save your work. In Learn (Ctrl+Alt+G), start <b>Eigenvalue probe, modes and perturbation</b>. On its practice film choose <b>Hessian step</b> twice. Area settles at <b>7.10498376</b>. The warning about index 1 matters even though the last correction changed area by less than a billionth.</p>
+<p>Enter <code>eigenprobe 0</code> yourself. Read the counts in order. One below zero gives one downhill pattern, none equal zero, and 111 above zero. Choose <b>Analysis &gt; Classify point</b>. On <b>Modes</b> select Mode 1, set Largest move to 0.5 mean edges and choose <b>Show mode</b>. Watch the waist relative to the fixed rims.</p>
+<h2 id="two-pushes">One mode, two directions</h2>
+<img src="neck-profile.png" width="560" height="212" alt="The initial neck radius of 0.3530 falls to 0.0340 or grows to 0.5696 after opposite pushes and 100 descent steps. Both rims stay fixed.">
+<p>Each profile mirrors one sample per vertex row in the CLI experiment below. Pale lines mark the starting film. Arrows show the initial direction. The colored profiles include subsequent relaxation.</p>
+<p>In Learn, choose <b>Perturb &gt; Mode 1</b>, keep both directions and choose <b>Perturb and relax</b>. Compare <b>Load +</b> and <b>Load &minus;</b>. An eigenvector and its negative describe the same mode. Identify the branch by the neck, even if the signs swap.</p>
+<table width="97%" cellpadding="7" cellspacing="2">
+<tr bgcolor="#dce8f1"><th>CLI trial</th><th>Radius after push</th><th>Area after push</th><th>Area after 100 steps</th></tr>
+<tr bgcolor="#f7e8dc"><td>Narrower</td><td>0.347200</td><td>7.10489422</td><td>6.768039</td></tr>
+<tr bgcolor="#e0efea"><td>Wider</td><td>0.358862</td><td>7.10489629</td><td>7.017064</td></tr>
+</table>
+<p>Both immediate areas are lower. At a stationary point the first-order change vanishes. The leading change along this mode is negative and proportional to the square of the step. Higher powers allow the two drops to differ. The later paths can differ greatly.</p>
+<h2 id="probe-film">Repeat with the 2.70a CLI</h2>
+<p>Use a fresh copy of <b>thin.fe</b> for each direction. The source checkout has it in <code>gui/tutorials/eigenmodes/</code>. In the desktop app use the Learn controls above. The following menu replies belong to the interactive CLI only.</p>
+<pre>hessian
+hessian
+eigenprobe 0
+print min(vertex,sqrt(x^2+y^2))</pre>
+<p>Expect radius 0.353031. Enter <a href="commands.htm#hessian_menu">hessian_menu</a>. At successive prompts use 1 to fill the matrix, E to find the lowest mode, 4 to move, 0.05 for the step size and 0 to exit. For the second fresh run change only the step size to <b>-0.05</b>.</p>
+<pre>hessian_menu
+1
+E
+4
+0.05
+0</pre>
+<p>The lowest value was &minus;0.125138 with these defaults. Compare values only with the same metric, mesh and allowed motions. Record the area on exiting the menu. Check the neck before and after descent.</p>
+<pre>print min(vertex,sqrt(x^2+y^2))
+g 100
+print min(vertex,sqrt(x^2+y^2))</pre>
+<h2 id="recover-film">Recover the open film</h2>
+<p><b>Narrow side.</b> Stop at the pinched waist. A small radius and falling area do not prove that two discs have formed. The mesh still connects the rings. Reload the original thin film and repeat with the opposite push. Avoid Newton steps on the collapsing neck.</p>
+<p><b>Wide side.</b> In Learn load the open result and choose <b>Classify point</b> again. Look for zero negative modes. The lesson accepts area 6.9466 within 0.02. Its relaxation differs from the fixed CLI schedule. In the CLI continue only from the widening side with these steps.</p>
+<pre>g 100
+hessian
+hessian
+eigenprobe 0
+print min(vertex,sqrt(x^2+y^2))</pre>
+<p>The area reached <b>6.96192138</b>, minimum radius <b>0.713373</b>, with <b>0 below, 0 equal, 112 above</b>. The same rings now hold a local minimum on this mesh. Two separate smooth discs have total area 2&pi;, but getting there requires a change of topology.</p>
+<p><a href="eigentut.htm#unstable surfaces">Study unstable surfaces</a> / <a href="onset.htm#release-volume">Change the count at fixed geometry</a> / <a href="labs.htm#rings-lab">Change the ring mesh</a> / <a href="bending.htm#solver-help">Diagnose a bad step</a></p>
+</body></html>

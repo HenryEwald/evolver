@@ -137,6 +137,7 @@ Mcp::ViewCapture ShellWorkspace::captureView(const QString &name,bool overwrite)
     }
     QJsonArray matrix;
     for(double x:v->camera.view) { if(!std::isfinite(x)) { result.error="Nonfinite camera"; return result; } matrix.append(x); }
+    v->finishArrival();
     auto image=v->grabFramebuffer();
     if(image.isNull()) { result.error="Viewport framebuffer unavailable"; return result; }
     if(image.width()>1024 || image.height()>1024) image=image.scaled(1024,1024,Qt::KeepAspectRatio,Qt::SmoothTransformation);

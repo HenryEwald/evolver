@@ -40,8 +40,8 @@
     "Which kind leaves the shape alone?"
    ],
    "manual": {
-    "page": "quants.htm#named quantities",
-    "label": "named quantities"
+    "page": "physics.htm#quantity-pair",
+    "label": "Compare reporting and energy"
    },
    "quiz": {
     "type": "single",
@@ -212,8 +212,8 @@
    ],
    "solution": "r; g 5; r; g 5; r; g 5; solve; solve; Q; by_hand := total_energy",
    "manual": {
-    "page": "quants.htm#named quantities",
-    "label": "named quantities"
+    "page": "physics.htm#gravity-test",
+    "label": "Gravity and volume"
    },
    "success": "The wet area is {value:quantities[contact_area].value|4}. Without gravity the half sphere has 2.515, so the weight makes the drop broader.",
    "try": {

@@ -61,7 +61,7 @@
 #include "settings/pagepopover.h"
 #include "settings/profilemenu.h"
 #include "settings/settingssearch.h"
-#include <QDesktopServices>
+#include "manualbrowser.h"
 #include "console/consoleinput.h"
 #include "console/transcriptview.h"
 #include <QOpenGLContext>
@@ -221,6 +221,7 @@ Shell::Shell()
     setDocumentMode(true);
     viewport = new Viewport(this);
     viewport->setObjectName("modelViewport");   // tutorial target catalog
+    viewport->startArrivals();   // D-313
     // D-275 Task 9: the store serves defaults in verification runs, so routes
     // never read or write the user's settings.
     settingsStore=new SettingsStore(this,QString(),viewport->property("verification").toBool());
@@ -388,10 +389,11 @@ Shell::Shell()
     });
     auto file = menuBar()->addMenu("&File");
     file->addAction("E&xit",QKeySequence::Quit,this,&QWidget::close);
-    // QA-016: each menu-bar mnemonic is unique (Alt+E Evolve, Alt+S Mesh,
-    // Alt+R Scripts; Alt+C is Run count, Alt+N the command input); a shared
-    // letter makes Alt+key open no menu.
-    for (const auto &name : {"&Model","&Evolve","Me&sh","&View","&Analysis","Sc&ripts"}) {
+    // QA-016: each menu-bar mnemonic is unique (Alt+S Mesh, Alt+R Scripts;
+    // Alt+E is Iterations, Alt+N the command input); a shared letter makes
+    // Alt+key open no menu. D-310: Evolve and Design are workspace tabs, so
+    // their commands are submenus of Model (actionshell.cpp).
+    for (const auto &name : {"&Model","Me&sh","&View","&Analysis","Sc&ripts"}) {
         auto menu = menuBar()->addMenu(name);
         auto action = menu->addAction("Provisional shell — available in later phases");
         action->setEnabled(false);
@@ -437,6 +439,8 @@ Shell::Shell()
     tools->addAction(resetAction);
     tools->addAction(focusAction);
     auto help = menuBar()->addMenu("&Help");
+    auto manual = help->addAction("Manual library...",this,[] { ManualBrowser::open(); });
+    manual->setObjectName("manualLibraryAction");
     buildLearn(help);
     buildTutorials(help);
     evolveStartPanel=buildEvolveStartPanel();
@@ -583,9 +587,9 @@ void Shell::refreshEngineChip()
     QString text = "No engine";
     QString color = "#b8c0cc";
     if (engine && !engine->failed && !engine->finished) {
-        const bool noModel = engine->boundary == "NO_MODEL" && engine->inputContext() == "file_name" && engine->haveState && engine->stateValues.contains("model_present") && !engine->stateValues.value("model_present").toBool();
+        const bool noModel = awaitingModel();
         const bool available = !engine->busy() && ((engine->ready && engine->inputContext().isEmpty()) || noModel);
-        text = available ? "Engine ready" : "Engine busy";
+        text = noModel ? "Ready. No model loaded" : available ? "Engine ready" : "Engine busy";
         color = available ? "#3ecf8e" : "#ffb454";
     }
     chip->setText(text);
@@ -764,6 +768,7 @@ void Shell::applySettingValue(const QString &key,const QVariant &value,bool prev
             Theme::apply(*qApp);setProperty("themeScheme",i);
             if(browser)renderDesign();
             if(editorWorkspace)editorWorkspace->applyTheme(Theme::current());
+            presentWorkflow();   // the state dot holds a theme colour
         });
     } else if(key=="appearance/motion") {
         Motion::setMode(Motion::resolve(value.toString(),Motion::platformDefault()));
@@ -1098,11 +1103,8 @@ void Shell::renderState()
 void Shell::renderGeometry()
 {
     if(!engine || (modelHistory && modelHistory->holdingFrame())) return;
-    // E2: the main view and the Editor preview show one picture. Whatever
-    // removes it from one removes it from both.
     auto invalidate=[this](const QString &why) {
         viewport->clearSnapshot(why);
-        if(editorPreview) editorPreview->clearSnapshot(why);
         shownPicture=PictureIdentity();
     };
     if(!engine->haveGeometry) {
@@ -1130,12 +1132,8 @@ void Shell::renderGeometry()
     // D-204: a live frame is drawn like any snapshot; selections still
     // reconfirm against the engine, so it only changes the label.
     viewport->liveFrame=engine->geometryProvisional;
+    viewport->modelSource=treeNamePending?treeNamePath:treeDatafile;
     viewport->setSnapshot(snapshot,engine->geometryGeneration);
-    // D-238 Task 29: the Editor's preview draws the same snapshot through
-    // the same camera; it never commits one.
-    // T2: the preview labels a provisional frame as the main view does.
-    if(editorPreview) { editorPreview->liveFrame=engine->geometryProvisional;
-        editorPreview->camera=viewport->camera; editorPreview->setSnapshot(snapshot,engine->geometryGeneration); }
     // T4 (FIX-091): the picture belongs to the state it was captured against.
     shownPicture=engine->publishedPicture();
     reviewPicture();
@@ -1153,7 +1151,7 @@ void Shell::requestDetail()
     if(!engine->ready || engine->busy() || engine->readPending() || viewport->previewing) {
         detailTimer->start(); return;
     }
-    const auto view=viewport->projectionMatrix()*viewport->camera.modelView();
+    const auto view=viewport->restingProjection()*viewport->camera.modelView();
     const auto source=scene.sourceFacets+scene.sourceEdges;
     if(view==detailView && detailGeneration==viewport->shownGeneration() && detailSource==source) return;
     const auto planes=DetailRegion::wanted(scene,view);
@@ -1294,7 +1292,6 @@ void Shell::attachEngine(Engine *controller)
     sharedDatafile.clear();
     editorDatafilePending=designDatafilePending=false;
     invalidateAuthorBinding("the engine process was replaced");
-    if(editorPreview) editorPreview->clearSnapshot("Waiting for model geometry");
     // A new engine process is a new history: samples from the old one describe
     // a surface that no longer exists.
     solverHistory.clear(); lastDispatched.clear();
@@ -1385,7 +1382,7 @@ void Shell::attachEngine(Engine *controller)
     engine->numericalStateReceived=[this](QJsonObject state,QString error) {
         if(agentNumericalState) agentNumericalState(state,error);
     };
-    engine->printed=[this](const QString &text) { receiveSweepOutput(text);Critical::engineOutput(*this,text);if(outputTap) outputTap(text);if(agentPrinted) agentPrinted(text); };
+    engine->printed=[this](const QString &text) { energyTrace->printed(text); receiveSweepOutput(text);Critical::engineOutput(*this,text);if(outputTap) outputTap(text);if(agentPrinted) agentPrinted(text); };
     engine->status=[this](const QString &text) {
         REFRESH_PROBE("engine status");
         if(modelHistory && (!engine->inputContext().isEmpty() || engine->failed || engine->finished))
@@ -1515,7 +1512,6 @@ void Shell::attachEngine(Engine *controller)
         if(geometryGenerationShown && geometryGenerationShown!=engine->stateGeneration &&
            !(modelHistory && modelHistory->holdingFrame())) {
             viewport->clearSnapshot("Model reloaded; waiting for its geometry");
-            if(editorPreview) editorPreview->clearSnapshot("Waiting for model geometry");
         }
         observeDatafileLoad();
         energyTrace->observe(*engine);
@@ -1621,11 +1617,11 @@ void Shell::attachEngine(Engine *controller)
             if(auto constraints=registryActions.value("display.constraints"))
                 view->addAction(constraints);
             view->addAction(findChild<QAction *>("actionSectionPlane"));
-            auto acceleration=view->addAction("Acceleration field...",QKeySequence("Ctrl+Shift+G"),this,
-                [this]{ Fluid::showField(*this); });
+            auto acceleration=view->addAction("Acceleration field",QKeySequence("Ctrl+Shift+G"));
+            acceleration->setCheckable(true);
+            connect(acceleration,&QAction::toggled,this,[this](bool on){ Fluid::setFieldShown(*this,on); });
             acceleration->setObjectName("actionAccelerationField");
             acceleration->setIconText("Acceleration");
-            findChild<QToolBar *>("workflow")->addAction(acceleration);
             view->addMenu(findChild<QToolButton *>("sectionHudButton")->menu());
             auto fit=view->addAction("&Fit model",QKeySequence("Ctrl+F"),this,[this] {
                 if(!viewport->fit()&&viewport->cameraMode==CameraMode::Engine) transcript->appendPlainText(
@@ -1686,7 +1682,7 @@ void Shell::attachEngine(Engine *controller)
             viewport->hud=new ViewportHud(viewport);
             viewport->hud->populate(view,findChild<QToolButton *>("sectionHudButton"),*this);
             connect(viewport,&QOpenGLWidget::frameSwapped,viewport->hud,[this] {
-                viewport->hud->sync(viewport->presentation,viewport->hasSnapshot(),viewport->snapshot().spaceDimension,
+                viewport->hud->sync(viewport->presentation,viewport->presentsModel(),viewport->snapshot().spaceDimension,
                     viewport->sectionRefusal && viewport->sectionRefusal().isEmpty());
             });
         }
@@ -1766,7 +1762,7 @@ void Shell::attachEngine(Engine *controller)
         controlHelp->extends=[this](QWidget *w) { return !settingKeyOf(w).isEmpty(); };
         controlHelp->addItems=[this](QMenu *menu,QWidget *w) { addSettingMenuItems(menu,settingKeyOf(w)); };
         // D-275 Task 30: card links and the manual button; evolver-settings: stays in the app.
-        controlHelp->openUrl=[this](const QString &url) { return openSettingsLink(url) || openLearnLink(url) || QDesktopServices::openUrl(QUrl(url)); };
+        controlHelp->openUrl=[this](const QString &url) { return openSettingsLink(url) || openLearnLink(url) || ManualBrowser::open(QUrl(url)); };
         qApp->installEventFilter(controlHelp);
         Assist::AgentOverlay::Host overlayHost;
         overlayHost.window=this;
@@ -1779,7 +1775,7 @@ void Shell::attachEngine(Engine *controller)
         QMenu *editMenu=nullptr;
         for(auto a:menuBar()->actions())
             if(a->menu() && QString(a->text()).remove('&')=="Edit") editMenu=a->menu();
-        if(!editMenu) editMenu=menuBar()->addMenu("Ed&it");   // QA-016: Alt+E is Evolve
+        if(!editMenu) editMenu=menuBar()->addMenu("Ed&it");   // QA-016: Alt+E is Iterations
         editMenu->setObjectName("editMenu");
         auto preferences=editMenu->addMenu("&Preferences");
         preferences->setObjectName("preferencesMenu");
@@ -1814,7 +1810,7 @@ void Shell::attachEngine(Engine *controller)
         startIn->setObjectName("startInMenu");
         auto startGroup=new QActionGroup(startIn);
         startGroup->setExclusive(true);
-        for(const auto &[label,value]:{std::pair{QString("Design"),QString("design")},std::pair{QString("Explore / Evolve"),QString("explore")}}) {
+        for(const auto &[label,value]:{std::pair{QString("Explore / Evolve"),QString("explore")},std::pair{QString("Design"),QString("design")}}) {
             auto a=startIn->addAction(label);
             a->setCheckable(true);
             a->setData(value);
@@ -1851,7 +1847,6 @@ void Shell::attachEngine(Engine *controller)
             // empty square read as a checkbox.
             {"stopAction",{"square","command",true}},{"forceTerminateAction",{"octagon-x","caution",true}},
             {"refineAction",{"ev-mesh","command",true}},
-            {"actionAccelerationField",{"ev-gravity","help",true}},
             {"actionSearchAction",{"search","help",false}},
             {"focusConsoleAction",{"terminal","help",false}},{"resetLayoutAction",{"panels-right-bottom","help",false}},
             {"refreshStateAction",{"refresh-cw","help",false}},{"startupOptionsAction",{"server-cog","help",false}},
@@ -1867,6 +1862,7 @@ void Shell::attachEngine(Engine *controller)
             for(auto a:bar->actions()) {
                 auto button=qobject_cast<QToolButton *>(bar->widgetForAction(a));
                 if(!button || a->isSeparator())continue;
+                if(button->defaultAction()) a=button->defaultAction();   // Stop's button is a widget of its own
                 const ChromeStyle style=chrome.value(a->objectName(),{"settings-2","help",false});
                 Theme::themed(a,style.icon);
                 auto title=a->text().remove('&');
@@ -1922,6 +1918,7 @@ void Shell::attachEngine(Engine *controller)
             workspaceChrome->bind();
             workspaceChrome->restored();
             initialLayout=saveState();
+            workspaceChrome->enableStart();   // D-310: slim tabs until a model loads
         });
     }
     MenuLayout::organize(menuBar());
@@ -1934,7 +1931,7 @@ void Shell::attachEngine(Engine *controller)
 // place before Window and Help.
 void Shell::orderMenuBar()
 {
-    static const QStringList order={"File","Edit","View","Model","Evolve","Mesh","Design",
+    static const QStringList order={"File","Edit","View","Model","Mesh",
                                     "Analysis","Scripts","Window","Help"};
     QHash<QString,QAction *> byTitle;
     QList<QAction *> others;

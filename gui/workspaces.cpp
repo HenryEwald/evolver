@@ -18,6 +18,7 @@
 #include "fluid/datafiledoc.h"
 #include "authoring/validation.h"
 #include "ide/editorworkspace.h"
+#include <QToolBar>
 #include <QCryptographicHash>
 #include <QPlainTextEdit>
 #include <QRegularExpression>
@@ -88,10 +89,10 @@ bool Shell::selectWorkspace(Workspace target,WorkspaceReason reason)
     if(focus && !fromBar && isAncestorOf(focus)) workspaceFocus[int(from)]=focus;
     // Mode entry and exit stay in setDesignMode and setEditorMode, in the
     // order the Task 33 selector used: leave the others, then enter.
-    // D-252 S1: the area under the header crossfades (Standard, out) from a
-    // grab of the workspace being left; the switch itself happens at once.
-    const int header=menuWidget()?menuWidget()->geometry().bottom()+1:0;
-    Motion::crossfade(this,[&] {
+    // D-316 (was D-252 S1): the area under the header turns from a picture of
+    // the workspace being left into one of the workspace entered, part by
+    // part; the switch itself happens at once, covered by the first picture.
+    Motion::reshape(this,[&] {
         if(workspaceChrome) workspaceChrome->prepare(target==Workspace::Evolve);
         if(target!=Workspace::Design) setDesignMode(false);
         if(target!=Workspace::Editor) setEditorMode(false);
@@ -100,7 +101,12 @@ bool Shell::selectWorkspace(Workspace target,WorkspaceReason reason)
         refreshEvolveStartPanel();
         if(makerDock) makerDock->setVisible(makerShown);
         keepMakerColumn();
-    },Motion::Standard,false,QPoint(),QRect(0,header,width(),qMax(0,height()-header)));
+    },[this,target] {
+        // What these would otherwise do a moment after the page is shown.
+        if(target==Workspace::Design) settleDesignPage();
+        else if(target==Workspace::Editor) editorWorkspace->settlePage();
+        else if(workspaceChrome) workspaceChrome->updateStart();
+    });
     lastWorkspaceReason=reason;
     // D-258 Task 11: the agent's rings belong to the workspace left; the
     // agent highlights again if it still means them.
@@ -359,6 +365,9 @@ void Shell::refreshWorkspaceBar()
         detail=QDir::toNativeSeparators(loadedModelPath);
     }
     workspaceBar->setLiveModel(name,detail);
+    // D-310: the status bar already says that no model is loaded.
+    if(auto tools=findChild<QToolBar *>("workspace"))
+        for(auto a:tools->actions()) if(tools->widgetForAction(a)==workspaceBar->liveModelWidget()) a->setVisible(!awaitingModel());
     // The title names the document in front: the design in Design, the live
     // model elsewhere. Design used to set it on every render, so the design's
     // name stayed in the title after returning to Evolve with another model.

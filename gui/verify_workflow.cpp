@@ -105,7 +105,7 @@ int verifyWorkflow(Shell &shell, Engine &engine, const QString &directory)
                             engine.ready; }), "engine reached its first boundary");
     check(engine.inputContext() == "file_name" && engine.boundary != "READY_MAIN",
           "the session starts at the engine's file-name prompt, with no model");
-    check(state().startsWith("Input needed"), "the status bar reports input needed");
+    check(state() == "Ready. No model loaded", "the status bar reports a ready engine without a model");
     log << "state at the file-name prompt: " << state() << '\n';
     check(action("stepAction") && !action("stepAction")->isEnabled() &&
           action("refineAction") && !action("refineAction")->isEnabled() &&

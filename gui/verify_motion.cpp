@@ -179,6 +179,7 @@ int verifyMotion(Shell &shell, Engine &engine, const QString &directory)
     };
 
     // 1, 6. Workspace bar pill and the page crossfade, Evolve -> Editor.
+    const int page = Motion::duration(Motion::Emphasis);   // D-316
     auto pill = bar->indicator();
     auto evolveButton = WorkspaceEvidence::barButton(shell, 0), editorButton = WorkspaceEvidence::barButton(shell, 1);
     {
@@ -226,12 +227,12 @@ int verifyMotion(Shell &shell, Engine &engine, const QString &directory)
                << longestFading << " ms\n";
         timing << "workspace pill ended " << pillMs << " ms\n"
                << "workspace crossfade started " << fadeStart << " ms, ended " << fadeMs << " ms, ran " << fadeRun
-               << " ms (budget " << standard + 100 << ")\n";
+               << " ms (budget " << page + 100 << ")\n";
         check(pillMs >= 0 && fadeMs >= 0 && qAbs(pillMs - fadeMs) <= 32 && pill->isHidden() && WorkspaceEvidence::current(shell) == 1,
               QString("workspace pill and page finish together (pill %1 ms, fade %2 ms)").arg(pillMs).arg(fadeMs));
         check(fadeStart >= 0 && fadeStart <= 400, QString("workspace crossfade starts after the first frame, within 400 ms (%1 ms)").arg(fadeStart));
-        check(fadeRun >= standard - 20 && fadeRun <= standard + 100,
-              QString("workspace crossfade runs its full %1 ms once started (%2 ms)").arg(standard).arg(fadeRun));
+        check(fadeRun >= page - 20 && fadeRun <= page + 100,
+              QString("workspace crossfade runs its full %1 ms once started (%2 ms)").arg(page).arg(fadeRun));
         check(longestFading <= 60, QString("no frame stalls the running crossfade over 60 ms (%1 ms)").arg(longestFading));
         check(!evolveButton->property("motionTransit").toBool() && !editorButton->property("motionTransit").toBool(),
               "no button keeps the transit property at rest");
@@ -243,12 +244,12 @@ int verifyMotion(Shell &shell, Engine &engine, const QString &directory)
         const bool midway = pill->moving();
         gesture.invalidate();
         QTest::mouseClick(editorButton, Qt::LeftButton);
-        measure("workspace pill retarget", standard + 100, [&] { return pill->moving(); });
+        measure("workspace pill retarget", page + 100, [&] { return pill->moving(); });
         check(midway && WorkspaceEvidence::current(shell) == 1 && editorButton->isDown() == false
                   && pill->destination() == pill->restingRect(editorButton) && pill->isHidden(),
               "workspace pill: a second click mid-transition ends on the second target");
         WorkspaceEvidence::userSwitch(shell, 0);
-        QTest::qWait(standard + 100);
+        QTest::qWait(page + 400);
     }
     // A shared end time alone misses a highlight that leads the page.
     // Check every direction, including leaving Design via the Evolve layout.
@@ -256,12 +257,12 @@ int verifyMotion(Shell &shell, Engine &engine, const QString &directory)
         const int source = WorkspaceEvidence::current(shell);
         const QRectF from = pill->restingRect(WorkspaceEvidence::barButton(shell, source));
         click(WorkspaceEvidence::barButton(shell, target), pill);
-        QPointer<QWidget> page = Motion::crossfadeOverlay(&shell);
-        bool aligned = page && pill->current() == from;
+        QPointer<QWidget> sheet = Motion::crossfadeOverlay(&shell);
+        bool aligned = sheet && pill->current() == from;
         int frames = 0;
         double previous = 0;
-        while (page && pill->moving() && gesture.elapsed() < standard + 3000) {
-            const double painted = page->property("pagePainted").toDouble();
+        while (sheet && pill->moving() && gesture.elapsed() < standard + 3000) {
+            const double painted = sheet->property("pagePainted").toDouble();
             const double expected = from.x() + (pill->destination().x() - from.x()) * Motion::easeInOutCubic(painted);
             if (qAbs(pill->current().x() - expected) > 0.01) aligned = false;
             if (painted > previous) ++frames;
@@ -320,7 +321,7 @@ int verifyMotion(Shell &shell, Engine &engine, const QString &directory)
     // 1. Design task underline.
     {
         WorkspaceEvidence::userSwitch(shell, 2);
-        QTest::qWait(standard + 100);
+        QTest::qWait(page + 400);
         auto tabs = shell.findChild<QTabBar *>("designRibbonTabs");
         auto underline = indicatorNamed(&shell, "designTaskUnderline");
         if (tabs && underline && tabs->count() > 1 && tabs->isVisible()) {
@@ -336,7 +337,7 @@ int verifyMotion(Shell &shell, Engine &engine, const QString &directory)
             log << "NOTE Design task underline not reachable in this layout\n";
         }
         WorkspaceEvidence::userSwitch(shell, 0);
-        QTest::qWait(standard + 100);
+        QTest::qWait(page + 400);
     }
 
     // 3. Dispatch is not delayed by a running transition.
@@ -376,12 +377,12 @@ int verifyMotion(Shell &shell, Engine &engine, const QString &directory)
     }
     // 4. Buttons the engine locks: no visible change in a short command.
     QList<QWidget *> locked;
-    for (auto action : {"runAction", "refineAction", "stopAction"})
+    for (auto action : {"runAction", "refineAction"})
         if (auto a = shell.findChild<QAction *>(action))
             for (auto o : a->associatedObjects())
                 if (auto b = qobject_cast<QToolButton *>(o); b && b->isVisible()) { locked << b; break; }
     if (auto count = shell.findChild<QWidget *>("runCount"); count && count->isVisible()) locked << count;
-    check(locked.size() == 4, QString("Run, Refine, Stop and the run count are visible (%1)").arg(locked.size()));
+    check(locked.size() == 3, QString("Run, Refine and the iteration count are visible (%1)").arg(locked.size()));
     auto looks = [&] {
         QList<QImage> images;
         for (auto w : locked) {

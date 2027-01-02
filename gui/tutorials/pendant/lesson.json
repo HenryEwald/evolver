@@ -167,8 +167,8 @@
       "target": "evolve.consoleInput",
       "solution": "bond_Liquid := 3.1; hessian; hessian; hessian; hessian; hessian",
       "manual": {
-        "page": "../gui/user-guide.html#stability",
-        "label": "User guide: Stability tools"
+        "page": "onset.htm#drop-limit",
+        "label": "Bracket the limiting load"
       },
       "hints": [
         "This is the same work as in the last step, at a slightly larger load."

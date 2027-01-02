@@ -35,8 +35,12 @@ bool SceneRenderer::initialize(QString *failure)
         !legacyProgram.addShaderFromSourceCode(QOpenGLShader::Fragment,
             "varying vec3 rgb; varying vec3 modelPos; varying float brightness; uniform float opacity; uniform vec4 clipPlane; uniform float clipping;"
             "uniform float tint; uniform vec3 frontTint; uniform vec3 backTint;"
+            "uniform vec3 frontLine; uniform float frontAt; uniform vec3 glint;"
             "void main(){if(clipping>0.5 && dot(clipPlane.xyz,modelPos)>clipPlane.w)discard;vec3 base = tint > 0.5 ? (gl_FrontFacing ? frontTint : backTint)*brightness : rgb;"
-            "gl_FragColor=vec4(base,opacity);}") ||
+            // D-316: nothing beyond the front; a soft, lit edge behind it.
+            "float ahead=frontAt*1.34-dot(frontLine,vec3(gl_FragCoord.xy,1.0));if(ahead<=0.0)discard;"
+            "float solid=min(ahead/0.34,1.0);"
+            "gl_FragColor=vec4(mix(glint,base,frontAt<1.0?solid:1.0),opacity*(frontAt<1.0?solid:1.0));}") ||
         !legacyProgram.link());
     const QString legacyLog=legacyProgram.log();
     // VD-5: Studio is optional; the unchanged headlight remains the fallback.
@@ -72,6 +76,30 @@ bool SceneRenderer::initialize(QString *failure)
     }
     if(!studioReady) studioFailure="Studio lighting unavailable; using Legacy: "+studioProgram.log();
     else if(!legacyReady) studioFailure="Legacy lighting unavailable; using Studio: "+legacyLog;
+    // D-313: an entrance is decoration, so without this program a model simply appears.
+    revealProgram.addShaderFromSourceCode(QOpenGLShader::Vertex,
+        "attribute vec3 position; attribute vec3 normal; uniform mat4 projection; uniform mat4 modelview; uniform mat4 normals;"
+        "uniform float part; uniform float edgePixels; varying vec3 eyeNormal; varying float dense;"
+        "void main(){vec3 raw=(normals*vec4(normal,0.0)).xyz;float len=length(raw);"
+        "eyeNormal=len>0.0?raw/len:vec3(0.0,0.0,1.0);gl_Position=projection*(modelview*vec4(position,1.0));dense=1.0;"
+        // Drawn again over itself, a line needs a hair of depth to win.
+        "if(part>0.5)gl_Position.z-=0.00002*gl_Position.w;"
+        "if(part<1.5 && edgePixels>0.0 && len>0.0){float px=edgePixels/gl_Position.w;"
+        "dense=max(0.10,max(smoothstep(3.0,9.0,px*sqrt(abs(raw.z))),smoothstep(20.0,40.0,px*sqrt(len))));}}");
+    revealProgram.addShaderFromSourceCode(QOpenGLShader::Fragment,
+        "varying vec3 eyeNormal; varying float dense; uniform float part; uniform vec3 line; uniform float wire; uniform float film;"
+        "uniform vec3 topColor; uniform vec3 bottomColor; uniform vec3 outline; uniform float windowHeight; uniform float soft;"
+        // How much of a place the front has passed; 0 at front=0, 1 at front=1 everywhere. No softness: a plain fade.
+        "float passed(float s,float front){if(soft<=0.0)return front;float f=front*(1.0+soft);return 1.0-smoothstep(f-soft,f,s);}"
+        "void main(){float s=clamp(dot(line,vec3(gl_FragCoord.xy,1.0)),0.0,1.0);float shown=passed(s,film);"
+        "if(part<0.5){vec3 back=mix(bottomColor,topColor,clamp(gl_FragCoord.y/windowHeight,0.0,1.0));"
+        "gl_FragColor=vec4(back,1.0-shown);}"
+        "else if(part<1.5)gl_FragColor=vec4(outline,dense*passed(s,wire)*(1.0-shown));"
+        "else{float d=(s-film*(1.0+soft)+0.55*soft)/(0.42*soft);float band=exp(-d*d)*smoothstep(0.0,0.08,film)*(1.0-smoothstep(0.92,1.0,film));"
+        "float thick=1.1*abs(eyeNormal.z)+1.6*s+0.5*eyeNormal.x;"
+        "vec3 hue=0.5+0.5*cos(6.28318*(thick+vec3(0.0,0.33,0.67)));"
+        "gl_FragColor=vec4(hue,0.38*band*shown);}}");
+    revealProgram.link();
     if (!backgroundBuffer.create() || !sceneBuffer.create() || !designBuffer.create() || !hoverBuffer.create()) {
         *failure = "Cannot create GPU geometry buffer";
         return false;
@@ -454,7 +482,7 @@ void SceneRenderer::fadeDenseEdges(const Camera &camera,const QMatrix4x4 &projec
 void SceneRenderer::destroy()
 {
     hoverBuffer.destroy();hoverFloats=0;hoverDirty=false;hoverPoints.clear();
-    designBuffer.destroy();sceneBuffer.destroy();backgroundBuffer.destroy();studioProgram.removeAllShaders();studioFailure.clear();drawing=&legacyProgram;
+    designBuffer.destroy();sceneBuffer.destroy();backgroundBuffer.destroy();studioProgram.removeAllShaders();revealProgram.removeAllShaders();studioFailure.clear();drawing=&legacyProgram;
     legacyProgram.removeAllShaders();
     snapshot_ = nullptr;
     sceneDirty = true;
@@ -483,6 +511,7 @@ void SceneRenderer::begin()
         drawing->setUniformValue("keyDirection",QVector3D(-.4f,-.5f,.75f).normalized());
         drawing->setUniformValue("fillDirection",QVector3D(.5f,.3f,.6f).normalized());drawing->setUniformValue("clipping",0.f);
     }
+    if(drawing==&legacyProgram){drawing->setUniformValue("frontLine",QVector3D());drawing->setUniformValue("frontAt",2.f);}
     drawing->setUniformValue("opacity",1.f);drawing->setUniformValue("tint",0.f);drawing->setUniformValue("pointSize",1.f);
     if(drawing==&studioProgram)drawing->setUniformValue("edgePixels",0.f);
     for(const char *name:{"position","normal","color","shaded"})drawing->enableAttributeArray(name);
@@ -584,6 +613,46 @@ void SceneRenderer::paint(const Camera &camera,const QMatrix4x4 &projection,cons
     }
     glDisable(GL_CULL_FACE);end();drawing=&legacyProgram;
 }
+void SceneRenderer::paintReveal(const Reveal &r,const Camera &camera,const QMatrix4x4 &projection,double dpr)
+{
+    if(!revealProgram.isLinked())return;
+    const auto color=[](const QColor &c){return QVector3D(c.redF(),c.greenF(),c.blueF());};
+    drawing=&revealProgram;begin();
+    drawing->setUniformValue("line",r.line);drawing->setUniformValue("soft",r.sweep?.34f:0.f);
+    drawing->setUniformValue("wire",float(r.wire));drawing->setUniformValue("film",float(r.film));
+    drawing->setUniformValue("topColor",color(r.top));drawing->setUniformValue("bottomColor",color(r.bottom));
+    drawing->setUniformValue("outline",color(r.outline));drawing->setUniformValue("windowHeight",float(r.pixels.height()));
+    glDisable(GL_CULL_FACE);glEnable(GL_BLEND);blendOver();glDepthMask(GL_FALSE);
+    // 1. The background comes back over everything the front has not passed.
+    const QMatrix4x4 identity;
+    QVector<float> quad;
+    for(auto p:{QPointF(-1,-1),QPointF(1,-1),QPointF(1,1),QPointF(-1,-1),QPointF(1,1),QPointF(-1,1)})
+        quad<<float(p.x())<<float(p.y())<<0.f<<0.f<<0.f<<0.f<<0.f<<0.f<<0.f<<0.f;
+    glDisable(GL_DEPTH_TEST);
+    for(const char *name:{"projection","modelview","normals"})drawing->setUniformValue(name,identity);
+    drawing->setUniformValue("part",0.f);
+    if(backgroundBuffer.bind()) {
+        backgroundBuffer.allocate(quad.constData(),int(quad.size()*sizeof(float)));
+        draw(0,int(quad.size()),GL_TRIANGLES);backgroundBuffer.release();
+    }
+    glEnable(GL_DEPTH_TEST);
+    if(r.sweep && sceneBuffer.bind()) {
+        drawing->setUniformValue("projection",projection);drawing->setUniformValue("modelview",camera.modelView());
+        drawing->setUniformValue("normals",camera.axisRotation()*camera.modelView());
+        // 2. The glint, on the surface only (the scene's fills lie a step behind).
+        glDepthFunc(GL_LEQUAL);
+        glBlendFuncSeparate(GL_SRC_ALPHA,GL_ONE,GL_ZERO,GL_ONE);
+        drawing->setUniformValue("part",2.f);draw(0,facetFloats,GL_TRIANGLES);
+        // 3. The outline ahead of it, hidden where the finished surface hides it.
+        blendOver();
+        GLint view[4]={0,0,0,0};glGetIntegerv(GL_VIEWPORT,view);
+        const double perEye=projection.row(1).toVector3D().length()*view[3]/2/qMax(.1,dpr);
+        drawing->setUniformValue("edgePixels",float(perEye*std::sqrt(std::cbrt(std::abs(camera.modelView().determinant())))));
+        drawing->setUniformValue("part",1.f);draw(facetFloats,edgeFloats+classFloats,GL_LINES);
+        glDepthFunc(GL_LESS);sceneBuffer.release();
+    }
+    glDepthMask(GL_TRUE);glDisable(GL_BLEND);end();drawing=&legacyProgram;
+}
 // Keeps the framebuffer opaque. With one factor for colour and alpha, each
 // translucent layer lowers the alpha, and the window behind shows through (FIX-183).
 void SceneRenderer::blendOver()
@@ -638,16 +707,25 @@ void SceneRenderer::paintDesign(const Fluid::DesignScene &scene,const Camera &ca
         if(offsetFill){glEnable(GL_POLYGON_OFFSET_FILL);glPolygonOffset(1,1);}
         else glDisable(GL_POLYGON_OFFSET_FILL);
         glEnable(GL_BLEND);blendOver();
+        const bool arriving=drawing==&legacyProgram && designFront.film<1;
+        const auto front=[&](float at) {
+            if(!arriving)return;
+            const auto &c=designFront.glint;
+            drawing->setUniformValue("frontLine",designFront.line);drawing->setUniformValue("frontAt",at);
+            drawing->setUniformValue("glint",QVector3D(c.redF(),c.greenF(),c.blueF()));
+        };
+        front(designFront.film);
         for(int i=0;i<ordered.size();) {
             int end=i+1;const float alpha=ordered[i]->rgba[3];while(end<ordered.size()&&ordered[end]->rgba[3]==alpha)++end;
             glDepthMask(alpha==1?GL_TRUE:GL_FALSE);drawing->setUniformValue("opacity",alpha);draw(i*30,(end-i)*30,GL_TRIANGLES);i=end;
         }
-        glDepthMask(GL_TRUE);glDisable(GL_BLEND);glDisable(GL_POLYGON_OFFSET_FILL);drawing->setUniformValue("opacity",1.f);
+        glDepthMask(GL_TRUE);if(!arriving)glDisable(GL_BLEND);glDisable(GL_POLYGON_OFFSET_FILL);drawing->setUniformValue("opacity",1.f);
+        front(designFront.wire);
         int offset=int(ordered.size())*30;
         for(auto list:{&scene.lines,&scene.pinnedLines,&scene.meshLines,&scene.contactLines,&scene.windowLines}) {
             glLineWidth(list==&scene.pinnedLines?3.f:list==&scene.windowLines?float(2*dpr):1.f);draw(offset,int(list->size())*20,GL_LINES);offset+=int(list->size())*20;
         }
-        glLineWidth(1);designBuffer.release();
+        glLineWidth(1);glDisable(GL_BLEND);designBuffer.release();
     }
     end();
 }

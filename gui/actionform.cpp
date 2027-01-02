@@ -21,7 +21,7 @@
 #include "settings/settingsstore.h"
 #include <QCheckBox>
 #include <QComboBox>
-#include <QDesktopServices>
+#include "manualbrowser.h"
 #include <QDialogButtonBox>
 #include <QDir>
 #include <QFileDialog>
@@ -263,7 +263,7 @@ ActionForm::ActionForm(const ActionSpec &action,Shell *owner,QWidget *parent)
     Theme::setRole(manualButton,"help","book-open");
     manualButton->setEnabled(!manual.isEmpty());
     connect(manualButton,&QPushButton::clicked,this,[manual] {
-        if(!manual.isEmpty()) QDesktopServices::openUrl(QUrl(manual));
+        if(!manual.isEmpty()) ManualBrowser::open(QUrl(manual));
     });
     auto manualText=new QLabel(manual.isEmpty()?
         QString("No local manual page found for %1").arg(action.manualFile):

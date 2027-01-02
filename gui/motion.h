@@ -1,7 +1,7 @@
 // gui/motion.h
 #pragma once
 // Motion and polish (D-252, planning/gui/motion-preview/motion-plan.md): the
-// one vocabulary every interface animation uses. Five durations, two curves,
+// one vocabulary every interface animation uses. Six durations, two curves,
 // one travel distance and one exit factor. Call sites never write a literal
 // millisecond count; they ask duration(token) so the user's mode applies.
 //
@@ -22,7 +22,8 @@ class QVariantAnimation;
 namespace Motion {
 
 enum class Mode { Full, Reduced, Off };
-enum Token { Fast, Standard, Emphasis, Camera, Flash };
+// Entrance is a model arriving in Evolve (D-313), played on a FrameClock.
+enum Token { Fast, Standard, Emphasis, Camera, Flash, Entrance };
 
 // Tokens in milliseconds at scale 1 in Full mode.
 int base(Token token);

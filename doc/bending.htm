@@ -1,0 +1,80 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Compare bending methods on a sphere</title></head>
+<body>
+<p><a href="portfolio.htm">Field guide</a> / <a href="#choose-bend">Choose a method</a> / <a href="#mesh-limit">Mesh limit</a> / <a href="#solver-help">Solver trouble</a></p>
+<h1 id="sphere-test">Does the bending integral approach 4&pi;?</h1>
+<p>For a smooth sphere, H = (k<sub>1</sub> + k<sub>2</sub>)/2 = 1/R. Multiply H&sup2; by area 4&pi;R&sup2; and the radius cancels. This gives a scale-independent check on the integral of squared mean curvature. If your reference uses (2H)&sup2;, expect four times the value.</p>
+<p>Save a copy of <b>cube.fe</b> under a new name. Insert these declarations before <code>vertices</code>. Keep unit tension and the original unit volume target. Both methods observe the very same area-minimizing mesh.</p>
+<pre>quantity bend info_only method star_sq_mean_curvature global
+quantity projected info_only method star_perp_sq_mean_curvature global</pre>
+<h2 id="choose-bend">Which curvature do you need?</h2>
+<table width="97%" cellpadding="8" cellspacing="2">
+<tr bgcolor="#dce8f1"><th>Question</th><th>Choice and assumptions</th></tr>
+<tr bgcolor="#e0efea"><td>Where does the surface bend?</td><td>Inspect <a href="elements.htm#mean_curvature">mean_curvature</a> by vertex. Squaring an unweighted average loses local variations and ignores patch areas.</td></tr>
+<tr bgcolor="#e4edf4"><td>How much does it bend overall?</td><td>Use <a href="quants.htm#star_sq_mean_curvature">star_sq_mean_curvature</a> for a squared curvature integral with a Hessian and zero preferred curvature.</td></tr>
+<tr bgcolor="#e0efea"><td>Does curvature agree with normal motion?</td><td><a href="quants.htm#star_perp_sq_mean_curvature">star_perp_sq_mean_curvature</a> uses the area gradient along the volume gradient. It also supports preferred curvature via <code>h_zero</code>. Check orientation before assigning a signed target.</td></tr>
+</table>
+<p>Both star methods treat boundary edges as mirror planes. An open rim may need different physics. Start on the closed sphere so boundary assumptions cannot mask a normalization error.</p>
+<h2 id="mesh-limit">Separate solver error from mesh error</h2>
+<p>Load the edited copy. Enter this warm-up once.</p>
+<pre>g 10
+r
+g 10</pre>
+<p>Now enter the next block three times, recording both quantities and actual volume after each pass. Each refinement divides every triangle into four. The first pass ends with 384 facets.</p>
+<pre>r
+g 10
+hessian
+hessian
+print facet_count
+Q
+v</pre>
+<table width="97%" cellpadding="7" cellspacing="2">
+<tr bgcolor="#dce8f1"><th>Facets</th><th>Area</th><th>bend</th><th>projected</th><th>Gap</th></tr>
+<tr bgcolor="#e0efea"><td>384</td><td>4.853476</td><td>12.366072</td><td>12.698043</td><td>0.331972</td></tr>
+<tr bgcolor="#e4edf4"><td>1536</td><td>4.840407</td><td>12.515808</td><td>12.600035</td><td>0.084226</td></tr>
+<tr bgcolor="#e0efea"><td>6144</td><td>4.837089</td><td>12.553686</td><td>12.574925</td><td>0.021239</td></tr>
+<tr><td>Smooth sphere</td><td>4.835976</td><td>12.566371</td><td>12.566371</td><td>0</td></tr>
+</table>
+<p>In 2.70a the actual volume printed as 1 throughout these measurements. At 384 facets the second Newton correction changed area by about 1.5 &times; 10<sup>&minus;11</sup>, yet <b>bend</b> still missed 4&pi; by 0.2003. Halving the typical edge length cut the difference between methods by about four each time. The observed gap uses unrounded values. It is no general error bound.</p>
+<h2 id="turn-on-bend">Make one term contribute to energy</h2>
+<p>Reload the edited file and repeat the warm-up and just <b>one</b> refinement block. Predict the energy before moving any vertices. At modulus 0.01 the added term should cost 0.123661.</p>
+<pre>bend.modulus := 0.01
+set bend energy
+recalc
+print total_energy
+Q</pre>
+<p>The total becomes <b>4.97713716</b>. Q reports the scaled contribution for bend and the unchanged 12.698043 for projected. Further motion now optimizes area plus bending. Leave the other estimator as a measurement to avoid charging twice. With physical tension, the modulus multiplying this dimensionless integral has units of energy.</p>
+<p>Continue with the active term. Compare the area, the weighted quantity and their sum after relaxation.</p>
+<pre>g 10
+hessian
+hessian
+v
+Q
+print total_area
+print total_energy
+eigenprobe 0</pre>
+<p>For a second run, reload the 384-facet state before activation, or rebuild it from the edited file. In the activation block replace both occurrences of <code>bend</code> with <code>projected</code>. Repeat the relaxation above.</p>
+<table width="97%" cellpadding="7" cellspacing="2">
+<tr bgcolor="#dce8f1"><th>Active method</th><th>Initial energy</th><th>Final area</th><th>Added cost</th><th>Final energy</th></tr>
+<tr bgcolor="#e0efea"><td>bend</td><td>4.97713716</td><td>4.85327297</td><td>0.12365990</td><td>4.97693287</td></tr>
+<tr bgcolor="#e4edf4"><td>projected</td><td>4.98045688</td><td>4.85325541</td><td>0.12697463</td><td>4.98023004</td></tr>
+</table>
+<p>Both runs ended at volume 1 with 193 positive modes and none at or below zero. Compare each final energy to its own initial value. The two methods assign different costs even before the first vertex moves.</p>
+<h2 id="preferred-sign">Which sign matches the sphere?</h2>
+<p>In another copy add <code>parameter h_zero = 0</code> before both reporting declarations. Reload, warm up and run one refinement block. Keep both quantities <code>info_only</code>. Test the approximate sphere curvature and its negative without moving any vertices.</p>
+<pre>h_zero := 1.612
+recalc
+Q
+h_zero := -1.612
+recalc
+Q</pre>
+<p>Here <b>projected</b> falls from 12.698043 to 0.000146 at the positive target and rises to 50.619885 at the negative target. The small residual reflects the discrete curvatures and the rounded target. <b>bend</b> stays at 12.366072 because it ignores this parameter. If the opposite sign gives the small result on your model, check facet orientation before changing the target.</p>
+<p>As a check on the <a href="quants.htm#star_perp_sq_mean_curvature">vertex formula</a>, average the two shifted results. The cross terms cancel, leaving the unshifted integral plus 1.612&sup2; times total area.</p>
+<h2 id="solver-help">What should I try next?</h2>
+<ul>
+<li><b>Newton raises energy.</b> Save the failed result separately. Check actual and target volume with <code>v</code>. Restoring feasibility can cost area. From a saved good state try short gradient runs to establish pressures, then <a href="commands.htm#hessian_seek">hessian_seek</a> to search along the Newton direction. In Learn try <b>Hessian step fails or makes it worse</b>.</li>
+<li><b>A negative mode persists.</b> Check stationarity first. Compare <a href="modes.htm#two-pushes">both signs of a small displacement</a> from the same state. Check constraints on each branch. Near zero, test for rigid motions and repeat on a finer mesh.</li>
+<li><b>Area settles but bending jumps.</b> Check <a href="physics.htm#shape-check">triangle quality</a>, especially at short edges and boundaries. Save a copy before changing connectivity. Re-equilibrate at each resolution and compare the integral you actually need. In Learn try <b>Refine and clean a mesh</b>.</li>
+</ul>
+<p><a href="labs.htm#newton-lab">Newton accuracy lab</a> / <a href="energies.htm#energy">Energy reference</a> / <a href="physics.htm#quantity-pair">Check a modulus</a></p>
+</body></html>

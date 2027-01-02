@@ -1,0 +1,137 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Experiments in surface energy</title></head>
+<body>
+<a href="portfolio.htm">Field guide</a> &nbsp; / &nbsp; <a href="#mesh-tools">Mesh tools</a> &nbsp; / &nbsp; <a href="#rings-lab">Two rings</a>
+ &nbsp; / &nbsp; <a href="#newton-lab">Newton steps</a>
+<h1 id="cube-lab">01 &nbsp; Why does a cube round off?</h1>
+<table cellpadding="10" bgcolor="#e0efea" width="97%"><tr>
+<td><img src="cubebare.gif" alt="Numbered edges and vertices of the initial cube"></td>
+<td><b>Question</b><p>If a drop can change shape but must keep its volume, how much area can it lose?</p>
+Open a fresh <b>fe/cube.fe</b> in Evolve. Use the Console to enter each command on its own line. These experiments change the active model.</td>
+</tr></table>
+<p>New to datafiles? <a href="construction.htm#signed-volume">Check a body by hand</a> before evolving.</p>
+<h2 id="energy-budget">The energy budget</h2>
+<p>Each triangle contributes its area times its <a href="energies.htm#surface tension">surface tension</a>.
+Here the tension is one and no other energy acts, so the area and energy columns agree.
+The unit cube starts with six square faces and volume one. Without a volume requirement the surface could shrink away.</p>
+<p>Among closed surfaces of a given volume the sphere has least area. Solve
+V = 4&pi;R<sup>3</sup>/3 for R and substitute into A = 4&pi;R<sup>2</sup>.
+This gives <b>A = (36&pi;V<sup>2</sup>)<sup>1/3</sup></b>, about <b>4.83598</b> at V = 1.
+That gives us an independent target for this model.</p>
+<h2>Run, measure, then change the mesh</h2>
+<pre>g 10
+c
+v
+r
+c
+g 10
+v</pre>
+<p><a href="single.htm#g">g 10</a> takes ten descent steps. Imagine all free vertex coordinates collected in a vector x.
+For a small displacement d the first change in energy is approximately &nabla;E &middot; d.
+A downhill move makes this negative. The volume condition restricts the direction so that
+&nabla;V &middot; d is approximately zero. A finite step can still change volume, so Evolver corrects the error.
+See <a href="iterate.htm#iteration step">iteration mechanics</a> and <a href="iterate.htm#optimizing scale">step length</a>.</p>
+<table width="97%" cellpadding="7" cellspacing="2">
+<tr bgcolor="#c8e4dd"><th>2.70a run</th><th>Facets</th><th>Energy</th><th>Actual volume</th></tr>
+<tr bgcolor="#edf3f1"><td>After ten steps</td><td>24</td><td>5.11249</td><td>1</td></tr>
+<tr bgcolor="#edf3f1"><td>Refined, ten more steps</td><td>96</td><td>4.90465</td><td>1.0000000043</td></tr></table>
+<p>Use <a href="single.htm#c">c</a> for element counts and <a href="single.htm#v">v</a> for target and actual volume.
+The final volume error is about 4.3 &times; 10<sup>&minus;9</sup>. The area is still about 1.42% above the sphere.
+These measure different errors. A precise volume alone says little about shape accuracy.</p>
+<h2 id="mesh-tools">Mesh tools for a stalled run</h2>
+<p><a href="construction.htm#practice-refine">Find the interactive refinement lesson</a> or <a href="construction.htm#ring-chords">predict the length of a refined chord</a>.</p>
+<p><b>Same energy for several steps?</b> Check the reported scale and volume. On the coarse cube the scale reaches zero.
+The vertices have little room to improve the shape with those triangles.</p>
+<ul>
+<li><a href="single.htm#r">r &middot; Refine</a> splits each eligible linear triangle into four. On this cube the new midpoints initially lie on the same flat surface.
+Subsequent descent can move them. Two rounds can cost sixteen times as many facets.</li>
+<li><a href="single.htm#u">u &middot; Equiangulate</a> tries swapping shared diagonals to improve triangle angles.
+Use it to address poor shapes. On a nonplanar patch the other diagonal changes the surface. Recheck energy and volume.</li>
+<li><a href="commands.htm#hessian">Hessian</a> uses energy curvature for a Newton step near a stationary point.
+A slender or degenerate mesh can make the linear solve unreliable. Inspect the mesh first.</li>
+</ul>
+<p><b>Try it.</b> Repeat <code>r</code>, <code>g 10</code> and <code>v</code>. Compare the area gap with the previous gap.
+Also run more steps on the same mesh to separate incomplete relaxation from discretization error.</p>
+<p><a href="cube.htm">How the cube is assembled</a> &nbsp; / &nbsp; <a href="portfolio.htm">Field guide</a></p>
+<hr>
+<h1 id="rings-lab">02 &nbsp; Why does a film form a neck?</h1>
+<table cellpadding="10" bgcolor="#f4e6ce" width="97%"><tr>
+<td><img src="catbare.gif" alt="A cylindrical mesh spanning two boundary rings"></td>
+<td>Open a fresh <b>fe/cat.fe</b>. The two circular rims hold the film open. There is no enclosed body to keep inflated.
+Predict what happens to the middle when the surface relaxes.</td>
+</tr></table>
+<h2>The two costs of narrowing</h2>
+<p>A horizontal circle of radius r has circumference 2&pi;r. A narrow band along the film has sloping width
+&radic;(1 + (dr/dz)<sup>2</sup>) dz. Multiply them to get its area.
+A smaller radius saves area, but a steep slope costs area. The stationary profile balances both effects.</p>
+<p>For equal rings centered about z = 0 the smooth solution is a <a href="catenoid.htm">catenoid</a>,
+<b>r(z) = b cosh(z/b)</b>. At the middle cosh(0) = 1, so b is the neck radius.
+At height 1 and ring radius 2 the equation is 2 = b cosh(1/b). The wider solution has b about 1.697.</p>
+<h2>Measure the narrowest ring</h2>
+<pre>rmax := 2
+recalc
+r
+g 10
+r
+g 10
+print min(vertex,sqrt(x^2+y^2))</pre>
+<p>The supplied radius starts close to the critical value. Increase it to give the neck room.
+Run <code>recalc</code> immediately so the boundary coordinates reflect the new radius before refinement.
+The final expression measures the smallest distance of a vertex from the z axis.</p>
+<p>In a 2.70a run the first ten steps ended at area <b>23.82705</b>.
+The second set began at <b>23.95986</b> after one step and ended at <b>23.92910</b>, with a minimum radius of <b>1.68019</b>.
+New boundary vertices follow the circle. Replacing a chord by two shorter chords increases the represented rim length.
+Compare descent steps on each mesh separately.</p>
+<h2>Stationary or stable?</h2>
+<p>For a second experiment, keep both rims fixed and <a href="modes.htm#thin-film">start on the thin catenoid in Learn</a>. Watch how a single negative mode leads to two different shapes.</p>
+<p>A stationary film has zero first variation for allowed small displacements. Curvature of the energy along those displacements determines whether a perturbation grows.
+A negative eigenvalue of the constrained Hessian identifies a downhill mode. Near zero, refine and check for symmetries before drawing conclusions.</p>
+<p>Continue with the <a href="eigentut.htm">eigenvalue tutorial</a>. Its <code>catbody.fe</code> example adds a body, so check which volume changes are allowed before comparing modes.</p>
+<p><a href="#cube-lab">Return to the cube</a> &nbsp; / &nbsp; <a href="portfolio.htm">Field guide</a></p>
+<hr>
+<h1 id="newton-lab">03 &nbsp; How many digits should I trust?</h1>
+<p>Return to the <a href="#cube-lab">unit cube</a> to separate two questions.
+How well have we minimized energy on this mesh? How well does the mesh represent a smooth sphere?</p>
+<h2>From a slope to a step</h2>
+<p>Imagine moving along a single allowed coordinate s. Near the current position
+approximate the energy by a parabola, E(s) &#8776; E(0) + ms + ks<sup>2</sup>/2.
+The slope m tells you which way is downhill. The curvature k tells you how fast that slope changes.
+If k is positive, setting the derivative m + ks to zero gives <b>s = &minus;m/k</b>.
+For example, m = &minus;0.06 and k = 3 predict a step of 0.02. With the same slope and k = 0.03 the prediction jumps to 2.
+At that distance the local parabola may describe the surface poorly.</p>
+<p>In many coordinates the curvature becomes the <a href="eigentut.htm#hessian intro">Hessian matrix</a> H.
+In local coordinates that respect the constraints, Newton's equation is H d = &minus;&nabla;E.
+The off-diagonal entries express how moving one coordinate affects the slope of another.
+A negative curvature direction can lead a Newton step toward a saddle.</p>
+<h2>Compare two corrections</h2>
+<p>Open a fresh <b>fe/cube.fe</b>. The first three lines reproduce the relaxed 96-facet mesh.
+Then take one <a href="commands.htm#hessian">Newton step</a> at a time and inspect the volume.</p>
+<pre>g 10
+r
+g 10
+hessian
+v
+hessian
+v</pre>
+<table width="97%" cellpadding="7" cellspacing="2">
+<tr bgcolor="#c8e4dd"><th>Stage</th><th>Energy</th><th>Decrease</th></tr>
+<tr bgcolor="#edf3f1"><td>After descent</td><td>4.90465376265612</td><td>&mdash;</td></tr>
+<tr bgcolor="#edf3f1"><td>First correction</td><td>4.90452354363368</td><td>1.30 &times; 10<sup>&minus;4</sup></td></tr>
+<tr bgcolor="#edf3f1"><td>Second correction</td><td>4.90452354246968</td><td>1.16 &times; 10<sup>&minus;9</sup></td></tr>
+</table>
+<p>The last volume printed as 1 in this 2.70a run. The energy changed by roughly a billionth,
+yet it remains about 0.069 above the sphere value. To investigate that larger discrepancy,
+<a href="single.htm#r">refine</a> again and relax. Compare at the same target volume.</p>
+<h2>Which step should I use?</h2>
+<ul>
+<li><a href="single.htm#g">g</a> is a useful first choice when the shape is still changing rapidly.</li>
+<li><a href="commands.htm#hessian">hessian</a> takes one Newton step. A warning about an indefinite matrix can accompany a move.
+Inspect the result and avoid blindly repeating the command.</li>
+<li><a href="commands.htm#hessian_seek">hessian_seek</a> searches along the proposed direction for a step length.
+<a href="toggle.htm#check_increase">check_increase</a> controls rejection of energy increases for the full Hessian step.</li>
+</ul>
+<p><a href="physics.htm#shape-check">Continue this cube experiment</a> with edge lengths, pressure, mean curvature and a count of unstable modes.</p>
+<p>To investigate stability, study the <a href="eigentut.htm#eigenvalues">eigenvalues</a> of the allowed modes.
+A small energy change alone cannot establish a minimum. Try <a href="onset.htm#equal-pressure">releasing volume at zero pressure</a>.</p>
+<p><a href="portfolio.htm">Field guide</a> &nbsp; / &nbsp; <a href="#rings-lab">Two rings</a></p>
+</body></html>

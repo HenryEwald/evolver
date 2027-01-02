@@ -13,6 +13,7 @@ public:
     void populate(QMenu *view, QToolButton *section, Shell &shell);
     void sync(const ViewPresentation &, bool hasModel, int spaceDimension, bool sectionAvailable);
     void reposition();
+    void applyArrival();          // D-313: slides up from below the view with a new model
     void setDesignCompact(bool);
     void setCollapsed(bool);      // D-275 Task 11: viewport/hudCollapsed
     QSize expandedSizeHint() const;
@@ -29,6 +30,7 @@ private:
     QToolButton *collapse=nullptr;
     QAction *collapseAction=nullptr;
     bool collapsed=false,designCompact=false;
+    QPoint resting;               // where the bar ends up
     QToolButton *button(QAction *, const QString &icon);
     void group();
     bool groupNext=false;

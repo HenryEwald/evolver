@@ -13,7 +13,7 @@
 
 #include <QAction>
 #include <QApplication>
-#include <QDesktopServices>
+#include "manualbrowser.h"
 #include <QDir>
 #include <QHBoxLayout>
 #include <QHideEvent>
@@ -284,16 +284,17 @@ void LearnWindow::openResult(const Match &match)
     } else if (match.kind == Match::Control) {
         if (const auto *control = Help::find(match.id)) showGuide(*control);
     } else {
-        QUrl url = QUrl::fromLocalFile(QDir(results_->manual().directory()).filePath(match.id.section('#', 0, 0)));
-        url.setFragment(match.id.section('#', 1));
-        openUrl(url);
+        ActionSpec spec;
+        spec.manualFile = match.id.section('#', 0, 0);
+        spec.manualAnchor = match.id.section('#', 1);
+        openUrl(QUrl(Actions::manualUrl(spec, results_->manual().directory())));
     }
 }
 
 void LearnWindow::openUrl(const QUrl &url)
 {
     if (openManual) openManual(url);
-    else QDesktopServices::openUrl(url);
+    else ManualBrowser::open(url);
 }
 
 bool LearnWindow::eventFilter(QObject *watched, QEvent *event)

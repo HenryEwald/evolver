@@ -1,0 +1,89 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Gravity and missing walls</title></head>
+<body>
+<p><a href="portfolio.htm">Field guide</a> / <a href="physics.htm#gravity-test">Gravity on a plane</a> / <a href="#wall-section">Missing floors</a> / <a href="#edge-test">Sign tests</a></p>
+<h1 id="compare-gravity">Does your gravity match Evolver's?</h1>
+<p>Save your work. In Learn (Ctrl+Alt+G), open <b>Named quantities and methods</b>. Complete the practice file and apply it. Pause before refining. Review and enter each Console line yourself. All results below use Surface Evolver 2.70a.</p>
+<p>The block is one unit square and 1.5 high. Its four sides and top cost 7 in area. With unit density and gravity, the potential energy is volume times centroid height, or 1.5 &times; 0.75 = <b>1.125</b>. The plate at zero contributes nothing.</p>
+<p>The custom <a href="quants.htm#facet_vector_integral">facet vector integral</a> uses (0, 0, z&sup2;/2) because its divergence is z. The oriented facet supplies the normal. This global method works here because every facet belongs to the same outward surface. For multiple densities or unrelated display facets, check which facets and density differences the integral includes.</p>
+<pre>Q
+print total_energy
+print body[1].volume</pre>
+<p>Expect weight 1.125, total 8.125 and volume 1.5. A total of 9.25 means you counted the same 1.125 twice.</p>
+<h2 id="same-mesh">Change one term on a frozen mesh</h2>
+<p>Run the Learn refinement sequence. Here the first solve hit its step limit and the second converged. Check the message before storing the reference.</p>
+<pre>r; g 5
+r; g 5
+r; g 5
+solve
+solve
+Q
+by_hand := total_energy
+print total_energy
+print body[1].volume</pre>
+<p>Now replace the custom term with <a href="energies.htm#gravity energy">built-in gravity</a>. Measure immediately, before another step can change the coordinates.</p>
+<pre>weight.modulus := 0
+G 1
+recalc
+print total_energy
+print body[1].volume
+print total_energy-by_hand</pre>
+<table width="98%" cellpadding="6">
+<tr bgcolor="#113e50"><td><font color="white">Check</font></td><td><font color="white">Total energy</font></td><td><font color="white">Volume</font></td></tr>
+<tr bgcolor="#e0efea"><td>Custom, weight 0.45173240</td><td>5.50853811230708</td><td>1.5</td></tr>
+<tr bgcolor="#e4edf4"><td>Built-in, same mesh</td><td>5.50853811230708</td><td>1.5</td></tr>
+<tr bgcolor="#e0efea"><td>Built-in, independent run</td><td>5.50853811230708</td><td>1.5</td></tr>
+</table>
+<p>The same-mesh difference was 3.55 &times; 10<sup>&minus;15</sup>. To reproduce the independent run, start fresh, disable weight and set G to 1 before refining. Both paths gave wet area 2.81333558. Matching values on these meshes do not prove that every derivative agrees.</p>
+<p>Finish the Learn swap with <b>solve</b>. In the same-mesh trial this further relaxation gave 5.50850197745283, within the lesson tolerance of 0.001. If values disagree before motion, check orientation, density and duplicate terms. If they diverge only after motion, compare volume residuals, mesh changes and solver stopping messages.</p>
+<h2 id="wall-section">What lies below the liquid?</h2>
+<img src="wall-sections.png" width="540" height="184" alt="Sections across the unit square. Liquid extends to z = 3 above a floor at 1, 1+x or 1+x squared. Subtract everything between zero and the floor.">
+<p>Look along y. Each section extends one unit in y. The top alone counts the whole column from zero to 3. Vertical sides carry zero vertical flux. The downward floor at z = h(x) removes h from the volume per unit horizontal area and h&sup2;/2 from the gravity energy. The slope cancels because n<sub>z</sub> dA = &minus;dx dy on the floor.</p>
+<p>Walk the top rim counterclockwise from above. By Green's theorem, going around the rim with F(x) dy integrates F'(x) over the square. Choose <b>c2</b> with derivative &minus;h and <b>e2</b> with derivative &minus;h&sup2;/2. Only the right edge contributes here. The left edge has x = 0 and the other two have dy = 0.</p>
+<h2 id="wall-model">Build a static flux test</h2>
+<p>Save this complete curved case as <b>floor.fe</b> and load it. The rim stands directly above the omitted floor boundary. Constraint 1 holds the rim at the top. Face density zero removes surface tension. Body density one keeps gravity. Leave volume untargeted and do not evolve this open test surface.</p>
+<pre>gravity_constant 1
+constraint 1
+formula: z = 3
+energy:
+e1: 0
+e2: -(x/2+x^3/3+x^5/10)
+e3: 0
+content:
+c1: 0
+c2: -(x+x^3/3)
+c3: 0
+
+vertices
+1 0 0 3 constraint 1
+2 1 0 3 constraint 1
+3 1 1 3 constraint 1
+4 0 1 3 constraint 1
+edges
+1 1 2 constraint 1
+2 2 3 constraint 1
+3 3 4 constraint 1
+4 4 1 constraint 1
+faces
+1 1 2 3 4 density 0
+bodies
+1 1 density 1</pre>
+<p>Read energy first and volume second. For each new floor replace just the two indicated expressions and reload.</p>
+<pre>print total_energy
+print body[1].volume</pre>
+<table cellpadding="6" width="98%">
+<tr><th>Floor h</th><th>c2 and e2, respectively</th><th>Energy</th><th>Volume</th></tr>
+<tr bgcolor="#e0efea"><td>1</td><td><code>-x<br>-x/2</code></td><td>4</td><td>2</td></tr>
+<tr bgcolor="#e4edf4"><td>1 + x</td><td><code>-(x+x^2/2)<br>-(x/2+x^2/2+x^3/6)</code></td><td>10/3</td><td>3/2</td></tr>
+<tr bgcolor="#e0efea"><td>1 + x&sup2;</td><td><code>-(x+x^3/3)<br>-(x/2+x^3/3+x^5/10)</code></td><td>107/30</td><td>5/3</td></tr>
+</table>
+<h2 id="edge-test">Can volume pass while energy fails?</h2>
+<p>Yes. Try each change on a fresh curved file. Compare against <b>3.566667 energy and 1.666667 volume</b>.</p>
+<ul>
+<li>Set c2 and e2 to zero. The full column returns, with energy 4.5 and volume 3.</li>
+<li>Remove both leading minus signs. The missing region gets added, giving energy 5.433333 and volume 4.333333.</li>
+<li>Reverse edge 2 to <code>2 3 2 constraint 1</code> and repair the face walk with <code>1 1 -2 3 4 density 0</code>. Energy rises to 5.433333 while volume stays 1.666667. Content follows the oriented body boundary. Constraint energy follows the stored edge direction. Restore both rows and repeat the check.</li>
+</ul>
+<p>This correction assumes unit density and G. Changing G alone will not rescale the explicit e2 term. For another load scale that term by the same density and gravity factor. For a moving contact line derive the integral on its actual path.</p>
+<p><a href="construction.htm#edge-walk">Trace a face</a> / <a href="#compare-gravity">Return to Learn comparison</a> / <a href="physics.htm#mode-count">Check stability</a></p>
+</body></html>

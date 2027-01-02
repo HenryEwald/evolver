@@ -10,6 +10,11 @@ Surface Evolver</a> Documentation</h1>
 </center>
 <a href="evolver.htm#doc top">Back to top of Surface Evolver documentation.</a>
 <a href="index.htm">Index.</a>
+<table cellpadding="8" width="97%" bgcolor="#e0efea"><tr><td>
+<a href="physics.htm#quantity-pair">Compare info_only with energy on one mesh</a><br>
+<a href="bending.htm#choose-bend">Choose a curvature method</a> &middot; <a href="bending.htm#mesh-limit">Compare three mesh sizes</a><br>
+<a href="construction.htm#footprint">Measure a footprint</a> &middot; <a href="datafile.htm#named quantity decl">Declarations</a> &middot; <a href="#info_only quantity">Reporting</a> &middot; <a href="#energy quantity">Energy</a> &middot; <a href="#facet_area">Triangle area</a>
+</td></tr></table>
 
 <a name="quantity top"></a>
 <a name="quantity"></a>
@@ -1832,7 +1837,7 @@ quantity stnsq energy method star_normal_sq_mean_curvature global
 <hr><h3> <a name="star_perp_sq_mean_curvature">star_perp_sq_mean_curvature </a></h3>
 <a href="#quantity top">Named method.</a>
 Description: Integral of squared mean curvature over a surface.
-This is my current favorite implementation of squared mean curvature.
+<p><a href="bending.htm#sphere-test">Compare this method with star_sq_mean_curvature on a closed sphere.</a></p>
 It is an implementation specifically
 designed to agree with the mean curvature computed as the gradient of
 area when normal motion is on (either the <a href="toggle.htm#normal_motion">
@@ -1847,14 +1852,16 @@ boundary edges are treated as if they are on mirror symmetry planes, which
 is usually true.  
 This method can use the <tt>h_zero</tt> parameter or vertex attribute
  for prescribed mean
-curvature.  The actual formula for the energy at a vertex is
-<blockquote><tt>  h = (1/2)(F&middot;N/N&middot;N) <br>
-  E = (h-h<sub>0</sub>)<sup>2</sup> A/3 = (3/4)(F&middot;N/N&middot;N - 2h<sub>0</sub>)<sup>2</sup>A </tt></blockquote>
-where F is the area gradient at the vertex, N is the volume gradient,
-and A is the area of the adjacent facets.
-  If the vertex is on one or several constraints, the F and N are
-  projected to the constraints, essentially making the constraints act as
-  mirror symmetry planes.  
+curvature. See the <a href="bending.htm#preferred-sign">preferred curvature sign test</a>.
+<p>For a complete vertex star in three dimensions, let F be the area
+gradient, N the volume gradient and A the total area of the incident
+facets. With nonzero N and unit modulus the contribution is</p>
+<blockquote><tt>h = (F&middot;N)/(2 N&middot;N)<br>
+E = (A/3)(h &minus; h<sub>0</sub>)<sup>2</sup>
+= (A/12)((F&middot;N)/(N&middot;N) &minus; 2h<sub>0</sub>)<sup>2</sup></tt></blockquote>
+<p>The implementation sums oriented facet area vectors, giving 3N.
+For an incomplete star on a constraint it projects the area gradient
+and summed vector onto the allowed directions before taking dot products.</p>
   The positive orientation of the surface is 
   determined by the positive orientation of the first facet of the vertex's
   internal facet list. 

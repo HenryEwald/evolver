@@ -8,6 +8,10 @@
 // ActionForm, a View QAction), so it carries the same generator and is refused
 // for the same reasons, in the same words.
 #include "shell.h"
+#include "quickwheel.h"
+#include "ribbon.h"
+#include "workspacechrome.h"
+#include <QSpinBox>
 #include "settings/viewportsettings.h"
 #include "settings/settingrow.h"
 #include "settings/settingspec.h"
@@ -318,9 +322,140 @@ bool Shell::runElementContextAction(const QString &id)
     return false;
 }
 
+namespace {
+QAction *viewGroup(Shell &shell,const QString &name)
+{
+    auto group=viewSubmenu(shell.menuBar(),name);
+    return group ? group->menuAction() : nullptr;
+}
+
+// Clockwise from Fit. Keep the same three camera anchors across 3D tasks.
+QString bindViewportWheel(QuickWheel &menu,Shell &shell,bool engineView)
+{
+    auto &v=*shell.viewport;
+    auto named=[&](int i,const QString &name,const QString &label,const QString &icon) {
+        menu.bind(i,label,icon,shell.findChild<QAction *>(name));
+    };
+    named(0,"fitViewAction","Fit view","maximize");
+    menu.bind(4,"Views","view-cube",viewGroup(shell,"Standard views"));
+    menu.bind(7,"Home","house",v.navigationActions.value(7));
+    named(5,"actionSectionPlane","Section","ev-section");
+    menu.bind(6,"Style","layers",viewGroup(shell,"Visual style"));
+    if(!engineView) {
+        auto chooser=shell.viewportCentre->findChild<QWidget *>("sketchPlaneChooser");
+        if(chooser && chooser->isVisible()) {
+            const QStringList names={"XY","XZ","YZ","Face"};
+            for(int i=0;i<4;++i)
+                menu.bind(i==3?5:i+1,names[i],i==3?"target":"ev-plane",
+                          chooser->findChild<QAbstractButton *>("sketchPlane"+names[i]));
+            return "Plane";
+        }
+        const auto tab=shell.ribbon->currentTab();
+        auto tool=[&](int i,const QString &id,const QString &label,const QString &icon=QString()) {
+            const auto spec=Actions::find(id);
+            menu.bind(i,label,icon.isEmpty() && spec ? spec->icon : icon,shell.ribbon->button(id));
+        };
+        if(tab=="FLUID") {
+            tool(1,"design.place_fluid","Place fluid");
+            tool(2,"design.show_fluid_setup","Materials");
+            tool(3,"design.contact_angles","Contact");
+            tool(5,"design.gravity","Gravity");
+            tool(6,"design.fill_tank","Fill tank");
+        } else if(tab=="MESH") {
+            tool(1,"design.show_mesh","Sizing");
+            tool(2,"design.preview_mesh","Preview");
+            tool(3,"design.measure","Measure");
+        } else if(tab=="STUDY") {
+            tool(1,"design.show_study","Setup");
+            tool(2,"design.study_preview","Preview");
+            tool(3,"design.study_solve","Solve");
+            tool(5,"design.show_datafile","Datafile");
+            tool(6,"stability.convergence","Monitor");
+        } else if(tab=="RESULTS") {
+            tool(1,"design.show_results","Report");
+            tool(2,"design.show_regime","Map");
+            tool(3,"stability.classify","Classify");
+            tool(5,"stability.modes","Modes");
+            tool(6,"stability.track","Track");
+        } else if(tab=="RESEARCH") {
+            tool(1,"research.open","Open","folder-open");
+            tool(2,"research.workspace","Scores","layout-dashboard");
+            tool(3,"research.figures","Figures","ev-results");
+            tool(5,"research.report","Report","ev-report");
+            tool(6,"research.manifest","Manifest","file-text");
+        } else {
+            tool(1,"design.sketch_new","Sketch");
+            tool(2,"design.move","Move");
+            tool(3,"design.rotate","Rotate");
+            tool(5,"design.measure","Measure");
+            tool(6,"design.duplicate","Duplicate");
+            return "Design";
+        }
+        return tab;
+    }
+
+    auto dock=shell.workspaceChrome ? shell.workspaceChrome->activePanel() : nullptr;
+    const QString panel=dock ? dock->objectName() : QString();
+    auto action=[&](int i,const QString &id,const QString &label,const QString &icon) {
+        named(i,"action_"+id,label,icon);
+    };
+    if(panel=="mesh") {
+        named(1,"refineAction","Refine all","ev-mesh");
+        action(2,"mesh.equiangulate","Equiangulate","ev-line");
+        action(3,"mesh.average","Average all","ev-move");
+        action(5,"analysis.consistency","Check","ev-checks");
+        return "Mesh";
+    }
+    if(panel=="selection" || panel=="displayPanel") {
+        menu.bind(1,"Zoom to","focus",v.navigationActions.value(9));
+        menu.bind(2,"Grid","grid-3x3",v.findChild<QAction *>("viewport.grid"));
+        menu.bind(3,"Camera","camera",v.navigationActions.value(8));
+        if(panel=="displayPanel") return "Display";
+        action(2,"analysis.element_lists","Elements","list-tree");
+        action(3,"analysis.list_attributes","Attributes","list-ordered");
+        return "Selection";
+    }
+    if(panel=="modelPanel") {
+        action(1,"analysis.information","Info","info");
+        action(2,"analysis.volumes","Volumes","box");
+        action(3,"analysis.quantity_report","Quantities","list-ordered");
+        action(5,"analysis.consistency","Check","ev-checks");
+        return "Model";
+    }
+    if(panel=="advancedAnalysis") {
+        action(1,"analysis.hessian","Hessian","ev-mesh");
+        action(2,"analysis.ritz","Ritz","ev-modes");
+        action(3,"analysis.eigenprobe","Eigenprobe","search");
+        action(5,"analysis.stability_test","Stability","ev-checks");
+        return "Analysis";
+    }
+    if(panel=="files" || panel=="checkpoints") {
+        named(1,"openModelAction","Open","folder-open");
+        named(2,"saveSnapshotAction","Snapshot","save");
+        named(3,"createCheckpointAction","Checkpoint","history");
+        menu.bind(5,"Copy image","copy",v.findChild<QAction *>("viewport.copy_image"));
+        if(panel=="files") return "Files";
+        named(1,"modelUndo","Undo","ev-undo");
+        return "Checkpoints";
+    }
+    named(1,"stepAction","Step","step-forward");
+    if(auto stop=shell.findChild<QAction *>("stopAction"); stop && stop->isEnabled())
+        menu.bind(2,"Stop","circle-stop",stop);
+    else named(2,"runAction","Run "+QString::number(shell.runCount->value()),"play");
+    named(3,"refineAction","Refine all","ev-mesh");
+    if(panel=="evolution") {
+        action(5,"evolve.recalc","Recalculate","refresh-cw");
+        action(6,"evolve.scale","Scale","ruler");
+        return "Evolution";
+    }
+    return "Evolve";
+}
+}
+
 void Shell::showViewportContextMenu(const QPoint &pixel,const QPoint &global)
 {
-    QMenu menu(this);
+    QuickWheel menu(this);
+    QString caption;
     menu.setObjectName("viewportContextMenu");
     menu.setToolTipsVisible(true);
     contextMenu=&menu;
@@ -345,6 +480,7 @@ void Shell::showViewportContextMenu(const QPoint &pixel,const QPoint &global)
             return QString();
         };
         const auto word=elementTypeWord(pick.type);
+        caption=word;
         menu.setProperty("elementType",word);
         menu.addSection(viewport->hoverText(pick));
         QList<QAction *> actions;
@@ -381,6 +517,21 @@ void Shell::showViewportContextMenu(const QPoint &pixel,const QPoint &global)
         update();
         connect(&refresh,&QTimer::timeout,&menu,update);
         refresh.start(50);
+        auto element=[&](int i,const QString &id,const QString &label,const QString &icon) {
+            menu.bind(i,label,icon,menu.findChild<QAction *>("context_"+id));
+        };
+        element(0,"selection.inspect","Inspect","search");
+        element(1,"viewport.selection","Zoom to","focus");
+        if(word=="vertex") element(2,"mesh.pop_selected","Pop","move-3d");
+        else element(2,"mesh.refine_selected","Refine","ev-mesh");
+        if(word=="edge") element(3,"mesh.equiangulate_selected","Equiangulate","ev-line");
+        else menu.bind(3,"Fit view","maximize",findChild<QAction *>("fitViewAction"));
+        element(4,"model.fix","Set fixed","pin");
+        element(5,"model.unfix","Unfix","ev-move");
+        if(word=="vertex") menu.bind(6,"Home","house",viewport->navigationActions.value(7));
+        else element(6,"model.set_attribute","Colour","palette");
+        if(word=="edge") element(7,"mesh.pop_selected","Pop","move-3d");
+        else menu.bind(7,"Views","view-cube",viewGroup(*this,"Standard views"));
     } else {
         auto add=[&](QAction *a){ if(a) menu.addAction(a); };
         auto sub=[&](const QString &title){ if(auto m=viewSubmenu(menuBar(),title)) menu.addMenu(m); };
@@ -396,9 +547,10 @@ void Shell::showViewportContextMenu(const QPoint &pixel,const QPoint &global)
         add(findChild<QAction *>("actionSectionPlane"));
         menu.addSeparator();
         add(viewport->findChild<QAction *>("viewport.copy_image"));
+        caption=bindViewportWheel(menu,*this,engineView);
     }
     if(controlHelp) controlHelp->addHelpItem(&menu,viewport);   // D-258 Task 7
-    menu.exec(global);
+    menu.openWheel(global,caption);
 }
 
 void Shell::installContextMenus()

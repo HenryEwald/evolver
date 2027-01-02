@@ -1,0 +1,23 @@
+2027-01-01 D-307, quick access wheel, working tree based on a91e36f7
+GUI Qt 6.8.3 MinGW 13.1.0 Release (build-gui-270), real Windows GUI off desktop, bin/evolver-engine.exe.
+quick-wheel route: 114/114. Nine Evolve panels, a picked vertex, six Design tabs, the sketch plane
+chooser and the sketch each have eight bound shortcuts. The centre opens the original actions in
+order, dismissal sends no command, and seven sketch tools work by key and by mouse.
+First failures, kept:
+  59/60  Key 3 did not choose Rectangle. The viewport shortcuts 1, 3 and 7 took the key from the
+         open wheel. Fixed: the wheel accepts ShortcutOverride.
+  113/114 The camera baseline was read during the turn into the sketch plane. The route now waits
+         for the view to settle.
+Affected routes, parallel 8, no retries: 31 of 33 PASS. ui-sweep 2295/2295, sketch 463/463,
+sketch-tools 180/180, model-tree 62/62, control-ledger 38/38, viewport-image 21/21 among them.
+  quick-wheel 110/112: the popup for Arc by click was not open when read.
+  workspace-navigation 180/181: Ctrl+L focus in the Console.
+  Both passed every repeat run alone on the same executable (4 of 4 and 2 of 2). Loss of window
+  focus to another program is the likely cause, not proved.
+Unit suites: gui-unit ctest PASS. quickWheel 42/42.
+Not covered: shortcuts for a picked edge or facet have no route check of all eight sectors.
+Not run: full matrix, physics gates. The installer was not rebuilt; recorded hashes predate this change.
+
+2027-01-01, black corners. Windows gives a translucent window per-pixel alpha only when it is
+frameless, so the wheel now sets FramelessWindowHint. The route checks this for every wheel.
+quick-wheel route: 145/145 with the fix; the new check fails without it. Other routes not run.

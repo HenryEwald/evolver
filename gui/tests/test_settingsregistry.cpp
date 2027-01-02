@@ -36,7 +36,7 @@ UNIT_SUITE(settingsRegistry)
     using namespace Settings;
     QSet<QString> categoryIds;
     for(const auto &c : categories()) categoryIds.insert(c.id);
-    u.check(categories().size()==14 && categories().first().id=="appearance" && categories().last().id=="startup",
+    u.check(categories().size()==15 && categories().first().id=="appearance" && categories().last().id=="startup",
             "fourteen categories in plan order");
 
     QSet<QString> keys;

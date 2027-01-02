@@ -116,6 +116,8 @@ void ViewportHud::populate(QMenu *view,QToolButton *section,Shell &shell)
         auto a=action("viewport."+ids[i],titles[i],icons[i]);a->setCheckable(true);
         if(i<2)button(a,icons[i]);else {view->removeAction(a);options->addAction(a);}
         Settings::bind(a,"viewport/"+keys[i],store);
+        // The same action as Evolve's toolbar button, beside the other overlays.
+        if(i==1)for(auto field:view->actions())if(field->objectName()=="actionAccelerationField")button(field,"ev-gravity");
         const auto command=ids[i];connect(a,&QAction::triggered,this,[this,command]{if(triggered)triggered(command);});
     }
     auto shrink=action("viewport.shrink","Element shrink (0.15)","box");shrink->setCheckable(true);view->removeAction(shrink);options->addAction(shrink);
@@ -144,7 +146,7 @@ void ViewportHud::setCollapsed(bool on)
 {
     if(!collapse)return;
     collapsed=on;
-    sync(viewport->presentation,viewport->hasSnapshot(),viewport->snapshot().spaceDimension,false);
+    sync(viewport->presentation,viewport->presentsModel(),viewport->snapshot().spaceDimension,false);
     if(designLayout&&layoutRequested)layoutRequested();
 }
 
@@ -161,6 +163,7 @@ void ViewportHud::sync(const ViewPresentation &p,bool hasModel,int dimension,boo
     const QList<QPair<QString,bool>> flags={{"shrink",p.shrink>0}};
     for(const auto &f:flags)if(auto a=viewport->findChild<QAction *>("viewport."+f.first))a->setChecked(f.second);
     if(size()!=sizeHint())reposition();
+    else applyArrival();
 }
 
 QSize ViewportHud::expandedSizeHint() const
@@ -182,7 +185,7 @@ void ViewportHud::setDesignCompact(bool compact)
 {
     if(designCompact==compact)return;
     designCompact=compact;
-    sync(viewport->presentation,viewport->hasSnapshot(),viewport->snapshot().spaceDimension,false);
+    sync(viewport->presentation,viewport->presentsModel(),viewport->snapshot().spaceDimension,false);
 }
 
 void ViewportHud::reposition()
@@ -201,7 +204,15 @@ void ViewportHud::reposition()
     }
     if(layout())layout()->activate();
     adjustSize();
-    move(qMax(0,(viewport->width()-width())/2),qMax(0,viewport->height()-height()-12-bottomInset));
+    resting=QPoint(qMax(0,(viewport->width()-width())/2),qMax(0,viewport->height()-height()-12-bottomInset));
+    applyArrival();
+}
+
+void ViewportHud::applyArrival()
+{
+    if(designLayout) return;
+    const QPoint at=resting+viewport->barShift()+QPoint(0,qRound(viewport->barDrop()*(height()+12+bottomInset)));
+    if(pos()!=at) move(at);
 }
 
 void ViewportHud::showEvent(QShowEvent *event)

@@ -34,8 +34,9 @@ UNIT_SUITE(motionDurations)
     using M = Motion::Mode;
     u.check(Motion::base(Motion::Fast) == 120 && Motion::base(Motion::Standard) == 200 &&
             Motion::base(Motion::Emphasis) == 280 && Motion::base(Motion::Camera) == 250 &&
-            Motion::base(Motion::Flash) == 700, "token table 120/200/280/250/700");
-    for (auto t : {Motion::Fast, Motion::Standard, Motion::Emphasis, Motion::Camera, Motion::Flash}) {
+            Motion::base(Motion::Flash) == 700 && Motion::base(Motion::Entrance) == 1000,
+        "token table 120/200/280/250/700/1000");
+    for (auto t : {Motion::Fast, Motion::Standard, Motion::Emphasis, Motion::Camera, Motion::Flash, Motion::Entrance}) {
         u.check(Motion::durationFor(M::Full, t, false, 1) == Motion::base(t), "Full fade is the token");
         u.check(Motion::durationFor(M::Full, t, true, 1) == Motion::base(t), "Full movement is the token");
         u.check(Motion::durationFor(M::Reduced, t, false, 1) == qMin(120, Motion::base(t)), "Reduced fade is at most Fast");

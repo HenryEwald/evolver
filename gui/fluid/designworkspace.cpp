@@ -1,3 +1,5 @@
+#include "../motion.h"
+#include "../motionwidgets.h"
 #include "../tutorial/player.h"
 #include "../appsettings.h"
 #include "../settings/settingsstore.h"
@@ -460,7 +462,48 @@ bool Shell::projectDesignFace(const Fluid::DesignPick &pick)
     return done;
 }
 
+// What the view was fitted to: a later change of either asks for a new fit.
+static QRect designFitKey(const Viewport &view)
+{
+    const QRect insets = view.property("designFitInsets").toRect();
+    return QRect(QPoint(insets.left() * 10000 + insets.top(), insets.width() * 10000 + insets.height()), view.size());
+}
+
+void Shell::settleDesignPage()
+{
+    if (!designMode) return;
+    if (!designBrowserChoice) browser->setCollapsed(viewportCentre->width() < 760);
+    layoutDesignOverlays();
+    if (const auto key = designFitKey(*viewport); key != designFittedTo) {
+        viewport->fit();
+        designFittedTo = key;
+    }
+}
+
+void Shell::presentDesignDocument(const std::function<void()> &swap, bool drawIn)
+{
+    const auto change = [&] {
+        swap();
+        if (designMode) {
+            viewport->fit();
+            designFittedTo = designFitKey(*viewport);
+        }
+        if (drawIn) viewport->presentDesign();
+    };
+    if (designMode) Motion::reshape(this, change, [this] { settleDesignPage(); });
+    else change();
+}
+
 void Shell::setPropertiesCollapsed(bool collapsed)
+{
+    if (designMode && propertiesCollapsed != collapsed && propertiesDock->isVisible() && !Motion::reshapePending(this)) {
+        Motion::reshape(this, [this, collapsed] { applyPropertiesCollapsed(collapsed); }, [this] { layoutDesignOverlays(); });
+        return;
+    }
+    applyPropertiesCollapsed(collapsed);
+}
+
+void Shell::applyPropertiesCollapsed(bool collapsed)
 {
     propertiesCollapsed = collapsed;
     auto current = propertiesDock->widget();
@@ -517,8 +560,10 @@ void Shell::startUntitledDesign(WorkspaceReason reason)
     selectWorkspace(Workspace::Design, reason);
     auto next = Fluid::FluidDesign::created();
     next.userText.clear();
-    replaceDesignDocument(next, {});
-    renderDesign();
+    presentDesignDocument([&] {
+        replaceDesignDocument(next, {});
+        renderDesign();
+    }, false);
     refreshWorkspaceBar();
 }
 
@@ -533,7 +578,7 @@ void Shell::buildDesignWorkspace()
         for(const auto &task:designTasks)if(name==task.tab) {
             auto dock=this->*task.dock;
             if(!dock)return;
-            if(dock==propertiesDock){dock->show();dock->raise();}
+            if(dock==propertiesDock)Motion::reshape(this,[dock]{dock->show();dock->raise();},[this]{layoutDesignOverlays();});
             else showDesignPanel(task.panel);
             return;
         }
@@ -750,7 +795,7 @@ void Shell::buildDesignWorkspace()
                 after.features<<*f;
         QTimer::singleShot(0,this,[this,after]{applyDesignEdit(after,"Reorder features");});
     };
-    // QA-016: Alt+E belongs to Evolve, so Edit uses Alt+I.
+    // QA-016: Alt+E is the Iterations label, so Edit uses Alt+I.
     QMenu *edit=nullptr;
     for(auto a:menuBar()->actions())
         if(a->menu() && QString(a->text()).remove('&')=="Edit") edit=a->menu();
@@ -923,7 +968,6 @@ void Shell::layoutDesignOverlays()
 {
     if(!designMode||!browser||layingOutDesignOverlays)return;
     QScopedValueRollback<bool> guard(layingOutDesignOverlays,true);
-    auto field=Fluid::fieldArrowOverlay(*this);
     Fluid::installSpinOverlay(*this);
     auto hud=viewport->hud;
     auto hint=findChild<QLabel *>("sketchHint");
@@ -946,7 +990,7 @@ void Shell::layoutDesignOverlays()
     request.palette=sketchPalette&&sketchPalette->isVisible()?
         sketchPalette->sizeHint().boundedTo(QSize(sketchPalette->maximumWidth(),QWIDGETSIZE_MAX)):QSize();
     request.hint=requested(hint);request.status=requested(status);
-    request.startCard=requested(designStartCard);request.field=requested(field);
+    request.startCard=requested(designStartCard);
     request.startCardMinimum=request.startCard.isEmpty()?0:designStartCard->minimumSizeHint().width();
     if(!request.startCard.isEmpty()) {
         request.startCard=designStartCard->formSizeHint(false).boundedTo(designStartCard->maximumSize());
@@ -1005,7 +1049,7 @@ void Shell::layoutDesignOverlays()
     place(browser,placement.browser);place(hud,placement.hud);place(designSectionPanel,placement.section);
     if(sketchPalette&&sketchPalette->isVisible())sketchPalette->setMaximumHeight(placement.palette.height());
     place(sketchPalette,placement.palette);place(hint,placement.hint);place(status,placement.status);
-    place(designStartCard,placement.startCard);place(field,placement.field);
+    place(designStartCard,placement.startCard);
     browser->updateMask();
     const auto margins=placement.fitInsets;
     const QRect encoded(margins.left(),margins.top(),margins.right(),margins.bottom());
@@ -1023,7 +1067,6 @@ void Shell::setDesignMode(bool on)
     if (!on)
         appSettings().setValue("layout/design", saveState());
     designMode=on;
-    if(auto field=viewportCentre->findChild<QWidget *>("accelerationFieldOverlay"))field->setVisible(on&&property("accelerationArrows").toBool());
     if(!on&&designStartCard)designStartCard->hide();
     if(viewport->hud) {
         viewport->hud->designLayout=on;
@@ -1032,8 +1075,8 @@ void Shell::setDesignMode(bool on)
     if(on) {
         designBrowserChoice=false;designBrowserFoldedForHeight=false;
         QTimer::singleShot(0,this,[this] {
-            if(designMode&&!designBrowserChoice)browser->setCollapsed(viewportCentre->width()<760);
-            layoutDesignOverlays();
+            // With a page change running, its settle step does this unseen.
+            if(!Motion::crossfadeOverlay(this))settleDesignPage();
         });
     } else viewport->setProperty("designFitInsets",QVariant());
     if (!on && commandDialog)
@@ -1109,6 +1152,7 @@ void Shell::setDesignMode(bool on)
     if(on) {
         renderDesign();
         viewport->fit();
+        designFittedTo=designFitKey(*viewport);
     }
     refreshDesignGhosts();
     // Critique F3/F7: plain words, timed, so no stale message stays behind.

@@ -2,6 +2,7 @@
 #include "verify_workspacecommon.h"
 #include "ide/editorworkspace.h"
 #include "ide/feeditor.h"
+#include "ide/previewmodel.h"
 #include "refreshprobe.h"
 
 #include <QApplication>
@@ -347,7 +348,12 @@ int verifyIdePreview(Shell &shell,Engine &engine,const QString &directory)
     check(userSwitch(shell,2) && shell.designPath==cube && shell.design.userText.contains("gogo"),
           "Evolve Open populated the Design datafile");
     check(userSwitch(shell,1),"returned to Editor");
-    check(wait([&] { return shell.authorBinding.state==Binding::Bound && view->isValid() &&
+    // D-312: the preview's model is the text's own, from its background check.
+    const auto modelled=[&] {
+        const auto model=editor->previewModel(editor->currentIndex());
+        return model && editor->previewCaption().startsWith("matches the text") && shell.editorModelShown==model;
+    };
+    check(wait([&] { return shell.authorBinding.state==Binding::Bound && modelled() && view->isValid() &&
                             view->paintedTriangles()>0; }),
           "bound source IDs and painted the OpenGL preview");
     check(engine.traceComplete() && !bindingRequests.isEmpty() && std::none_of(engine.records.cbegin(),engine.records.cend(),
@@ -390,13 +396,15 @@ int verifyIdePreview(Shell &shell,Engine &engine,const QString &directory)
     auto *ed=editor->currentEditor();
     if(ed && row("vertex:1")) {
         ed->insert(" ");
-        check(segments()>0 && editor->previewCaption().contains("text differs"),
-              "editing a vertex keeps its highlight on the last loaded mesh");
+        check(segments()>0 && editor->previewCaption().startsWith("last valid text"),
+              "editing a vertex keeps its highlight on the last valid model");
         const int line=ed->caretLine();
         const int start=ed->text(line).indexOf(u'1');
         ed->setSelection(line,start,line,start+1);
         ed->replaceSelectedText("999");
-        check(segments()==0,"an unapplied vertex number has no highlight");
+        check(segments()==0,"a vertex number the model does not have has no highlight");
+        check(wait([&] { return editor->previewCaption().contains("rejected"); }) && view->paintedTriangles()>0,
+              "text the engine rejects keeps the last valid model, and the caption says so");
     }
 
     editor->newDocument("vertices\n1 0 0 0\n");
@@ -426,6 +434,7 @@ int verifyIdePreview(Shell &shell,Engine &engine,const QString &directory)
     check(userSwitch(shell,1) && wait([&] { return shell.authorBinding.documentId==mound &&
                                                    shell.authorBinding.state==Binding::Bound; }),
           "the replacement model has its own source binding");
+    check(wait(modelled),"the second document has its own preview model");
     engine.controlSent=trackRequests;
     check(selectedWhilePaging && selectionQueriedFirst,"a browser read queued during binding goes before the next binding page");
     auto *dirtyCube=editor->editorAt(editor->indexOfPath(cube));
@@ -439,6 +448,34 @@ int verifyIdePreview(Shell &shell,Engine &engine,const QString &directory)
         if(declaration>=0) source->setCursorPosition(declaration+1,0);
         QTest::qWait(35);
         check(declaration>=0 && segments()>0,"a constraint formula line highlights its assigned elements");
+        // D-312: the other declarations, and the way back from the picture.
+        check(row("macro:WALLT") && segments()>0,"a macro's line highlights the elements that use it");
+        check(row("parameter:angle") && segments()>0,"a parameter's line highlights the elements that depend on it");
+        const auto model=editor->previewModel(editor->currentIndex());
+        if(!model) return 1;                   // already reported above
+        const auto at=model->primary("vertex:1");
+        const auto here=[&] { QTest::qWait(35); return editor->previewElementKey(); };
+        row("vertex:7");
+        QStringList visited;
+        const auto keys=model->keysOf(at.first,at.second);
+        for(int i=0;i<=keys.size();++i) { shell.pickInEditorPreview(at.first,at.second); visited<<here(); }
+        check(keys.size()>=3 && keys[0]=="vertex:1" && keys[1]=="constraint:1" && visited==keys+QStringList{keys[0]},
+              "repeated clicks visit the vertex row, then its declarations: "+visited.join(", "));
+        // The right-click menu on a real pixel lists the same targets.
+        QPoint pixel(-1,-1); QStringList expected;
+        for(int y=6;y<view->height() && pixel.x()<0;y+=5)
+            for(int x=6;x<view->width() && pixel.x()<0;x+=5)
+                if(const auto p=view->pickAt(QPoint(x,y)); p.hit && p.id)
+                    if(const auto k=model->keysOf(p.type,p.id); k.size()>=2) { pixel=QPoint(x,y); expected=k; }
+        QStringList titles; QString reached;
+        editor->showMenu=[&](const QPoint &,QMenu *menu) {
+            for(auto *a:menu->actions()) if(a->text().startsWith("Go to ")) titles<<a->text();
+            if(titles.size()>=2) menu->actions().at(1)->trigger();
+        };
+        if(pixel.x()>=0) { view->contextRequested(pixel,view->mapToGlobal(pixel)); reached=here(); }
+        editor->showMenu=nullptr;
+        check(titles.size()==expected.size() && !expected.isEmpty() && reached==expected.value(1),
+              "the right-click menu lists and opens an element's declarations: "+titles.join(" | "));
     }
 
     check(userSwitch(shell,2) && shell.openDesignFile(design,nullptr) && wait([&] { return loaded(design); }),
@@ -447,7 +484,7 @@ int verifyIdePreview(Shell &shell,Engine &engine,const QString &directory)
           "Design adopted the newly loaded datafile");
     check(userSwitch(shell,1) && activePath()==design,
           "Design Open selected its source in Editor");
-    if(check(wait([&] { return shell.authorBinding.state==Binding::Bound && !engine.busy(); }),
+    if(check(wait([&] { return shell.authorBinding.state==Binding::Bound && !engine.busy() && modelled(); }),
              "the third model bound before testing topology changes")) {
         check(row("vertex:1") && segments()>0,"the replacement preview highlights the new model");
         if(auto *source=editor->currentEditor()) {
@@ -459,9 +496,13 @@ int verifyIdePreview(Shell &shell,Engine &engine,const QString &directory)
             QTest::qWait(35);
             check(declaration>=0 && segments()>0,"a boundary formula line highlights its assigned elements");
         }
+        segments();
+        const auto unevolved=shell.editorModelShown;
+        const int triangles=view->paintedTriangles();
         check(shell.dispatch("refine edges","preview verification") &&
-              wait([&] { return shell.authorBinding.state==Binding::Invalid; }) && segments()==0,
-              "refinement retires the old binding and clears the highlight");
+              wait([&] { return shell.authorBinding.state==Binding::Invalid; }) && segments()>0 &&
+              shell.editorModelShown==unevolved && view->paintedTriangles()==triangles,
+              "refining the session leaves the un-evolved preview and its highlight alone");
     }
 
     auto changed=shell.design;
@@ -479,8 +520,8 @@ int verifyIdePreview(Shell &shell,Engine &engine,const QString &directory)
         rejected.close();
         check(shell.openSharedDatafile(invalid,"Open") &&
               wait([&] { return !engine.busy() && !shell.treeNamePending; }) &&
-              activePath()==mound && shell.designPath==design && segments()==0,
-              "a rejected load leaves both documents intact and clears the stale highlight");
+              activePath()==mound && shell.designPath==design && modelled(),
+              "a rejected load leaves both documents and the preview intact");
     }
 
     const auto interruptBinding=[&](const QString &path,const std::function<bool()> &interrupt,

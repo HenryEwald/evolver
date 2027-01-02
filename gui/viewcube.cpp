@@ -93,7 +93,7 @@ double facing(const double r[3][3],int axis,int sign) { return sign*r[0][axis]; 
 // The X/Y/Z axes run along the three cube edges from the (-1,-1,-1) corner
 // and past it, so the cube and the triad read as one gadget.  An axis whose
 // edge has no visible adjacent face lies behind the cube and is drawn first.
-void paintCubeAxes(QPainter &p,const double r[3][3],const ViewCube::Layout &l,const Theme::Tokens &t,bool front)
+void paintCubeAxes(QPainter &p,const double r[3][3],const ViewCube::Layout &l,const Theme::Tokens &t,bool front,double grown=1)
 {
     const QColor colors[]={t.axisX,t.axisY,t.axisZ};
     const double corner[3]={-1,-1,-1};
@@ -103,25 +103,52 @@ void paintCubeAxes(QPainter &p,const double r[3][3],const ViewCube::Layout &l,co
         const int a=(k+1)%3,b=(k+2)%3;
         const bool visible=facing(r,a,-1)>1e-9||facing(r,b,-1)>1e-9;
         if(visible!=front)continue;
-        double tip[3]={-1,-1,-1};tip[k]=1.5;
+        // While the cube arrives, the axes grow out of their corner (D-313).
+        double tip[3]={-1,-1,-1};tip[k]=-1+2.5*grown;
         const QPointF end=l.cube.center()+projected(r,l,tip);
         p.setPen(QPen(colors[k],2.2,Qt::SolidLine,Qt::RoundCap));p.drawLine(origin,end);
         // The label sits just beyond the tip, along the axis's screen direction.
         QPointF dir=end-origin;const double n=std::hypot(dir.x(),dir.y());
         if(n<6)continue;   // seen end-on: no line, and its letter would sit on the corner
         dir/=n;
+        if(grown<1) {QColor ink=colors[k];ink.setAlphaF(grown*grown);p.setPen(ink);}
         p.drawText(QRectF(end+dir*7-QPointF(7,7),QSizeF(14,14)),Qt::AlignCenter,QString(QChar('X'+k)));
     }
 }
 }
-void ViewCube::paint(QPainter &p,const double r[3][3],const Layout &l,const Theme::Tokens &t,const Hit &hover,bool axes)
+void ViewCube::paint(QPainter &p,const double rest[3][3],const Layout &l,const Theme::Tokens &t,const Hit &hover,bool axes,
+                     const Entrance::Frame *arrival)
 {
+    // D-313: the cube turns into the camera's orientation about its own up
+    // axis while its faces close in on it.
+    double r[3][3];
+    const double turn=arrival && arrival->sweep?-50*M_PI/180*(1-arrival->spin):0;
+    const double c0=std::cos(turn),s0=std::sin(turn);
+    for(int i=0;i<3;++i) {
+        r[i][0]=rest[i][0]*c0+rest[i][1]*s0;
+        r[i][1]=rest[i][1]*c0-rest[i][0]*s0;
+        r[i][2]=rest[i][2];
+    }
+    const double opacity=p.opacity(),grown=arrival?arrival->axes:1;
     p.save();p.setRenderHint(QPainter::Antialiasing);p.setRenderHint(QPainter::TextAntialiasing);
     const QFont buttonsFont=p.font();
-    if(axes)paintCubeAxes(p,r,l,t,false);
-    for(const auto &c:cells(r,l)) {
+    const auto drawAxes=[&](bool front) {
+        if(!axes || grown<=0)return;
+        if(arrival && !arrival->sweep)p.setOpacity(opacity*grown);
+        paintCubeAxes(p,r,l,t,front,arrival && arrival->sweep?grown:1);
+        p.setOpacity(opacity);
+    };
+    const auto away=[&](int axis,int sign) {
+        // How far a face still stands off the cube, in cube half-widths.
+        double v[3]={0,0,0};v[axis]=sign*(arrival && arrival->sweep?.9*(1-arrival->faces[axis]):0);
+        return projected(r,l,v);
+    };
+    drawAxes(false);
+    for(auto c:cells(r,l)) {
+        if(arrival) {p.setOpacity(opacity*arrival->faces[c.axis]);c.polygon.translate(away(c.axis,c.sign));}
         p.setPen(t.border);p.setBrush(same(c.hit,hover)?t.hover:t.raised);p.drawPolygon(c.polygon);
     }
+    p.setOpacity(opacity);
     // Face names are drawn after every cell, in the plane of their face, so
     // no neighbouring cell paints over them.  A face seen nearly edge-on gets
     // no name: its text would be a sliver.
@@ -137,19 +164,24 @@ void ViewCube::paint(QPainter &p,const double r[3][3],const Layout &l,const Them
         const auto basis=basisFrom(normal);
         // Local text units: the face spans -48..48 in both directions.
         const QPointF right=projected(r,l,basis.right)/48, down=-projected(r,l,basis.up)/48;
-        const QPointF centre=l.cube.center()+projected(r,l,normal);
+        const QPointF centre=l.cube.center()+projected(r,l,normal)+away(k,s);
         const QString name=names[k][s>0];
         const double scale=std::min(1.0,86.0/std::max(1.0,metrics.horizontalAdvance(name)));
         p.save();
         p.setTransform(QTransform(right.x()*scale,right.y()*scale,down.x()*scale,down.y()*scale,centre.x(),centre.y()),true);
-        QColor ink=t.text;ink.setAlphaF(std::min(1.0,(f-0.28)/0.3));
+        QColor ink=t.text;ink.setAlphaF(std::min(1.0,(f-0.28)/0.3)*(arrival?arrival->names:1));
         p.setPen(ink);
         p.drawText(QRectF(-60,-16,120,32),Qt::AlignCenter,name);
         p.restore();
     }
-    if(axes)paintCubeAxes(p,r,l,t,true);
+    drawAxes(true);
     p.setFont(buttonsFont);
-    auto button=[&](const QRectF &box,HitKind kind,const QString &glyph) {
+    auto button=[&](QRectF box,HitKind kind,const QString &glyph) {
+        if(arrival) {
+            const double shown=arrival->buttons[kind==HitKind::Home?0:kind==HitKind::RollLeft?1:2];
+            p.setOpacity(opacity*shown);
+            if(arrival->sweep)box.translate(6*(1-shown),0);
+        }
         p.setPen(Qt::NoPen);
         p.setBrush(hover.kind==kind?t.hover:t.raised);
         p.drawRoundedRect(box,4,4);

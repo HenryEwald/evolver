@@ -16,7 +16,7 @@ struct OverlayRequest {
     QSize centre;
     int historyReserve = 0;   // Shell::historyReserve()
     int cubeReserve = 0;      // height kept free at the top right (view cube)
-    QSize browser, hud, section, palette, hint, status, field;
+    QSize browser, hud, section, palette, hint, status;
     QSize startCard;          // centred in fitInsets; does not displace other overlays,
     int startCardMinimum = 0; // except that the Browser narrows (to BrowserMinimum) so
                               // this much card width fits beside it (QA-009)
@@ -25,7 +25,7 @@ struct OverlayRequest {
                                     // that leaves less room in its column goes compact
 };
 struct OverlayPlacement {
-    QRect browser, hud, section, palette, hint, status, field;
+    QRect browser, hud, section, palette, hint, status;
     QRect startCard;
     bool hudLifted = false;   // HUD moved above the left lane
     bool hudCompact = false;  // even the full width is too narrow: use the collapsed HUD

@@ -1,4 +1,5 @@
 #include "docktitle.h"
+#include "engine.h"
 #include "appsettings.h"
 #include "settings/settingsstore.h"
 #include <QApplication>
@@ -9,6 +10,7 @@
 #include "shell.h"
 #include "theme.h"
 #include "motionwidgets.h"
+#include "curtain.h"
 #include <QAccessible>
 #include <QDockWidget>
 #include <QEvent>
@@ -16,7 +18,9 @@
 #include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QKeyEvent>
+#include <QLineEdit>
 #include <QMenu>
+#include <QPainter>
 #include <QPushButton>
 #include <QResizeEvent>
 #include <QScreen>
@@ -50,6 +54,46 @@ const Pane *pane(const QString &name)
 }
 
 namespace {
+// D-310: a tab at the window's edge. Its label reads along the edge, upwards
+// at the left and downwards at the right.
+class EdgeTab : public QToolButton
+{
+public:
+    EdgeTab(bool left,QWidget *parent) : QToolButton(parent),atLeft(left)
+    {
+        setAutoRaise(true);
+        setCursor(Qt::PointingHandCursor);
+        setFocusPolicy(Qt::TabFocus);
+        setAttribute(Qt::WA_Hover);
+        setIconSize(QSize(16,16));
+    }
+    QSize sizeHint() const override { return {fontMetrics().height()+12,fontMetrics().horizontalAdvance(text())+16+6+24}; }
+    QSize minimumSizeHint() const override { return sizeHint(); }
+protected:
+    void paintEvent(QPaintEvent *) override
+    {
+        const auto &t=Theme::tokens(Theme::current());
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing);
+        const bool hot=underMouse() || isDown();
+        if(hot || hasFocus()) {
+            p.setPen(hasFocus()?QPen(t.accent,1):QPen(Qt::NoPen));
+            p.setBrush(hot?QBrush(isDown()?selectedFill():t.raised):QBrush(Qt::NoBrush));
+            p.drawRoundedRect(QRectF(rect()).adjusted(2.5,2.5,-2.5,-2.5),4,4);
+        }
+        icon().paint(&p,QRect((width()-16)/2,12,16,16));   // upright, at the top
+        // Turned so that x runs along the label.
+        if(atLeft) { p.translate(0,height()); p.rotate(-90); }
+        else { p.translate(width(),0); p.rotate(90); }
+        const QRect along(12,0,height()-24,width());
+        p.setPen(hot?t.text:t.mutedText);
+        p.drawText(along.adjusted(atLeft?0:22,0,atLeft?-22:0,0),(atLeft?Qt::AlignRight:Qt::AlignLeft)|Qt::AlignVCenter,text());
+    }
+private:
+    static QColor selectedFill() { return Theme::selectedFill(Theme::current()); }
+    bool atLeft;
+};
+
 // D-252 QoL 6: the Evolve rail panel and drawer pane the user left, across
 // switches and restarts. Verification routes neither read nor write it.
 QSettings memory() { return appSettings(); }
@@ -136,6 +180,35 @@ QWidget *WorkspaceChrome::wrap(QWidget *pages)
     auto layout=new QHBoxLayout(centre);
     layout->setContentsMargins(0,0,0,0);
     layout->setSpacing(0);
+    const auto edgeStrip=[&](bool left,const char *name,const char *tabName,const QString &title,const QString &icon,QToolButton *&tab) {
+        auto strip=new QFrame(centre);
+        strip->setObjectName(name);
+        strip->setProperty("edgeStrip",left?"left":"right");
+        strip->setAttribute(Qt::WA_StyledBackground);
+        auto column=new QVBoxLayout(strip);
+        column->setContentsMargins(left?0:1,4,left?1:0,4);
+        column->setSpacing(2);
+        tab=new EdgeTab(left,strip);
+        tab->setObjectName(tabName);
+        tab->setText(title);
+        tab->setAccessibleName("Show "+title);
+        tab->setToolTip("Show "+title);
+        Theme::themed(tab,icon);
+        column->addWidget(tab);
+        column->addStretch(1);
+        strip->hide();
+        return strip;
+    };
+    treeEdge=edgeStrip(true,"evolveTreeEdge","edgeTab_model","Model tree","box",treeTab);
+    connect(treeTab,&QToolButton::clicked,this,[this] {
+        keptTree=false;
+        if(auto tree=dock("model")) {
+            tree->show(); tree->raise();
+            if(keptTreeWidth>0) shell.resizeDocks({tree},{keptTreeWidth},Qt::Horizontal);
+        }
+        showEdgeTabs();
+    });
+    layout->addWidget(treeEdge);
     layout->addWidget(pages,1);
 
     auto frame=new QFrame(centre);
@@ -176,6 +249,9 @@ QWidget *WorkspaceChrome::wrap(QWidget *pages)
     column->addWidget(secondary,1);
     railFrame=frame;
     layout->addWidget(frame);
+    panelEdge=edgeStrip(false,"evolvePanelEdge","edgeTab_panel","Inspector","info",panelTab);
+    connect(panelTab,&QToolButton::clicked,this,[this] { setPanelCollapsed(false); });
+    layout->addWidget(panelEdge);
 
     // The saved bottom toolbar hosts the header while the drawer is collapsed.
     // Move the same controls into the open pane's title when docked.
@@ -228,7 +304,18 @@ QWidget *WorkspaceChrome::wrap(QWidget *pages)
     treeAction=new QAction("Collapse model tree",this);
     treeAction->setObjectName("collapseTreeAction");
     Theme::themed(treeAction,"panel-left-close");
-    connect(treeAction,&QAction::triggered,this,[this] { setTreeCollapsed(!treeCollapsed); });
+    connect(treeAction,&QAction::triggered,this,[this] {
+        // On the start screen the tree folds into its edge tab; a model still
+        // brings it back.
+        auto tree=dock("model");
+        if(!starting || !tree || tree->isFloating()) { setTreeCollapsed(!treeCollapsed); return; }
+        if(tree->isHidden()) { treeTab->click(); return; }
+        keptTree=true;
+        keptTreeWidth=tree->width();
+        tree->hide();
+        showEdgeTabs();
+        treeTab->setFocus();
+    });
     edge=new SelectionIndicator(frame,SelectionIndicator::Shape::Edge,"railEdgeIndicator");
     line=new SelectionIndicator(drawerBar,SelectionIndicator::Shape::TopLine,"drawerLineIndicator");
     fitRail();
@@ -281,6 +368,7 @@ void WorkspaceChrome::bind()
     if(!treeToggle) {
         auto tree=dock("model");
         auto title=tree?dynamic_cast<DockTitle *>(tree->titleBarWidget()):nullptr;
+        if(tree) connect(tree,&QDockWidget::visibilityChanged,this,[this] { if(starting && !normalizing) showEdgeTabs(); });
         if(title) {
             treeToggle=title->addControl(treeAction,"modelTreeCollapse");
             connect(tree,&QDockWidget::topLevelChanged,this,[this](bool floating) {
@@ -427,6 +515,20 @@ void WorkspaceChrome::restored(const QJsonObject &saved)
 {
     openedAt.clear();
     parked.clear();
+    // The restored layout rules; with still no model the tabs return after it.
+    starting=false;
+    keptTree=false;
+    keptPanel=nullptr;
+    keptDrawer=nullptr;
+    keptTreeWidth=keptPanelWidth=keptDrawerHeight=0;
+    if(const auto start=saved.value("start").toObject(); startEnabled && !start.isEmpty()) {
+        const auto known=[this](const QString &name,const QStringList &names) { return names.contains(name)?dock(name):nullptr; };
+        starting=true;
+        keptTree=start.value("tree").toBool();
+        keptPanel=known(start.value("panel").toString(),primaryPanels()+secondaryPanels());
+        keptDrawer=known(start.value("drawer").toString(),drawerPanes());
+    }
+    QTimer::singleShot(0,this,[this] { updateStart(); });
     normalize(true);
     // A layout saved on another monitor arrangement can put a floating panel
     // off every screen; bring it back to the window's screen.
@@ -450,6 +552,93 @@ void WorkspaceChrome::restored(const QJsonObject &saved)
     refresh();
 }
 
+void WorkspaceChrome::updateStart()
+{
+    if(!startEnabled || !evolve() || !shell.engine) return;
+    const auto engine=shell.engine;
+    if(shell.awaitingModel()) { if(!starting) enterStart(); }
+    else if(starting && engine->haveState && engine->stateValues.value("model_present").toBool()) leaveStart();
+}
+
+void WorkspaceChrome::enterStart()
+{
+    starting=true;
+    const auto focus=shell.focusWidget();
+    bool refocus=false;
+    const auto covers=[&](QDockWidget *d) { refocus|=focus && d->isAncestorOf(focus); };
+    normalizing=true;
+    auto tree=dock("model");
+    keptTree=tree && !tree->isFloating() && !tree->isHidden();
+    if(keptTree) { covers(tree); keptTreeWidth=tree->width(); tree->hide(); }
+    keptPanel=activePanel();
+    for(auto d:panelAreaDocks()) {
+        if(!keptPanel) keptPanel=d;
+        covers(d);
+        if(d==keptPanel) keptPanelWidth=panelWidth=d->width();
+        park(d);
+    }
+    keptDrawer=activeDrawer();
+    for(const auto &name:drawerPanes()) if(auto d=dock(name)) if(!d->isFloating() && !d->isHidden()) {
+        if(!keptDrawer) keptDrawer=d;
+        covers(d);
+        if(d==keptDrawer) keptDrawerHeight=drawerHeight=d->height();
+        park(d);
+    }
+    if(keptPanel) lastPanel=keptPanel->objectName();
+    if(keptDrawer) lastDrawer=keptDrawer->objectName();
+    normalizing=false;
+    refresh();
+    // The console line gives the keyboard to the first choice, so Enter opens
+    // the file picker.
+    if(refocus) if(auto open=shell.findChild<QWidget *>("evolveStartOpen")) open->setFocus(Qt::OtherFocusReason);
+}
+
+void WorkspaceChrome::leaveStart()
+{
+    shell.dropCurtain();
+    starting=false;
+    const auto focus=shell.focusWidget();
+    const bool refocus=!focus || !focus->isVisible() || (shell.evolveStartPanel && shell.evolveStartPanel->isAncestorOf(focus));
+    normalizing=true;
+    auto tree=dock("model");
+    if(keptTree && tree && tree->isHidden()) {
+        tree->show();
+        if(keptTreeWidth>0) shell.resizeDocks({tree},{keptTreeWidth},Qt::Horizontal);
+    }
+    const auto reopen=[this](QDockWidget *d,int size,Qt::Orientation orientation) {
+        openedAt.insert(d,++sequence);
+        parked.removeAll(d);
+        d->show(); d->raise();
+        if(size>0) shell.resizeDocks({d},{size},orientation);
+    };
+    if(keptDrawer && drawerCollapsed()) reopen(keptDrawer,keptDrawerHeight,Qt::Vertical);
+    if(keptPanel && panelCollapsed()) reopen(keptPanel,keptPanelWidth,Qt::Horizontal);
+    keptTree=false;
+    keptPanel=nullptr;
+    keptDrawer=nullptr;
+    normalizing=false;
+    refresh();
+    if(refocus && shell.input && shell.input->isVisible()) shell.input->setFocus();
+}
+
+// A tab stands for its area while that area is closed on the start screen.
+void WorkspaceChrome::showEdgeTabs()
+{
+    if(!treeEdge || !panelEdge) return;
+    auto tree=dock("model");
+    const bool on=starting && evolve();
+    const bool left=on && tree && tree->isHidden(),right=on && !railVisible && panelCollapsed();
+    if(treeEdge->isHidden()==left) treeEdge->setVisible(left);
+    if(const auto p=pane(lastPanel); p && panelTab->text()!=QLatin1String(p->title)) {
+        panelTab->setText(p->title);
+        panelTab->setAccessibleName(QString("Show ")+p->title);
+        panelTab->setToolTip(panelTab->accessibleName());
+        Theme::themed(panelTab,p->icon);
+        panelTab->updateGeometry();
+    }
+    if(panelEdge->isHidden()==right) panelEdge->setVisible(right);
+}
+
 QJsonObject WorkspaceChrome::state() const
 {
     QJsonObject result;
@@ -459,6 +648,9 @@ QJsonObject WorkspaceChrome::state() const
     result.insert("panel_collapsed",panelCollapsed());
     result.insert("drawer_collapsed",drawerCollapsed());
     if(treeCollapsed) result.insert("tree_collapsed",true);
+    // A project saved on the start screen still opens its panels with a model.
+    if(starting) result.insert("start",QJsonObject{{"tree",keptTree},
+        {"panel",keptPanel?keptPanel->objectName():QString()},{"drawer",keptDrawer?keptDrawer->objectName():QString()}});
     return result;
 }
 
@@ -466,6 +658,8 @@ void WorkspaceChrome::prepare(bool toEvolve)
 {
     if(toEvolve || !railFrame) return;
     railFrame->hide();
+    treeEdge->hide();
+    panelEdge->hide();
     drawerBar->hide();
     drawerHost->hide();
 }
@@ -474,8 +668,9 @@ void WorkspaceChrome::sync()
 {
     if(!railFrame) return;
     const bool on=evolve();
-    railFrame->setVisible(on && (railVisible || panelCollapsed()));
-    if(on) schedule(); else refresh();
+    railFrame->setVisible(on && (railVisible || (panelCollapsed() && !starting)));
+    showEdgeTabs();
+    if(on) { schedule(); QTimer::singleShot(0,this,[this] { updateStart(); }); } else refresh();
     positionDrawerHeader();
 }
 
@@ -535,13 +730,16 @@ QDockWidget *WorkspaceChrome::activeDrawer() const
 
 // The panel area is the right dock area: collapsing it hides whatever is open
 // there, so the viewport gets the width back; showing it brings that back.
-bool WorkspaceChrome::panelCollapsed() const
+QList<QDockWidget *> WorkspaceChrome::panelAreaDocks() const
 {
+    QList<QDockWidget *> open;
     for(auto d:shell.findChildren<QDockWidget *>(QString(),Qt::FindDirectChildrenOnly))
         if(!d->isFloating() && !d->isHidden() && shell.dockWidgetArea(d)==Qt::RightDockWidgetArea
-           && !d->property("workspaceIndependent").toBool()) return false;
-    return true;
+           && !d->property("workspaceIndependent").toBool()) open.append(d);
+    return open;
 }
+
+bool WorkspaceChrome::panelCollapsed() const { return panelAreaDocks().isEmpty(); }
 
 bool WorkspaceChrome::drawerCollapsed() const
 {
@@ -554,13 +752,13 @@ void WorkspaceChrome::setPanelCollapsed(bool collapsed)
     if(collapsed) {
         collapsedPanels.clear();
         if(auto active=activePanel()) { lastPanel=active->objectName(); panelWidth=active->width(); }
-        QList<QDockWidget *> closing;
+        keptPanel=nullptr;   // the user's choice outlives the start screen
+        const auto closing=panelAreaDocks();
         QRect area;
-        for(auto d:shell.findChildren<QDockWidget *>(QString(),Qt::FindDirectChildrenOnly))
-            if(!d->isFloating() && !d->isHidden() && shell.dockWidgetArea(d)==Qt::RightDockWidgetArea
-               && !d->property("workspaceIndependent").toBool()) { closing.append(d); area|=d->geometry(); }
+        for(auto d:closing) area|=d->geometry();
         // D-252 S3: the state changes at once; a grab of the panel area slides
         // out to the right and fades (Emphasis exit) while the viewport grows.
+        shell.viewport->expectReframe();
         Motion::crossfade(&shell,[&] {
             for(auto d:closing) { collapsedPanels.append(d); park(d); }
         },Motion::Emphasis,true,QPoint(area.width(),0),area);
@@ -571,19 +769,21 @@ void WorkspaceChrome::setPanelCollapsed(bool collapsed)
     QDockWidget *panel=dock(lastPanel);
     for(const auto &d:again) if(d && d!=panel && !(primaryPanels()+secondaryPanels()).contains(d->objectName())) d->show();
     auto opening=panel?panel:dock("inspector");
-    openPanel(opening);
-    growDock(opening,Qt::Horizontal,panelWidth);
+    growDock(opening,Qt::Horizontal,panelWidth,[this,opening] { openPanel(opening); });
 }
 
-void WorkspaceChrome::growDock(QDockWidget *d,Qt::Orientation orientation,int size)
+// D-313 (was D-252 S3/S4): the dock opens at the size it had, laid out once,
+// and a picture of it glides in from its edge while the model glides to its
+// new place. Sizing the real dock every frame made its text reflow all the way.
+void WorkspaceChrome::growDock(QDockWidget *d,Qt::Orientation orientation,int size,const std::function<void()> &open)
 {
-    // D-252 S3/S4: a user's open grows the dock (Emphasis, in-out) to the size
-    // it had; the window keeps its size because only the dock split moves.
-    const int ms=Motion::duration(Motion::Emphasis,true);
-    if(!d || d->isFloating() || size<=0 || ms<=0 || !shell.isVisible()) return;
-    const int from=orientation==Qt::Horizontal?qMax(d->minimumSizeHint().width(),24):qMax(d->minimumSizeHint().height(),24);
-    if(from>=size) return;
-    sizeArea(orientation,from,size,ms);
+    const bool animated=d && !d->isFloating() && evolve() && shell.isVisible() && Motion::mode()!=Motion::Mode::Off &&
+        shell.viewport->isVisible() && !Motion::crossfadeOverlay(&shell);
+    auto curtain=animated?new Curtain(&shell,shell.viewport,Curtain::Style::Panel):nullptr;
+    shell.viewport->expectReframe();
+    open();
+    if(d && !d->isFloating() && size>0) shell.resizeDocks({d},{size},orientation);
+    if(curtain) curtain->rise();
 }
 
 void WorkspaceChrome::sizeArea(Qt::Orientation orientation,int from,int size,int ms)
@@ -620,9 +820,11 @@ void WorkspaceChrome::swapPane(QDockWidget *outgoing,const std::function<void()>
 void WorkspaceChrome::setDrawerCollapsed(bool collapsed)
 {
     if(collapsed) {
+        keptDrawer=nullptr;
         if(auto active=activeDrawer()) { lastDrawer=active->objectName(); drawerHeight=active->height(); }
         QRect area;
         for(const auto &name:drawerPanes()) if(auto d=dock(name)) if(!d->isFloating() && !d->isHidden()) area|=d->geometry();
+        shell.viewport->expectReframe();
         Motion::crossfade(&shell,[&] {
             for(const auto &name:drawerPanes()) if(auto d=dock(name)) if(!d->isFloating() && !d->isHidden()) park(d);
         },Motion::Emphasis,true,QPoint(0,area.height()),area);
@@ -631,8 +833,7 @@ void WorkspaceChrome::setDrawerCollapsed(bool collapsed)
     }
     auto pane=dock(lastDrawer);
     auto opening=pane?pane:dock("console");
-    openDrawer(opening);
-    growDock(opening,Qt::Vertical,drawerHeight);
+    growDock(opening,Qt::Vertical,drawerHeight,[this,opening] { openDrawer(opening); });
 }
 
 void WorkspaceChrome::refresh()
@@ -641,9 +842,10 @@ void WorkspaceChrome::refresh()
     // to switch from, so the rail shows while the panel is collapsed and is
     // the way back (as before).
     if(railFrame && evolve() && !shell.isHidden()) {
-        const bool want=railVisible || panelCollapsed();
+        const bool want=railVisible || (panelCollapsed() && !starting);
         if(railFrame->isVisible()!=want) railFrame->setVisible(want);
     }
+    showEdgeTabs();
     // Watch the dock tab bars Qt creates, so a tab click updates the rail.
     for(auto bar:shell.findChildren<QTabBar *>(QString(),Qt::FindDirectChildrenOnly)) {
         bool known=false;
@@ -693,6 +895,8 @@ void WorkspaceChrome::refresh()
         drawerToggle->setAccessibleName(a->text());
         a->setToolTip(c?"Show the Console and History drawer":"Collapse the Console and History drawer");
         Theme::themed(a,c?"panel-bottom-open":"panel-bottom-close");
+        // A theme switch redraws the button from its own name.
+        Theme::themed(drawerToggle,c?"panel-bottom-open":"panel-bottom-close");
     }
 }
 
@@ -743,7 +947,7 @@ void WorkspaceChrome::setRailEnabled(bool on)
     // D-275 Task 11: applySetting calls back here only on a difference.
     if(!Motion::verificationLocked() && shell.settingsStore->value("workspace/evolve/rail").toBool()!=on)
         shell.settingsStore->setValue("workspace/evolve/rail",on,"page");
-    if(railFrame) railFrame->setVisible(evolve() && (on || panelCollapsed()));
+    if(railFrame) railFrame->setVisible(evolve() && (on || (panelCollapsed() && !starting)));
     refresh();
 }
 

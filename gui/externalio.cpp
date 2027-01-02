@@ -3,7 +3,7 @@
 #include "actions.h"
 #include "engine.h"
 #include "shell.h"
-#include <QDesktopServices>
+#include "manualbrowser.h"
 #include <QDockWidget>
 #include <QGroupBox>
 #include <QHBoxLayout>
@@ -31,7 +31,7 @@ QWidget *Shell::buildExternalPanel()
         auto manual=new QPushButton("Manual");
         manual->setObjectName("externalManual_"+id);
         manual->setProperty("manualUrl",url);
-        connect(manual,&QPushButton::clicked,this,[url] { QDesktopServices::openUrl(QUrl(url)); });
+        connect(manual,&QPushButton::clicked,this,[url] { ManualBrowser::open(QUrl(url)); });
         Theme::setRole(manual,"help","book-open");
         row->addWidget(manual); layout->addLayout(row);
         auto note=new QLabel;

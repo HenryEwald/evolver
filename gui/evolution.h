@@ -14,6 +14,7 @@
 #include <QWidget>
 #include <cmath>
 #include <QPointer>
+#include "plotaxis.h"
 #include "motion.h"
 
 // The history plot. A pure view: it owns no engine state, sends no command and
@@ -24,7 +25,7 @@ public:
     enum Series { Energy, Scale, Residual };
     explicit SolverPlot(QWidget *parent=nullptr) : QWidget(parent)
     {
-        setMinimumHeight(140);
+        setMinimumHeight(170);
         setObjectName("solverHistoryPlot");
         setAccessibleName("Evolution history plot");
         setToolTip("Values the engine published at its own boundaries. Drawing "
@@ -77,7 +78,33 @@ protected:
         double lo=transform(low),hi=transform(high);
         for(double v : points) { lo=qMin(lo,transform(v)); hi=qMax(hi,transform(v)); }
         if(hi-lo<1e-300) { hi=lo+1; lo-=1; }
-        const QRectF area=QRectF(rect()).adjusted(8,22,-8,-18);
+        // D-310: values at the left, the boundary's number along the bottom.
+        const int line=painter.fontMetrics().height();
+        const int most=qBound(2,(height()-22-2*line)/(2*line),5);
+        const double by=PlotAxis::step(lo,hi,most);
+        QList<QPair<double,QString>> levels;
+        if(logScale) for(int i=0;i<=2;++i) {
+            const double s=lo+(hi-lo)*i/2,value=std::fabs(s)<1e-9?0.0:std::copysign(std::pow(10.0,std::fabs(s)-16),s);
+            levels.append({s,QString::number(value,'e',1)});
+        } else for(double v:PlotAxis::ticks(lo,hi,by)) levels.append({v,PlotAxis::label(v,by)});
+        int wide=0;
+        for(const auto &level:levels) wide=qMax(wide,painter.fontMetrics().horizontalAdvance(level.second));
+        const QRectF area=QRectF(rect()).adjusted(wide+14,line+10,-12,-2*line-8);
+        for(const auto &level:levels) {
+            const double y=area.bottom()-area.height()*((level.first-lo)/(hi-lo));
+            painter.setPen(palette().mid().color());
+            painter.drawLine(QPointF(area.left(),y),QPointF(area.right(),y));
+            painter.setPen(palette().text().color());
+            painter.drawText(QRectF(6,y-line/2.0,wide,line),Qt::AlignRight|Qt::AlignVCenter,level.second);
+        }
+        const double each=qMax(1.0,PlotAxis::step(1,points.size(),5));
+        QList<int> numbers{1};
+        for(double v:PlotAxis::ticks(1,points.size(),each)) if(v>1+each*0.4) numbers<<int(std::lround(v));
+        for(int number:numbers) {
+            const double x=area.left()+area.width()*(number-1)/(points.size()-1);
+            const double w=painter.fontMetrics().horizontalAdvance(QString::number(number))+4;
+            painter.drawText(QRectF(qMin(x-w/2,width()-w-2),area.bottom()+3,w,line),Qt::AlignCenter,QString::number(number));
+        }
         QPainterPath path;
         for(int i=0;i<points.size();++i) {
             const double x=area.left()+area.width()*

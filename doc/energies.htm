@@ -15,6 +15,13 @@ Surface Evolver</a> Documentation</h1>
 <a name="energy"></a>
 <h1>Energies</h1>
 
+<table width="97%" cellpadding="9" bgcolor="#e0efea"><tr><td>
+<b>Worked examples</b> &nbsp; <a href="physics.htm#quantity-pair">Add a term</a> &middot;
+<a href="physics.htm#wall-work">Check the wetting sign</a> &middot;
+<a href="physics.htm#gravity-test">Integrate gravity</a> &middot;
+<a href="physics.htm#drop-units">Check units</a> &middot;
+<a href="bending.htm#turn-on-bend">Add a bending modulus</a>
+</td></tr></table>
          The Evolver usually works by minimizing the total energy of the
          surface, subject to constraints.  
 This energy can have several components:
@@ -42,6 +49,9 @@ This energy can have several components:
          (see <a href="datafile.htm#faces section">TENSION</a> attribute
           for faces).  
          Different facets may have different surface tensions.
+         Compare the <a href="labs.htm#cube-lab">closed drop</a> with the
+         <a href="labs.htm#rings-lab">film between rings</a>. The same area
+         energy gives different shapes because the allowed motions differ.
 	 Facet tensions may be changed interactively with the
 	 <a href="commands.htm#set"><tt>set facet tension ...</tt></a> command.
          The contribution to the total energy is the sum
@@ -53,6 +63,7 @@ This energy can have several components:
 <p> Example datafile: <a href="cube.htm">cube.fe</a>
 <hr>
 <a name="gravity energy"></a><h2>Gravitational potential energy</h2>
+<p><a href="flux.htm#compare-gravity">Compare two gravity calculations</a> &middot; <a href="flux.htm#edge-test">Diagnose an edge sign error</a></p>
           If a body has  
          a <a href="elements.htm#body density">density</a>,
          then that body contributes its gravitational

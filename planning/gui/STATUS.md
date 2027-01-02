@@ -1,5 +1,80 @@
 # Integrated GUI implementation status
 
+Page changes (2027-01-01, D-316). Evolve, Design and Editor turn like a page,
+and nothing snaps once a page has arrived. A Design document draws in wires
+first, its panels move as pictures, and a file opened in Editor unrolls below
+its tab. [Checks](validation/page-motion/checks.txt).
+
+In-place updates (2027-01-01, D-314). The desktop downloads a new version in
+the background and updates its own installation in a small window, without the
+setup program. It can wait for the next close, undo an interrupted update and
+restore the previous version. The next release must carry the `.evup` package.
+[Checks](validation/in-place-updates/checks.txt).
+
+Model entrance (2027-01-01, D-313). A model opened in Evolve arrives in order:
+the start screen clears, the panels glide in, the outline rises and the surface
+follows it, then the view cube assembles. Changing models crossfades, and
+closing or opening a panel or the drawer moves one picture.
+[Checks](validation/model-entrance/checks.txt).
+
+Editor preview and math view (2027-01-01, D-312). The Model preview shows the
+un-evolved model of the text, apart from the Evolve session. Declarations
+highlight their elements and can be picked from the preview. The math view
+covers every field. [Checks](validation/editor-text-preview/checks.txt).
+
+Offline manual library (2027-01-01, D-311). Help > Manual library and
+contextual manual buttons open the native reader. The field guide links to
+three worked examples on descent, boundary geometry and Newton steps.
+[Original checks](validation/manual-library/checks.txt).
+
+Model construction (2027-01-01, D-311). The [construction lessons](../../doc/construction.htm)
+cover a complete tetrahedron, orientation, a sliding base, ring refinement
+and a named area measurement. The reader previews search results and lists
+linked headings. Learn screenshots and lesson names connect the manual to
+interactive practice. [Checks](validation/manual-construction/checks.txt).
+
+Energy and stability (2027-01-01, D-311). [Physics lessons](../../doc/physics.htm)
+compare reporting and energy on identical meshes, illustrate five mound.fe
+trials and check curvature, triangle quality and pressure on two cube meshes.
+Learn links to the examples from the quantities and Hessian tutorials.
+The reader remembers twelve topics per window and selects formatted examples
+for copying. [Checks](validation/manual-energy/checks.txt).
+
+[Gravity and missing walls](../../doc/flux.htm) (2027-01-01, D-311) compares
+Learn's custom method with built-in gravity before and after relaxation.
+Raised, inclined and curved floors include a reversed-edge diagnostic.
+[CLI and staging checks](validation/manual-flux/checks.txt).
+
+[Negative modes](../../doc/modes.htm) and [bending](../../doc/bending.htm)
+(2027-01-01, D-311). Learn links the perturbation step to measured neck
+profiles. The reader covers recovery, mesh convergence, two active bending
+methods, preferred curvature and solver diagnostics. The reference uses the
+volume gradient consistently in the projected energy formula.
+[Checks](validation/manual-modes/checks.txt).
+Next, compare stability with and without a volume constraint on matched
+geometry. Connect the result to the legacy eigenvalue tutorial and Learn.
+Keep examples inert and check both native and packaged readers.
+
+Evolve start screen and run controls (2027-01-01, D-310). Controls, readouts
+and panels that need a model wait for one. Open a model leads, with Getting
+Started second and three example models. Run controls form one group, and Stop
+shows only during a run. The legend sits at the top left and the energy plot
+has labelled axes. [Checks](validation/evolve-start-screen/checks.txt).
+
+Loading screen and Evolve as the first page (2027-01-01, D-309). A person's
+start shows the mockup's hourglass while the window, Design, the Editor and the
+engine get ready, then droplets open onto Evolve. Routes skip it.
+[Checks](validation/boot-screen/checks.txt).
+
+Acceleration field switch and gradient editing (2027-01-01, D-308). The
+Evolve toolbar and viewport control bar turn the field on and off. An icon
+on the field opens and hides the inspector, which now edits the gradient in
+Design and Evolve. [Checks](validation/field-inspector/checks.txt).
+
+Quick access wheel (2027-01-01, D-307). Right click in Evolve and Design opens
+eight shortcuts for the current panel, element, tab or sketch, with the full
+menu in the centre. [Checks](validation/quick-wheel/checks.txt).
+
 Ledger integration (2027-01-01, D-306). Place fluid can start a Drop, Blob
 or Bridge on a sharp corner. The model editor preserves function attributes.
 Named gravity respects explicit density, including zero, and uniform knot
@@ -26,7 +101,7 @@ Workspace switches leave work open. See the session and design-workspace
 Acceleration inspection (2026-12-30). View > Acceleration field opens
 the same section map, 3D vectors and probe comparison in Design and
 Evolve. Evolve reads the published parameters or optional built-in gravity
-fields. The inspector never submits loads. The acceleration-ui route now
+fields. The inspector submitted no loads until D-308. The acceleration-ui route now
 checks both workspaces and the approved sphere.
 [Checks](validation/acceleration-field/checks.txt).
 

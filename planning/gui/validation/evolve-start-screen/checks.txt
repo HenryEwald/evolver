@@ -1,0 +1,22 @@
+2027-01-01 D-310, Evolve start screen and grouped run controls, working tree based on a91e36f7
+GUI Qt 6.8.3 MinGW 13.1.0 Release (build-gui-270), real Windows GUI off desktop, bin/evolver-engine.exe.
+evolve-start route: 37/37. Start screen contents, ranking, slim tabs, status wording, low and narrow
+windows, both themes, the run group, Stop only during a run (toolbar and Evolution panel), the plot
+prompt, its axes and one plotted point per iteration.
+Captures viewed: start (dark, light, low, narrow), running, stopped, plotted, legend, Evolution panel.
+Affected routes on the candidates of this change, no automatic retries. Each passed on its last run:
+  evolution 102/102, workflow 79/79, visual-overhaul 73/73, visual-fixes 511/511, visual-styles 235/235,
+  workspace-visual 231/231, selection 101/101, tutorial 67/67, tutorial-coach 201/201, learn 1091/1091,
+  learn-maker 1186/1186, learn-walk-first 1166/1166, acceleration-ui 89/89 and the others of the u4-u9 runs.
+First failures, kept:
+  Each iteration was plotted twice. Found in a capture, fixed, now a check.
+  tutorial 65/66: the lesson target for Stop did not resolve, also during a run. Product fault of this
+    change, fixed in gui/tutorial/player.cpp; the route now looks it up during a run.
+  tutorial-coach 200/201 and qa-pairwise 6 of 262 cases: the tests named the old Design menu. Updated.
+    After the update the qa-pairwise design family was repeated (pass); the other families were not.
+  selection 100/101 and workspace-visual: focus checks failed with two route batches side by side.
+    Both pass alone. The selection log shows the window was not active. Before this change
+    workspace-visual was 229/231 on two other focus checks, in a parallel run.
+Unit suites, one process per suite: 519 suites, 18961 checks, 0 failed.
+Recorded for fixing: FIX-750, Stop has no effect on a loop that does not iterate (engine, existing).
+Not run: full matrix, physics gates. The installer was not rebuilt; recorded hashes predate this change.

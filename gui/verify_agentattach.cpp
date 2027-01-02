@@ -102,7 +102,7 @@ int verifyAgentAttach(Shell &shell,Engine &engine,const QString &directory)
         }
     }
     check(countReadsBack && shell.historyRecords.size()==beforeCount && engine.stateRevision==beforeRevision,
-          "Run count reads back 3 and 10 without dispatching a command");
+          "Iterations reads back 3 and 10 without dispatching a command");
     auto *run=shell.findChild<QAction *>("runAction");
     if(run) run->trigger();
     check(run && wait([&]{return engine.ready&&!engine.busy();}),"desktop Run completes before the relay attaches");

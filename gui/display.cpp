@@ -23,6 +23,7 @@
 #include "responsive.h"
 #include "constraintview.h"
 #include "actions.h"
+#include "manualbrowser.h"
 #include "engine.h"
 #include <QCheckBox>
 #include <QComboBox>
@@ -119,8 +120,8 @@ void Shell::buildDisplayPanel()
     auto antialias = new QLabel("Antialiasing unavailable on this graphics context");
     antialias->setObjectName("displayAntialiasNotice");
     antialias->setWordWrap(true);
+    outer->addWidget(antialias);   // first its parent: a parentless label would show as a window
     antialias->setVisible(viewport->grantedSamples == 0);
-    outer->addWidget(antialias);
     connect(viewport, &QOpenGLWidget::frameSwapped, antialias, [this, antialias] {
         antialias->setVisible(viewport->grantedSamples == 0);
     });
@@ -179,7 +180,7 @@ void Shell::buildDisplayPanel()
         auto manual=new QLabel("<a href=\""+Actions::manualUrl(*spec,Actions::documentationRoot())+"\">Manual</a>");
         manual->setToolTip(spec->manualAnchor);manual->setAlignment(Qt::AlignRight|Qt::AlignVCenter);
         manual->setObjectName("displayManual_"+id);
-        manual->setOpenExternalLinks(true);
+        ManualBrowser::bind(manual);
         manual->setProperty("manualUrl",Actions::manualUrl(*spec,Actions::documentationRoot()));
         predicateBox->addWidget(manual);
     }
@@ -209,7 +210,7 @@ void Shell::buildDisplayPanel()
             "\">Manual</a>");
         manual->setToolTip(pair.second);manual->setAlignment(Qt::AlignRight|Qt::AlignVCenter);
         manual->setObjectName("displayManual_"+pair.second);
-        manual->setOpenExternalLinks(true);
+        ManualBrowser::bind(manual);
         manual->setProperty("manualUrl",Actions::manualUrl(spec,Actions::documentationRoot()));
         backendBox->addWidget(manual);
     }
@@ -230,7 +231,7 @@ void Shell::buildDisplayPanel()
         navigationBox->addLayout(row);
         auto manual=new QLabel("<a href=\""+Actions::manualUrl(*spec,Actions::documentationRoot())+"\">Manual</a>");
         manual->setToolTip(spec->manualAnchor);manual->setAlignment(Qt::AlignRight|Qt::AlignVCenter);
-        manual->setObjectName("displayManual_"+id); manual->setOpenExternalLinks(true);
+        manual->setObjectName("displayManual_"+id); ManualBrowser::bind(manual);
         manual->setProperty("manualUrl",Actions::manualUrl(*spec,Actions::documentationRoot()));
         navigationBox->addWidget(manual);
     }

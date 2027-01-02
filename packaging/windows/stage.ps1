@@ -3,6 +3,7 @@
 # Collects the GUI (with its Qt and MinGW runtime through windeployqt), the
 # engine and command-line program, the samples, the manual and the license
 # notices into <Out>\stage, writes MANIFEST.sha256 for every staged file, then
+# writes <Out>\SurfaceEvolver-<version>-win64-update.evup for the updater,
 # builds <Out>\SurfaceEvolver-<version>-win64-setup.exe with Inno Setup and
 # records the toolchain, inputs and hashes in <Out>\build.txt.
 #
@@ -279,6 +280,18 @@ if($withCad) {
     [IO.File]::WriteAllLines((Join-Path $cadStage 'MANIFEST-cad.sha256'),[string[]]$cadLines,$utf8)
 }
 
+# D-314: the package that the desktop's own updater downloads. The staged
+# program writes it, so its format and version are those of this release.
+$package=Join-Path $outDir "SurfaceEvolver-$Version-win64-update.evup"
+Remove-Item -LiteralPath $package -Force -ErrorAction SilentlyContinue
+$packArguments="--pack-update `"$stage`" `"$package`""
+if($withCad) { $packArguments+=" --cad `"$cadStage`"" }
+$packing=Start-Process -FilePath (Join-Path $stage 'evolver-gui.exe') -ArgumentList $packArguments -PassThru -WindowStyle Hidden
+$null=$packing.Handle
+if(-not $packing.WaitForExit(600000)) { $packing.Kill(); throw 'the update package was not finished in 10 minutes' }
+if($packing.ExitCode -ne 0) { throw "packing the update failed ($($packing.ExitCode))" }
+Need $package 'update package'
+
 # The installer.
 $cadDefine=if($withCad){"/DCadStage=$cadStage"}else{'/DNoCadStage'}
 $defines=@("/DStage=$stage",$cadDefine,"/DOutputDir=$outDir","/DAppVersion=$Version","/DAppFileVersion=$fileVersion")
@@ -305,6 +318,9 @@ $report=@(
     "installer bytes $((Get-Item -LiteralPath $installer).Length)"
     "installer product version $installerProductVersion, numeric file version $installerFileVersion"
     "installer sha256 $((Get-FileHash -Algorithm SHA256 -LiteralPath $installer).Hash.ToLower())"
+    "update package $package"
+    "update package bytes $((Get-Item -LiteralPath $package).Length)"
+    "update package sha256 $((Get-FileHash -Algorithm SHA256 -LiteralPath $package).Hash.ToLower())"
     "staged files $($lines.Count), staged bytes $size"
     "toolchain: Qt 6.8.3 ($Qt), MinGW-w64 $((& "$MinGW\bin\gcc.exe" --version)[0])"
     "engine/CLI compiler: $engineCompiler"

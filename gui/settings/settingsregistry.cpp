@@ -97,13 +97,23 @@ QList<Spec> build()
     s.preview=Preview::NumberSample;list<<s;
 
     // Workspaces
-    s=app("startup/workspace","workspaces",Type::Choice,"design","Start in",
+    s=app("startup/workspace","workspaces",Type::Choice,"explore","Start in",
           "Workspace shown when the program starts.","layout-panel-left",
           {QStringLiteral("Edit › Preferences › Start in")},"startup workspace design explore");
-    s.choices=choices({{"design","Design"},{"explore","Explore"}});list<<s;
+    s.choices=choices({{"explore","Explore / Evolve"},{"design","Design"}});list<<s;
     list<<app("workspace/evolve/rail","workspaces",Type::Bool,false,"Evolve panel rail",
               "Show the icon rail beside Evolve's panels.","panel-left",
               {QStringLiteral("Window › Drawer")},"icons sidebar");
+
+    // Updates (D-314)
+    s=app("updates/mode","updates",Type::Choice,"auto","New versions",
+          "What happens when a new version is published. Installing always waits for you.","download",
+          {},"update download automatic notify check version release");
+    s.choices=choices({{"auto","Download in the background"},{"notify","Only tell me"},{"off","Do nothing"}});
+    s.legacyKeys={"updates/automatic"};list<<s;
+    s=app("updates/channel","updates",Type::Choice,"match","Versions to offer",
+          "Betas come earlier and are less tested than releases.","layers",{},"update beta stable release channel");
+    s.choices=choices({{"match","Like the installed version"},{"stable","Releases only"},{"beta","Releases and betas"}});list<<s;
 
     // Viewport, per window. Choice values follow ViewPresentation's JSON names.
     s=window("viewport/style",Type::Choice,"engine","Visual style","How the surface is drawn in this window.","eye",
@@ -270,6 +280,7 @@ const QList<Category> &categories()
         {"tutorials","Tutorials and help","graduation-cap",false},
         {"design","Design","ev-sketch",false},
         {"automation","Automation and agent","shield",false},
+        {"updates","Updates","download",false},
         {"solver","Solver","ev-solve",true},
         {"topology","Topology","ev-mesh",true},
         {"numerics","Numerics","sigma",true},

@@ -8,6 +8,7 @@
 #include "shell.h"
 #include "refreshprobe.h"
 #include "actions.h"
+#include "manualbrowser.h"
 #include "engine.h"
 #include "responsive.h"
 #include <QCheckBox>
@@ -74,7 +75,7 @@ void Shell::buildAnalysisPanel()
     const auto report=Actions::find("analysis.quantity_report");
     auto note=new QLabel("Engine-published quantities. <a href=\""+
         Actions::manualUrl(*report,Actions::documentationRoot())+"\">Manual</a>");
-    note->setWordWrap(true);note->setForegroundRole(QPalette::PlaceholderText);note->setOpenExternalLinks(true);
+    note->setWordWrap(true);note->setForegroundRole(QPalette::PlaceholderText);ManualBrowser::bind(note);
     note->setObjectName("analysisNote");outer->addWidget(note);
 
     auto quantities=new QGroupBox("Named quantities and method instances");

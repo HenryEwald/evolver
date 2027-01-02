@@ -1,11 +1,38 @@
 # Native desktop console and fixture workspace
 
+## Offline manual library
+
+Help > Manual library opens the [field guide](../doc/portfolio.htm) in a Qt
+Widgets reader. The page outline uses rendered heading anchors and search
+previews use the selected index entry. [Construction lessons](../doc/construction.htm)
+and [worked examples](../doc/labs.htm) share the HTML index with
+the editor and Learn. Use `ManualBrowser::open` for a local manual URL and
+`ManualBrowser::bind` for a manual link on a QLabel. Use the existing
+`Actions::manualUrl` resolver for the installed desktop guide. The
+`--verify-manual-browser DIR` route checks navigation, a modal form, local
+illustrations and selection of examples. Under **Evolve & inspect**, compare
+[opposite perturbations](../doc/modes.htm#two-pushes) from the eigenmodes
+lesson or [bending methods](../doc/bending.htm#sphere-test) on a sphere.
+The reader only displays examples. Interactive Hessian menu replies belong
+in the CLI. Use Learn's Perturb tab for the desktop experiment.
+
 ## GitHub releases and reports
 
 The desktop checks for updates at every startup and daily while open.
-The Help menu offers a manual check, an automatic download toggle and a
+The Help menu offers a manual check, the previous version and a
 bug report form. See the [user guide](user-guide.html#github). The
 `--verify-github` route uses fixture data and stops before opening a browser.
+
+The updater is in `update/` (D-314). `Updates` finds, downloads and unpacks a
+version while the program runs. `runUpdater` is the same executable started
+from the unpacked version, and it exchanges the files while the program is
+closed. Its options are `--apply-update DIR --from VERSION`,
+`--restore-previous DIR`, `--recover-update DIR` and `--pack-update STAGE FILE
+[--cad STAGE]`, with `--wait PID` and `--relaunch`. For tests, `--report FILE`
+answers without a person, `--window-at X,Y` places the window and `--pictures
+DIR` saves its picture. The unit suites `updatepackage` and `updateapply` cut
+the exchange before every step. The `updates` route downloads from a local
+server.
 Verification and unattended test sessions skip scheduled network access.
 
 **Pick from window** uses the tutorial picker with the control help catalog.
@@ -24,8 +51,11 @@ clipboard when the user selects **Copy and open GitHub**.
 For each Windows release, set `EVOLVER_DESKTOP_SUFFIX` in `gui/CMakeLists.txt`
 to `-beta.N` or the empty string for stable. About should show the release
 tag without its leading `v`. Keep `VERSION` as the base version. Publish
-`SurfaceEvolver-<VERSION>-win64-setup.exe` to the matching GitHub release
-in HenryEwald/evolver. Mark betas as prereleases. The updater requires the
+`SurfaceEvolver-<VERSION>-win64-setup.exe` and
+`SurfaceEvolver-<VERSION>-win64-update.evup` to the matching GitHub release
+in HenryEwald/evolver. Both come from one `stage.ps1` run. Without the `.evup`
+file, installed copies can only point to the release page. Mark betas as
+prereleases. The updater requires the
 GitHub asset's SHA-256 digest and exact download URL. The digest checks
 integrity against GitHub metadata and relies on the repository's security.
 
@@ -61,9 +91,11 @@ disconnect on stderr and exits with code 2. Attach again after restart.
 Even a client with the same name must obtain fresh session consent.
 
 The Workflow and Workspace toolbars share one row in D-253 button roles
-(D-254): Open and Save, then Step, Run count, Run (the filled action), Stop,
-Force terminate, Refine and the live model's name on the left; Focus console,
+(D-254, D-310): Open, Save and Undo, then Iterations, Run (the filled action),
+Step, Refine and the live model's name on the left; Focus console,
 Reset layout, Refresh state, Startup options and Restart engine right-aligned.
+Without a model the run group and the energy and count readouts are hidden. Stop
+joins the group during a run, and Force terminate while a Stop is pending.
 Search actions (Ctrl+Shift+A) sits at the right end of the menu header (D-262).
 All commands keep their shortcuts and menu paths. The bottom viewport HUD shares
 View-menu actions for Home, Fit, selection framing, standard views, perspective,
@@ -78,10 +110,20 @@ tabular digits. Numeric values in the Inspector, Evolve and Design forms and
 tables are right-aligned; fields that also accept an expression align right
 only while they hold a literal number.
 
-A plain launch (no `--model`, no `--verify-*` route) opens **Design** on an
-empty unsaved design while the engine waits at its start-up prompt with no
-model; Edit > Preferences > Start in switches between Design (default) and Explore /
-Evolve. `--model` and every route keep the Explore start (RD-17, D-174).
+A plain launch (no `--model`, no `--verify-*` route) opens **Evolve** while the
+engine waits at its start-up prompt with no model; Edit > Preferences > Start in
+switches between Explore / Evolve (default) and Design. `--model` and every
+route keep the Explore start (RD-17, D-174, D-309).
+
+An interactive launch first shows the loading screen (`gui/boot/`, D-309). It
+has its own window, thread and OpenGL context, so it moves evenly while the GUI
+thread builds the window and the Design and Editor workspaces behind it. It
+takes about 6.5 seconds on a fast start and waits for the engine on a slow one;
+a click, Escape, Space or Enter skips it. Reduced motion shows a still picture
+that fades, and motion Off shows none. Verification routes, unattended tests and
+`--dump-help-seed` never open it, except `--verify-boot-screen`; with
+`--test-mode DIR`, `--boot-screen` rehearses it in a private profile. If OpenGL
+is not available, the window simply opens without it.
 
 When Evolve reaches the file-name prompt with no model, **Start evolving**
 offers **Try the cube**, **Open a model**, **Start the tutorial** and **Browse tutorials**. The
@@ -126,6 +168,12 @@ drafts. Save writes the corresponding document or asks for a surface snapshot
 and waits for the engine to finish writing it. History snapshots and automatic
 checkpoints do not dismiss the Evolve prompt. Cancelling a save or a failed
 write keeps the work open.
+
+While no model is loaded, Evolve folds its Model, side and Console panels to
+slim edge tabs (`WorkspaceChrome::updateStart`, D-310) around the start panel
+(`gui/startpanel.cpp`). The first model opens the panels that were open.
+The Inspector's energy plot (`gui/energytrace.*`) reads iteration and energy
+from the engine's printed steps; round axis values come from `gui/plotaxis.h`.
 
 In Evolve the right-hand docks are chosen from a labelled panel
 rail (`gui/workspacechrome.*`): Inspector, Evolution, Mesh and Selection,
@@ -1245,12 +1293,16 @@ Validate, Split) are disabled with the tooltip "no document" (QA-018).
   lines show session values. Session
   errors are listed on the line the engine names, or on the line in the
   message's "(source file F, line N)" suffix for an error inside a procedure.
-- **Model preview.** The caret highlights the vertex, edge, facet or body
-  declared on its row, including continuation lines. Numbered constraints
-  and boundaries highlight the elements assigned at load time. The preview
-  uses the last loaded geometry and shows source vertex numbers when
-  **Vertex numbers** is checked. Apply to see geometry changes from edits.
-  A topology change retires the binding. Reload the source to restore it.
+- **Model preview (D-312).** The preview shows the document's own model as
+  its text describes it, before any command runs. The background check
+  (1.2 s after an edit, on open and on Validate) publishes the geometry and
+  element pages (`Authoring::DisposableValidation`), and `Ide::PreviewModel`
+  (`gui/ide/previewmodel.h`) joins them to the text. The Evolve session
+  never feeds it. Text the engine rejects keeps the last valid model, and
+  the caption says so. The caret on an element row or on a constraint,
+  boundary, quantity, method, attribute, parameter or `#define` highlights
+  its elements. A click goes to the element's row, and repeated clicks step
+  through the declarations that use it; the right-click menu lists them.
 - **Design.** A Design Solve runs through `Ide::ProgramRunner`
   (`gui/ide/programrunner.cpp`), which needs no widget; Detach copies the
   generated source into the Editor.
@@ -1264,9 +1316,10 @@ Validate, Split) are disabled with the tooltip "no document" (QA-018).
   On short windows the Editor ribbon hides the group captions. A
   `--verify-*` route starts Off and never reads or writes them
   (`--verify-ide-math` uses its own INI file). AltGr+M types its letter.
-  Preview typesets the header expressions (`formula:`, `function:`,
-  `x1:`.., `e1:`.., `c1:`.., `q1:`.., `scalar_integrand:`,
-  `form_integrand:` and `parameter name =`) on every line but the caret
+  Preview typesets the expressions of every field (D-312): labelled header
+  expressions (`formula:`, `x1:`, `e1:`, `scalar_integrand:`), `#define`
+  bodies, `parameter name =`, other header values, element row values and
+  read-section assignments, on every line but the caret
   line; a tall layout such as a fraction reserves blank annotation lines.
   Edit opens a structured field (`gui/ide/mathfield.h`) with equation tools
   over the span at the caret; each committed change is one `applyTextEdits`
@@ -1297,6 +1350,29 @@ highlight in the bar. The overlay blends two snapshots for 200 ms.
 A second click continues from the visible blend. Run `--verify-motion DIR`
 to check the highlight against painted frames in all six directions,
 rapid clicks and the OpenGL viewport capture.
+
+## Model entrance (D-313)
+
+Opening a model in Evolve plays one timeline (`gui/entrance.h`); `gui/curtain.h`
+moves pictures of the window while its layout changes once. Run
+`--verify-entrance DIR` without `--model`, in a window that is not minimized.
+Set `EVOLVER_MOTION_FRAMES=1` to write every frame to `DIR/frames`, and
+`EVOLVER_MOTION_SCALE=3` to film in slow motion.
+
+## Page changes (D-316)
+
+`Motion::reshape` turns the window below its header from one layout into
+another. `gui/reshape.h` takes each layout as a picture with its parts; shared
+parts change size in place and the rest glide to their own edge. The widgets
+are laid out once, covered by the old picture. Pass a `settle` function for
+work that a page would otherwise do in a timer after it appears.
+`Motion::unroll` opens a document in the Editor, and `Viewport::presentDesign`
+draws in a design.
+
+Run `--verify-page-motion DIR` without `--model`, in a window that is not
+minimized. `EVOLVER_PAGE_MOTION_PART` (`pages`, `design` or `editor`) runs one
+part, so the three can run side by side. `EVOLVER_MOTION_FRAMES=1` writes every
+frame to `DIR/frames`.
 
 ## Button roles (D-253)
 
@@ -1335,6 +1411,8 @@ two changes) changed these surfaces:
   entries and 620 px, submenus to three levels, one place and one unique picture
   per entry, and titles to words rather than command syntax. Registry rows keep
   `spec.menu` as their search group; `MenuLayout::path(id)` is the real place.
+  The Evolve and Design commands are Model > Evolution and Model > Fluid design
+  (`Shell::workspaceMenu`, D-310).
 - Evolve's panel rail is optional (Window > Panel rail, off by default); each
   panel's title is a switch (`panelSwitch_<dock>`). Routes that cover the rail
   call `WorkspaceChrome::setRailEnabled(true)` first.
@@ -1480,7 +1558,7 @@ Drag a dock title to move it, double-click to float, close/reopen via Window,
 and use Window > Reset layout. Ctrl+L focuses console (in the Editor, Ctrl+L and
 Window > Console bring the Editor's Console tab forward, since the console lives
 there while the Editor is open); Alt+N focuses its buddy
-input (each menu-bar Alt key is unique); Tab navigates widgets. In fixture verification mode, Enter echoes locally. Drag the tetrahedron to
+input (Alt+E focuses Iterations; each menu-bar Alt key is unique); Tab navigates widgets. In fixture verification mode, Enter echoes locally. Drag the tetrahedron to
 rotate the fixture. Output must preserve typing focus. There is no persistent
 workspace file yet. Qt supplies system font and per-monitor DPI scaling.
 
@@ -1576,7 +1654,7 @@ It removes geometry rather than scaling the camera and is disabled for soap
 films with bodies. `--verify-camera-commands DIR` compares every graphics-prompt
 spelling, zoom/Z, reload and recovery against a second real engine at 1e-12.
 
-Card 21aj completes jiggle with Evolution dock and Evolve menu forms for
+Card 21aj completes jiggle with Evolution dock and Model > Evolution menu forms for
 one-shot built-in j and longj. Replies are matched to the engine's published
 prompts and shown in order before dispatch. Long-wave vectors use numeric
 components for the loaded space dimension; blank replies keep defaults and r
@@ -1587,7 +1665,7 @@ it. Prompted forms are not single-command Program operations.
 `--verify-jiggle DIR` runs cube/mound scripts in two real engines and the CLI,
 comparing all printed coordinates and energies exactly.
 
-Card 21aj1 completes gravity with Evolution dock and Evolve menu forms for
+Card 21aj1 completes gravity with Evolution dock and Model > Evolution menu forms for
 the constant, explicit on/off, built-in G's prompt and direct gravity_constant
 assignment. The constant setter assigns the variable and explicitly recalculates,
 matching G value even when bare G is redefined. The legacy `set gravity` spelling
@@ -1970,7 +2048,7 @@ hash as **display-only evidence**, never a numerical measurement. Headless
 sessions refuse capture and do not render substitute images.
 
 View > Camera > Mouse preset chooses one of three gesture maps. In every preset a left
-click selects, a right click opens the context menu (VP6, below) and the wheel
+click selects, a right click opens the quick access wheel (VP6, below) and the mouse wheel
 zooms about the point under the cursor. Orbit pivots about the picked surface
 point under the press, or the displayed centre when nothing is hit, and draws
 a pivot marker while dragging.
@@ -2143,6 +2221,14 @@ refused for the same reason; an item stays disabled until the engine confirms
 the selection. Right click on empty space offers Standard views, Fit, Home, Set
 current as Home, Save view, Visual style, Perspective, Grid, Section and Copy
 viewport image.
+
+Since D-307 both menus, and the sketch context menu, open as a quick access
+wheel (`quickwheel.cpp`): eight shortcuts and a centre button for the full menu.
+The wheel is the same `QMenu` with the same actions, so the full menu keeps every
+entry. `bindViewportWheel` (`contextmenus.cpp`) picks the shortcuts from the open
+Evolve panel or the Design tab; `SketchPalette::openContextMenu` binds the sketch
+tools. A sector triggers an existing action or ribbon button and has no command of
+its own. The gate is `--verify-quick-wheel DIR`.
 
 View > **Copy viewport image** and the empty-space context menu copy the
 rendered viewport to the clipboard. View > **Save viewport image...** and the
@@ -3066,8 +3152,14 @@ private route settings and a native off-desktop window with the real engine.
 FLUID > Acceleration (Task42) groups uniform/orbital field models, SI orbit,
 orientation, vehicle CM, coefficient and tidal controls. Readouts are advisory
 radial references; energy declarations come from the generated cache. Field
-arrows are display-only. View > Acceleration field (Ctrl+Shift+G) opens
-the same nonmodal section inspector in Design and Evolve. The map samples
+arrows are display-only. View > Acceleration field (Ctrl+Shift+G), the
+viewport control bar and the Design checkbox share one
+switch (`Fluid::setFieldShown`) for the arrows in Design and Evolve. The icon
+on the field (`accelerationFieldButton`) opens and hides the nonmodal section
+inspector; the field does not open it, and closing it keeps the field (D-308).
+Its gradient settings write the Design document, one Undo entry per change, or
+in Evolve send one command with the changed `ggbond_*` and `gg_*` parameters
+and `recalc`. Runtime edits never reach the design. The map samples
 the active geometry bounds, including space outside the tank. The model
 wireframe shows intersections with the selected plane. Dense intersections
 are sampled. Design reads the current document, while Evolve refreshes on
@@ -3075,7 +3167,6 @@ published engine state and geometry changes. Generated loads are the signed
 uniform and orbital contributions for the selected fluid in engine coordinates.
 The built-in gravity view uses the published gravity flag and constant.
 Spin and arbitrary user-defined potentials are outside these three modes.
-The Evolve toolbar shares the View action and uses the gravity icon.
 Save, Preview and Apply commit the focused Design line edit through its
 existing handler and flush pending Datafile text before taking the snapshot.
 The V25 hand reference in fe/vanetank-zero-thickness.fe maps settling

@@ -17,6 +17,18 @@ UNIT_SUITE(manualindex)
     const qint64 ms=timer.elapsed();
     u.check(ix.size()>500,QString("MEASURED %1 topics loaded in %2 ms").arg(ix.size()).arg(ms));
     u.check(ms<300,QString("loading takes under 300 ms (%1 ms)").arg(ms));
+    u.check(ix.topic("portfolio.htm","tool-families") && ix.topic("labs.htm","cube-lab")
+            && ix.topic("labs.htm","rings-lab") && ix.topic("labs.htm","mesh-tools"),
+            "Field guide and experiment sections are searchable");
+    u.check(ix.topic("construction.htm","tetrahedron") && ix.topic("construction.htm","signed-volume")
+            && ix.topic("construction.htm","sliding-plane") && ix.topic("construction.htm","ring-chords")
+            && ix.topic("construction.htm","footprint"),"Construction and measurement lessons are searchable");
+    u.check(ix.topic("physics.htm","quantity-pair") && ix.topic("physics.htm","wall-work")
+            && ix.topic("physics.htm","gravity-test") && ix.topic("physics.htm","shape-check"),
+            "Energy and stability lessons are searchable");
+    u.check(ix.topic("modes.htm","two-pushes") && ix.topic("modes.htm","recover-film")
+            && ix.topic("bending.htm","sphere-test") && ix.topic("bending.htm","solver-help")
+            && ix.topic("flux.htm","wall-section"),"Mode, bending and wall experiments are searchable");
     const Topic *hessian=ix.find("hessian");
     u.check(hessian && hessian->file=="commands.htm" && hessian->anchor=="hessian" && !hessian->text.isEmpty(),
             "hessian finds commands.htm#hessian: "+(hessian?hessian->text.left(80):QString()));
