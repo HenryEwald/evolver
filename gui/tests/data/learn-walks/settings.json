@@ -5,7 +5,7 @@
       "do": [
         {
           "menu": "animateViewAction",
-          "in": "View"
+          "in": "cameraMenu"
         }
       ],
       "expect": {
@@ -16,7 +16,7 @@
       "do": [
         {
           "menu": "animateViewAction",
-          "in": "View"
+          "in": "cameraMenu"
         }
       ],
       "expect": {

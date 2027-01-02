@@ -19,7 +19,7 @@
       "do": [
         {
           "menu": "saveNamedViewAction",
-          "in": "View",
+          "in": "savedViewsMenu",
           "dialog": "front"
         }
       ]

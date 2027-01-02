@@ -126,7 +126,7 @@ int verifyVisualOverhaul(Shell &shell,Engine &engine,const QString &directory)
     const auto menus=shell.menuBar()->actions();
     for(auto action:menus) if(action->menu()) menuNames<<action->text().remove('&');
     // Critique F8 (2026-12-11): Windows order, Preferences under Edit.
-    check(menuNames==QStringList{"File","Edit","View","Model","Evolve","Mesh","Design","Analysis",
+    check(menuNames==QStringList{"File","Edit","View","Model","Mesh","Analysis",
                                  "Scripts","History","Window","Help"},
           "menu bar follows the Windows order ("+menuNames.join(", ")+")");
     auto searchAction=shell.findChild<QAction *>("actionSearchAction");

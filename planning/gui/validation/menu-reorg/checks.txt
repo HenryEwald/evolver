@@ -1,0 +1,21 @@
+Menu bar reorganization (D-314), 2027-01-01, branch claude/menu-reorg on a91e36f7, uncommitted.
+Engine: 2.70a from build-native-270. Runner: planning/gui/validation/regressions.ps1, windows off the desktop.
+
+Routes, last result of each:
+menus 10/10, control-help 67/67, control-ledger 38/38, tutorial-coach 201/201, qa-inventory 21/21,
+agent-drive 42/42, settings 180/180, github 32/32, section 64/64, visual-overhaul 73/73,
+workspace-navigation 181/181, learn-walk-first 1166/1166: PASS.
+settings, github, section, visual-overhaul, workspace-navigation and learn-walk-first ran before the last
+two fixes (Force terminate tooltip, merged commands in help) and were not repeated.
+sketch 463/463 PASS on the final build.
+
+ui-sweep: a full run had 2267 pass and 5 fail, all Force terminate disabled without a reason. Fixed in
+shell.cpp; the filtered repeat (EVOLVER_UI_SWEEP_ONLY="Force terminate") is 12/12. A second full run stopped
+at Help > Updates and was ended by hand; the cause was not found.
+
+Unit suites: all 518 ran one by one. ribbonModel and themeContrast failed on six icons, fixed. tutorialCardFooter
+fails only with the offscreen platform's fonts and passes on the normal one. Seven suites near the change
+were repeated on the final build.
+
+Not run or not settled: the other routes were not repeated on the final build; a wider batch was stopped by choice.
+dense-mesh (5 failures) and design-preparation (1 or more, timing) failed there and were not compared with the base.

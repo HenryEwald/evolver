@@ -10,7 +10,7 @@
   "title": "Read results and reports",
   "summary": "Solve a liquid bridge and see which numbers of its report are measured, which are calculated and which are estimates.",
   "objective": "Read a solve report and name the source of each number: engine, formula or estimate.",
-  "requires": "Start opens a practice bridge in Design. If your Design document has unsaved changes, you are asked first. The live model is replaced when you choose Study apply.",
+  "requires": "Start opens a practice bridge in Design. If your Design document has unsaved changes, you are asked first. The live model is replaced when you choose Apply study to Evolve.",
   "result": "A report of a solved water bridge, saved as a CSV file.",
   "icon": "file-text",
   "level": "intermediate",
@@ -44,7 +44,7 @@
       "kind": "try",
       "title": "Solve the bridge",
       "target": "design.study",
-      "text": "A drop of water joins two plates 2 mm apart, with a contact angle of 90°. In the Study panel, choose Study apply and wait until the model has loaded. Then choose Study solve, which takes about 6 seconds.",
+      "text": "A drop of water joins two plates 2 mm apart, with a contact angle of 90°. In the Study panel, choose Apply study to Evolve and wait until the model has loaded. Then choose Solve study, which takes about 6 seconds.",
       "manual": {
         "page": "../gui/user-guide.html#fluid-results",
         "label": "User guide: Fluid Results"
@@ -59,7 +59,7 @@
             "label": "Solve finished",
             "value": "parameters[gui_converge_steps].value",
             "above": 0,
-            "wrong": "The design in the engine has not been solved. Choose Study apply, wait until the model has loaded, then choose Study solve and wait until it ends."
+            "wrong": "The design in the engine has not been solved. Choose Apply study to Evolve, wait until the model has loaded, then choose Solve study and wait until it ends."
           }
         ]
       },

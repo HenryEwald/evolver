@@ -41,7 +41,7 @@
       "complete": "target.activated",
       "kind": "action",
       "target": "control:evolve.animateViewAction",
-      "text": "Choose View > Animate view changes again. Reopen View and check that the mark matches what you saw at the start.",
+      "text": "Choose View > Camera > Animate view changes again. Reopen that menu and check that the mark matches what you saw at the start.",
       "title": "Put it back",
       "workspace": "Evolve"
     },

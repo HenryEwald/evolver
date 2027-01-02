@@ -490,9 +490,9 @@ int verifySketch(Shell &shell, Engine &engine, const QString &directory)
         check(search && filter && results && open, "production action search opens for alternate constraint execution");
         if (search && filter && results && open) {
             const auto beforeSearch = shell.historyRecords.size();
-            QTest::keyClicks(filter, "Sketch perpendicular");
+            QTest::keyClicks(filter, "Perpendicular constr");
             check(shell.historyRecords.size() == beforeSearch, "typing a search dispatches no engine settings");
-            digits += int(QString("Sketch perpendicular").size());
+            digits += int(QString("Perpendicular constr").size());
             check(results->count() == 1 && results->currentItem()->data(Qt::UserRole).toString() == "design.sketch_constraint_perpendicular", "action search selects registered perpendicular");
             QTest::mouseClick(search->windowHandle(), Qt::LeftButton, Qt::NoModifier, open->mapTo(search, open->rect().center()));
             ++clicks;

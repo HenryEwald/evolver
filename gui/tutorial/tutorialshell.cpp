@@ -12,6 +12,7 @@
 #include "tutorial/catalogview.h"
 #include "tutorial/designvalue.h"
 #include "actions.h"
+#include "theme.h"
 #include "ide/problemspanel.h"
 #include "engine.h"
 #include "ide/editorworkspace.h"
@@ -277,6 +278,7 @@ void Shell::buildTutorials(QMenu *help)
     menu->setObjectName("tutorialMenu");
     auto learn = menu->addAction("Open Learn");
     learn->setObjectName("tutorialOpenLearn");
+    Theme::themed(learn, "book-open-check");
     learn->setToolTip("All tutorials, by tool, problem and topic");
     connect(learn, &QAction::triggered, this, [this] { showLearn(); });
     menu->addSeparator();
@@ -291,6 +293,7 @@ void Shell::buildTutorials(QMenu *help)
             auto a = new QAction(entry.title, this);
             a->setObjectName(Learn::openActionName(entry));
             a->setToolTip(entry.summary);
+            Theme::themed(a, "book-text");
             connect(a, &QAction::triggered, this, [this, path = entry.path] { openTutorial(path); });
         }
         for (const auto &topic : index.topics())
@@ -300,6 +303,7 @@ void Shell::buildTutorials(QMenu *help)
     }, Qt::SingleShotConnection);
     auto file = menu->addAction("Open lesson file...");
     file->setObjectName("tutorialOpenFile");
+    Theme::themed(file, "file-input");
     connect(file, &QAction::triggered, this, [this] {
         const auto path = QFileDialog::getOpenFileName(this, "Open lesson", QDir::currentPath(),
                                                        "Tutorial lessons (*.json);;All files (*)");
@@ -308,6 +312,7 @@ void Shell::buildTutorials(QMenu *help)
     // Milestone 5: author tools.
     auto author = menu->addAction("Validate and preview lesson...");
     author->setObjectName("tutorialValidatePreview");
+    Theme::themed(author, "file-check-2");
     author->setToolTip("Checks a lesson file and starts it at any step with its practice fixtures");
     connect(author, &QAction::triggered, this, [this] {
         const auto path = QFileDialog::getOpenFileName(this, "Validate and preview lesson", QDir::currentPath(),
@@ -316,6 +321,7 @@ void Shell::buildTutorials(QMenu *help)
     });
     auto catalog = menu->addAction("Author catalog");
     catalog->setObjectName("tutorialAuthorCatalog");
+    Theme::themed(catalog, "library");
     catalog->setToolTip("Targets, events and checkers a lesson may use");
     connect(catalog, &QAction::triggered, this, [this] { showTutorialCatalog(); });
 }

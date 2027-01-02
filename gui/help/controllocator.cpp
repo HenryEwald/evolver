@@ -92,6 +92,12 @@ QList<QAction *> findActions(QWidget *window, const Entry &entry)
     if (window)
         for (auto *a : window->findChildren<QAction *>())
             if (matchesAction(a, entry.object)) list << a;
+    // Two commands that do the same share one menu entry (MenuLayout::organize).
+    if (window)
+        for (auto *a : window->findChildren<QAction *>()) {
+            const QStringList others = a->property("standsFor").toStringList();
+            if (!list.contains(a) && (others.contains(entry.object) || others.contains("action_" + entry.object))) list << a;
+        }
     return list;
 }
 

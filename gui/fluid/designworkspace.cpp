@@ -11,6 +11,7 @@
 #include "../ribbon.h"
 #include "../researchpanel.h"
 #include "../docktitle.h"
+#include "../menulayout.h"
 #include "../responsive.h"
 #include "designcommands.h"
 #include "commandwiring.h"
@@ -798,7 +799,7 @@ void Shell::buildDesignWorkspace()
             file = a->menu();
     if (file)
         for (const auto &id : QStringList{"new", "new_template", "open", "save", "save_as"}) {
-            auto a = file->addAction(id == "new" ? "New design" : id == "new_template" ? "New design from template..." : id == "open" ? "Open design..." : id == "save" ? "Save design" : "Save design As...");
+            auto a = file->addAction(id == "new" ? "New design" : id == "new_template" ? "New design from template..." : id == "open" ? "Open design..." : id == "save" ? "Save design" : "Save design as...");
             a->setObjectName("designFile_" + id);
             connect(a, &QAction::triggered, this, [this, id] {
                 runDesignAction("design." + id);
@@ -904,6 +905,8 @@ void Shell::buildDesignWorkspace()
         if(designMode&&!designSelection.isEmpty())
             runDesignAction("design.place");
     });
+    MenuLayout::organize(menuBar());
+    orderMenuBar();
 }
 
 void Shell::syncDesignTask(QDockWidget *dock)

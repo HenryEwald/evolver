@@ -58,7 +58,7 @@
       "workspace": "Evolve",
       "kind": "try",
       "title": "A drop that hangs",
-      "text": "Type this line in the console. It solves the drop and keeps how far it hangs below the plate:\n\nfluid_solve; drop_length := -min(vertex, z)\n\nThen choose Analysis > Classify point.",
+      "text": "Type this line in the console. It solves the drop and keeps how far it hangs below the plate:\n\nfluid_solve; drop_length := -min(vertex, z)\n\nThen choose Analysis > Stability > Classify point.",
       "target": "evolve.consoleInput",
       "solution": "fluid_solve; drop_length := -min(vertex, z)",
       "hints": [
@@ -84,7 +84,7 @@
             "label": "Verdict of Classify point",
             "value": "design:stability.verdict",
             "text": "minimum",
-            "wrong": "The verdict reads {value}. Choose Analysis > Classify point after the solve."
+            "wrong": "The verdict reads {value}. Choose Analysis > Stability > Classify point after the solve."
           }
         ]
       },

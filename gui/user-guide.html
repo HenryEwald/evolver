@@ -164,9 +164,13 @@ filename so the snapshot preserves your source file. Editing the surface again
 after a dump brings the prompt back. Automatic checkpoints and History copies
 do not count as a save. If you cancel the file picker or saving fails, the
 model stays open.</p>
-<p>The menus run <strong>File, Edit, View, Model, Evolve, Mesh, Design,
-Analysis, Scripts, History, Window, Help</strong>. Preferences are under
-<strong>Edit &gt; Preferences</strong>. In Evolve, the open panel's title is
+<p>The menus run <strong>File, Edit, View, Model, Mesh, Analysis, Scripts,
+History, Window, Help</strong>. Each one is short: related commands sit in a
+named submenu, and every command has its own picture. Stepping, gravity and
+the descent method are in <strong>Model &gt; Evolution</strong>, and the design
+commands are in <strong>Model &gt; Fluid design</strong>. Search actions
+(<kbd>Ctrl+Shift+A</kbd>) finds a command by its name, its Evolver command or
+its menu. Preferences are under <strong>Edit &gt; Preferences</strong>. In Evolve, the open panel's title is
 its switch: click <strong>Inspector</strong> (or whichever panel is open) to
 choose Evolution, Mesh, Selection, Model, Display, Advanced Analysis, Files or
 Checkpoints. <strong>Window &gt; Panel rail</strong> shows the same list as a
@@ -178,8 +182,8 @@ Beta builds accept newer betas and stable releases. Stable builds accept
 stable releases only. The desktop downloads the installer, verifies its SHA-256
 against GitHub and asks whether to run setup on exit. You can cancel the download
 or decline setup. Save your work and close other copies before exiting.
-Clear <strong>Help &gt; Download Updates Automatically</strong> to stop scheduled
-checks and downloads. Use <strong>Help &gt; Check for Updates</strong> at any time.</p>
+Clear <strong>Help &gt; Updates &gt; Download Updates Automatically</strong> to stop scheduled
+checks and downloads. Use <strong>Help &gt; Updates &gt; Check for Updates</strong> at any time.</p>
 <p><strong>Help &gt; Report a Bug</strong> opens a draft. Choose
 <strong>Pick from window</strong> to set the draft aside. Switch workspaces,
 open tabs or scroll to a field. Click each highlighted control you want to
@@ -233,7 +237,7 @@ may arrive late. Check the command outcome and the published model state
 before relying on a result.</p>
 
 <h2 id="inspect">Inspect elements and use guided operations</h2>
-<p>In <strong>Model → Create facet</strong>, the ID field starts blank.
+<p>In <strong>Model &gt; Elements &gt; Create facet</strong>, the ID field starts blank.
 Enter edge IDs in order, using a minus sign to reverse an edge, or capture
 the edges in order. The last edge must end where the first begins.
 For a simplex facet, type positive vertex IDs instead.</p>
@@ -809,7 +813,7 @@ a standard view) is sent to the engine once as its view matrix and appears in
 History. If the engine is running or waiting at a prompt, a Commit chip
 appears in the status bar; click it when the engine is Ready. Nothing is sent
 automatically. Front is the view from +X with +Z up.</p>
-<p>Choose View &gt; Mouse preset. In every preset a left click selects, a right
+<p>Choose View &gt; Camera &gt; Mouse preset. In every preset a left click selects, a right
 click opens the context menu and the wheel zooms about the point under the
 cursor. Orbit turns about the surface point you pressed on, or the model
 centre when you press on empty space.</p>
@@ -1383,7 +1387,7 @@ current value without constraining; an over-constraining new dimension offers
 not yet submitted with Enter. Invalid input keeps focus without editing;
 valid input creates a reference dimension with one Design Undo.</p>
 <p><b>Sketch constraints.</b> Choose a constraint in the SKETCH tab or sketch
-context menu, then pick its geometry. For perpendicular, choose Sketch perpendicular
+context menu, then pick its geometry. For perpendicular, choose Perpendicular constraint
 in CONSTRAINTS and click the middle of each line; Shift is unnecessary.
 Controls stay clickable and their tooltips explain the required references
 (for example On Curve needs one point and one curve). The constraint applies
@@ -1455,7 +1459,7 @@ wall; spline and Boundary offsets are currently refused. Boundary walls with
 contact vertices shared by multiple bodies are refused; choose Exact or
 Level-set for these shared contact lines.</p>
 <h2 id="fluid-roles">Roles and wall representations</h2>
-<p><b>Domed tanks and obstacles.</b> DESIGN &gt; CREATE &gt; Create Domed tank
+<p><b>Domed tanks and obstacles.</b> DESIGN &gt; CREATE &gt; Create domed tank
 previews a Wall with Radius 1, Cylinder length 1.2, Bottom aspect 0.5,
 Top aspect 0.5 and Wall thickness 0.05. OK creates one Design Undo entry.
 Select a Plate or a finished closed sketch profile and choose DESIGN &gt;
@@ -1551,7 +1555,7 @@ Convergence tolerance set the generated solve schedule.</p>
 <p>Container studies (templates 9 and 10) turn conjugate gradients off before
 they refine. For template 9 this plain-gradient schedule can stop at a
 stationary state of higher energy than the converged ring; after Solve, turn
-on Evolve &gt; Conjugate gradient and iterate to convergence to reach the
+on Model &gt; Evolution &gt; Descent method &gt; Conjugate gradient and iterate to convergence to reach the
 energy of fe/tankex.fe. Template 10 keeps its layers off the walls because a
 free surface spanning a box tank would meet the wall corners (see the limits
 below).</p>
@@ -2776,7 +2780,7 @@ and the live energy and scale with their trend. Live values come from the
 display frames, so with autodisplay off the pill shows elapsed time only; final
 numbers arrive when the run ends. A script with several counted repeats shows
 the current one. The same pill appears in the lower right corner for any
-command that is still running after a moment, in a lesson or not. Window &gt; Tutorial panel shows the lesson in the
+command that is still running after a moment, in a lesson or not. Window &gt; Panels &gt; Tutorial panel shows the lesson in the
 Tutorial dock instead of the card.</p>
 <p>Each step rings one control and can attach short explanation tags to
 others. The Tutorial panel lists the same explanations, numbered, so a crowded tag that

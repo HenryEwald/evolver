@@ -1352,6 +1352,7 @@ int verifyEvolveHistory(Shell &,Engine &,const QString &);
 int verifyModelHistory(Shell &,Engine &,const QString &);
 int verifyPointer(Shell &,Engine &,const QString &);
 int verifyModelTree(Shell &,Engine &,const QString &);
+int verifyMenus(Shell &,Engine &,const QString &);
 int verifyFluidResults(Shell &,Engine &,const QString &);
 int verifyFluidSweep(Shell &,Engine &,const QString &);
 int verifyFluidVanes(Shell &,Engine &,const QString &);

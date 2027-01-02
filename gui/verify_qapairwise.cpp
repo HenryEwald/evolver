@@ -529,8 +529,8 @@ int verifyQaPairwise(Shell &shell,Engine &,const QString &,const QString &direct
             }
         } else if(f=="selection") {
             if(in=="context") { op.control="viewport context on the model"; op.ran=byContext(shell.viewport,{}); }
-            else if(in=="search") action("Window > Selection",in,QString(),"Inspect");
-            else action("Window > Selection",in);
+            else if(in=="search") action("Window > Panels > Selection",in,QString(),"Inspect");
+            else action("Window > Panels > Selection",in);
         } else if(f=="console") {
             if(in=="shortcut") {
                 op.control="Ctrl+L focus console"; WorkspaceEvidence::activate(shell);
@@ -563,7 +563,7 @@ int verifyQaPairwise(Shell &shell,Engine &,const QString &,const QString &direct
                 // left to show. Start from no focus, as the shortcut paths
                 // start from the viewport (ledger session 15, PW-editor-034).
                 if(auto w=QApplication::focusWidget(); w && w->window()==&shell) { w->clearFocus(); focusBefore=QApplication::focusWidget(); }
-                action("Window > Console",in);
+                action("Window > Panels > Console",in);
             }
             else if(in=="shortcut") action("refreshStateAction",in);
             else if(in=="context") {
@@ -591,9 +591,9 @@ int verifyQaPairwise(Shell &shell,Engine &,const QString &,const QString &direct
             }
         } else if(f=="design") {
             if(in=="toolbar") action("ribbon_design_create_0",in,"ribbon_design_create_0");
-            else if(in=="menu") action("Design > Preview design mesh",in);
+            else if(in=="menu") action("Model > Fluid design > Construct and inspect > Preview design mesh",in);
             else if(in=="shortcut") action("designUndo",in);
-            else if(in=="keyboard") action("Design > Add design parameter",in);
+            else if(in=="keyboard") action("Model > Fluid design > Modify > Add design parameter",in);
             else if(in=="context") {
                 op.control="design browser context menu";
                 QTreeView *tree=nullptr; QString unfoldNote;
@@ -641,7 +641,7 @@ int verifyQaPairwise(Shell &shell,Engine &,const QString &,const QString &direct
                 op.control="Ctrl+L focus console"; WorkspaceEvidence::activate(shell);
                 shell.viewport->setFocus(Qt::OtherFocusReason); focusBefore=QApplication::focusWidget();
                 QTest::keyClick(&shell,Qt::Key_L,Qt::ControlModifier); op.ran=true; pathNote="Ctrl+L";
-            } else action("Window > History",in);
+            } else action("Window > Panels > History",in);
         } else if(f=="preferences") {
             // From System, choose the explicit theme that differs from what
             // System shows now (System is Dark on a dark desktop).
@@ -650,7 +650,7 @@ int verifyQaPairwise(Shell &shell,Engine &,const QString &,const QString &direct
             action("themeScheme"+next,in,QString(),in=="search"?"Theme":QString());
         } else if(f=="dialogs") {
             if(in=="shortcut") action("startupOptionsAction",in);
-            else if(in=="search") { op.control="action search"; op.ran=bySearch("Set motion scale"); }
+            else if(in=="search") { op.control="action search"; op.ran=bySearch("Set step scale"); }
             else if(in=="keyboard") action("startupOptionsAction",in);
             else action("action_evolve.scale",in);
         } else if(f=="analysis") {
@@ -662,7 +662,7 @@ int verifyQaPairwise(Shell &shell,Engine &,const QString &,const QString &direct
                 QPoint at; if(tree && tree->model() && tree->model()->rowCount()>0) at=tree->visualRect(tree->model()->index(0,0)).center();
                 op.ran=byContext(tree,at);
             } else if(in=="search") action("action_analysis.extrapolate",in);
-            else action("Window > Inspector",in);
+            else action("Window > Panels > Inspector",in);
         }
         return op;
     };

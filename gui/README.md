@@ -233,7 +233,7 @@ Sketching works on real mouse and key input: tools (L, R, C, A, D, Select), snap
 within 10 px, horizontal/vertical inference within 3 degrees, on-canvas dimension
 boxes, constraints chosen from the selection, the Sketch Palette and a context menu.
 A selected sketch tool is highlighted in its ribbon button and menu. For
-Perpendicular, choose Sketch perpendicular in CONSTRAINTS, then click each
+Perpendicular, choose Perpendicular constraint in CONSTRAINTS, then click each
 line's middle. Picks accumulate without Shift and apply when the references
 are complete. Constraints stay clickable and explain the required geometry
 in their tooltips. Selecting geometry first and then choosing a constraint also
@@ -688,7 +688,7 @@ values the CLI reload is compared against.
 
 ## Action registry and guided forms (phase 11)
 
-Model → Create facet starts with blank IDs. Enter a closed loop of signed
+Model > Elements > Create facet starts with blank IDs. Enter a closed loop of signed
 edge IDs or capture the oriented edges in order. The engine checks that
 the endpoints meet before creating the facet. Simplex facets use vertex IDs.
 
@@ -1326,8 +1326,15 @@ two changes) changed these surfaces:
   default 10 significant digits, Edit > Preferences > Number display). Labels
   keep the exact decimal in `exactText`, the tooltip and Copy;
   `Responsive::exactText(label, exact, display)` takes the reading text.
-- The menu bar runs File, Edit, View, Model, Evolve, Mesh, Design, Analysis,
-  Scripts, Window, Help (`Shell::orderMenuBar`); Preferences is an Edit submenu.
+- The menu bar runs File, Edit, View, Model, Mesh, Analysis, Scripts, History,
+  Window, Help (`Shell::orderMenuBar`); Preferences is an Edit submenu. The
+  contents are one table, `menulayout.cpp`: each row names an action, its place
+  and its Lucide or `icons/evolver` picture, and `menuorganizer.cpp` files the
+  finished actions by it. A new menu action needs a row there, or it stays where
+  it was added and `--verify-menus` fails. The gate also holds each menu to 18
+  entries and 620 px, submenus to three levels, one place and one unique picture
+  per entry, and titles to words rather than command syntax. Registry rows keep
+  `spec.menu` as their search group; `MenuLayout::path(id)` is the real place.
 - Evolve's panel rail is optional (Window > Panel rail, off by default); each
   panel's title is a switch (`panelSwitch_<dock>`). Routes that cover the rail
   call `WorkspaceChrome::setRailEnabled(true)` first.
@@ -1473,7 +1480,7 @@ Drag a dock title to move it, double-click to float, close/reopen via Window,
 and use Window > Reset layout. Ctrl+L focuses console (in the Editor, Ctrl+L and
 Window > Console bring the Editor's Console tab forward, since the console lives
 there while the Editor is open); Alt+N focuses its buddy
-input (Alt+E opens the Evolve menu; each menu-bar Alt key is unique); Tab navigates widgets. In fixture verification mode, Enter echoes locally. Drag the tetrahedron to
+input (each menu-bar Alt key is unique); Tab navigates widgets. In fixture verification mode, Enter echoes locally. Drag the tetrahedron to
 rotate the fixture. Output must preserve typing focus. There is no persistent
 workspace file yet. Qt supplies system font and per-monitor DPI scaling.
 
@@ -1621,7 +1628,7 @@ operations. `--verify-topology-toggles DIR` uses an exposed off-desktop Qt windo
 two real p1 engines and fresh CLI replay on cube, mound and the unstable octa film.
 ## Torus duplication period (21al)
 
-Mesh > Duplicate torus cell previews built-in `'y'` and a one-based period
+Mesh > Refine and divide > Duplicate torus cell previews built-in `'y'` and a one-based period
 reply. It supplies the reply only at the matching engine prompt; indexes beyond
 the published space dimension are refused by both the form and dispatcher.
 The `--verify-torus-duplicate` real-window route compares 3D and 2D duplication,
@@ -1634,11 +1641,11 @@ source element, then capture the second; signed edge/facet IDs preserve
 orientation. A session, generation or revision change requires capturing
 operands again. The dispatcher also refuses stale or modified operands.
 Rebody follows the engine's content/target-volume updates and does not
-request a redraw; use View > Open engine graphics to show its result.
+request a redraw; use Open engine graphics prompt on the Display panel to show its result.
 The native --verify-merge-rebody gate compares the real forms with an
 independent p1 engine and fresh CLI in an exposed off-desktop window.
 
-21al2 adds Mesh > Delete elements matching and Dissolve elements matching,
+21al2 adds Mesh > Delete and dissolve > Delete elements matching and Dissolve elements matching,
 also on the Mesh panel. Choose whole-model scope with an element type, or
 capture the confirmed selection. Then choose no condition, an attribute
 comparison, or constraint/boundary membership. The form previews the exact
@@ -1648,9 +1655,9 @@ compares the forms with an independent p1 engine and fresh CLI.
 
 ## Model order (21am)
 
-Model > Convert to linear model, Convert to quadratic model and Convert to
+Model > Element order > Convert to linear model, Convert to quadratic model and Convert to
 Lagrange order (1 to 20) send `linear`, `quadratic` and `lagrange n`; each
-links its own manual entry. Model > Pick model type through M sends built-in
+links its own manual entry. Model > Element order > Choose element order by prompt sends built-in
 `'M'` and answers its prompt with one digit: 1 linear, 2 quadratic, 3-9
 Lagrange. Only `lagrange n` is offered on simplex models. The native
 --verify-model-order gate compares every form with an independent p1 engine
@@ -1658,13 +1665,13 @@ and fresh CLI on cube, mound and simplex3.
 
 ## Element attributes (21am1)
 
-Model > Set element attribute and Unset element attribute change one
+Model > Attributes and flags > Set element attribute and Unset element attribute change one
 attribute on every element of a type, or on the captured confirmed
 selection, optionally only where a condition holds. Set covers coordinates,
 density, colors, body target, volconst and pressure, the fixed flag, a
 level-set constraint and declared extra attributes (with an array index).
 Unset covers fixed, constraint, boundary, frontbody, backbody and the body
-target, pressure and density. Model > Define element attribute declares an
+target, pressure and density. Model > Attributes and flags > Define element attribute declares an
 extra attribute at run time, as a single value or a vector. Each form
 previews the exact command and links its manual entry. The native
 --verify-runtime-attributes gate compares the forms with an independent p1
@@ -1672,31 +1679,31 @@ engine and fresh CLI on cube, mound and cat.
 
 ## Element orientation, wrap and flags (21an)
 
-Model > Reverse orientation reverses edges or facets. Model > Set facet front
+Model > Elements > Reverse orientation reverses edges or facets. Model > Bodies > Set facet front
 body and Set facet back body install a facet on a body the engine has
-published, or clear it. Model > Set bare, hit_partner, no_refine, noncontent
+published, or clear it. Model > Attributes and flags sets bare, hit_partner, no_refine, noncontent
 and nodisplay flag set or clear one flag on the element types that take it.
 Each works on every element of a type, with the shared where choices, or on
 the captured confirmed selection, and shows that element's current published
-value. Model > Wrap vertex moves a captured vertex by torus period shifts or a
+value. Model > Elements > Wrap vertex moves a captured vertex by torus period shifts or a
 symmetry group element code. The native --verify-element-orientation gate
 compares the forms with an independent p1 engine and fresh CLI on cube and
 twointor.
 
 ## Quantity tools (21ao)
 
-Analysis > Report quantities sends Q. Analysis > List quantity declaration
+Analysis > Quantities > Report quantities sends Q. List quantity declaration
 and List method instance declaration print one declaration, including its
 global, ignore_constraints and ignore_fixed options, and show the published
-values first. Analysis > List elements on quantity and on method instance
+values first. Analysis > Quantities > List elements on quantity and on method instance
 list the vertices, edges or facets that do or do not contribute. Model >
 Convert to named quantities shows the published everything_quantities mode
-and is disabled once converted. View > Publish display sends showq. The
+and is disabled once converted. Publish display on the Display panel sends showq. The
 native --verify-quantity-tools gate compares the forms with an independent p1
 engine, a -q engine, the everything_quantities datafile keyword and a fresh
 CLI on cube.
 
-21ap adds Analysis > List attributes and List procedures, each with an exact
+21ap adds Analysis > Reports > List attributes and List procedures, each with an exact
 preview and its own local manual section. List elements accepts a generator
 or Use selection from the confirmed element browser. `show` and `showq` use
 the existing View controls. `--verify-element-reports DIR` checks reports in
@@ -1799,7 +1806,7 @@ Editor and runs it in the simulation. An independent p1 engine reads
 the same file. The route sets a breakpoint on pp's second printf block, on
 the file line it finds in the text, and calls qq. It checks that both
 engines stop at the same Debug prompt and that Step, Continue, Abort and
-Where am I give matching output, then checks exprint, Unset all, the inactive breakpoint
+Show stack trace give matching output, then checks exprint, Unset all, the inactive breakpoint
 after a re-Run, and alice. The single unset is refused and its engine error is
 demonstrated. A fresh p1 CLI prints the same command output.
 
@@ -1962,7 +1969,7 @@ The sidecar records the camera matrix, workspace, revision, generation and PNG
 hash as **display-only evidence**, never a numerical measurement. Headless
 sessions refuse capture and do not render substitute images.
 
-View > Mouse preset chooses one of three gesture maps. In every preset a left
+View > Camera > Mouse preset chooses one of three gesture maps. In every preset a left
 click selects, a right click opens the context menu (VP6, below) and the wheel
 zooms about the point under the cursor. Orbit pivots about the picked surface
 point under the press, or the displayed centre when nothing is hit, and draws
@@ -1988,8 +1995,8 @@ With the viewport focused:
 | arrows | Orbit one engine graphics step |
 | + / = / - | Zoom one wheel notch |
 
-View > Standard views also lists Isometric 2-4 and roll left/right 90 degrees;
-View has Set current as Home, Save view..., the Views menu and Animate view
+View > Standard views also lists Isometric 2-4, and View > Camera rolls left/right 90 degrees;
+View > Saved views has Set current as Home, Save view and Go to saved view, and View > Camera has Animate view
 changes (eased transitions; a reload cancels one mid-flight without
 committing). Home and saved views travel with the GUI workspace (`.evw`).
 
@@ -2562,7 +2569,7 @@ engine build, schedule and catalog match and artifact hashes remain intact.
 Custom user text disables reuse. Results distinguish unknown convergence and
 unperformed CLI replay; command completion does not establish either.
 
-DESIGN > CREATE > Create Domed tank opens the shared preview dialog with
+DESIGN > CREATE > Create domed tank opens the shared preview dialog with
 radius 1, cylinder length 1.2, bottom/top aspects 0.5 and wall thickness 0.05.
 It creates a Wall with one Design Undo entry. History reopens its dimensions.
 Select a Plate or a finished closed sketch, then DESIGN > ASSIGN > Obstacle.
@@ -3435,7 +3442,7 @@ card, `tutorial/lessonmap.cpp` the lesson map and the pill, and
 Lesson panel shows. The running pill draws a progress ring and expands into
 run details from the optional `progress` object on live frames
 (`tutorial/runprogress.cpp`, D-259). Placement and the settle check are pure geometry in
-`tutorial/coachplace.cpp`. Window > Tutorial panel (`tutorials/presentation`)
+`tutorial/coachplace.cpp`. Window > Panels > Tutorial panel (`tutorials/presentation`)
 switches to the dock.
 
 - Lesson format version 2 (`tutorial/activity.cpp`, `tutorial/lesson.cpp`):

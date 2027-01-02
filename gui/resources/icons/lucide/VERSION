@@ -8,3 +8,4 @@ book-open, check, circle-help, file-text, mouse-pointer-click, repeat, replace, 
 panels-right-bottom and server-cog added 2026-12-05 (Evolve toolbar roles) from the same tarball (integrity re-checked).
 palette, hash, layout-panel-left, file-code, graduation-cap, shield, sigma, monitor, app-window, cpu, mouse, keyboard, message-circle-question, pencil, undo-2, redo-2, user-round, sparkles, file-diff, panel-left, panel-right, blend, contrast, fold-vertical, key-round, map and presentation added 2026-12-13 (D-275 settings icons) from the same tarball (integrity re-checked).
 plus, wrench, route, download, upload and circle-stop added 2026-12-28 (D-297 Learn icons) from the same tarball (integrity re-checked).
+273 more icons, every one that gui/menulayout.cpp and the self-filled menus name, added 2027-01-01 (menu reorganization) from the same tarball (integrity re-checked).

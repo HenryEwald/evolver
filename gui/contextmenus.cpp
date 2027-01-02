@@ -568,7 +568,7 @@ QWidget *Shell::revealSettingOnPage(const QString &key,const QString &page)
                 if(button->menu()==chain.first()->menu() && button->isVisible()) { at=button->mapToGlobal(button->rect().bottomLeft());break; }
             return openMenuChain(chain,key,at);
         }
-        // A toolbar action named like the page (File › Startup options).
+        // A toolbar action named like the page (Window › Engine › Startup options).
         for(auto *a:findChildren<QAction *>())
             if(plain(a->text())==path.last())
                 for(auto *o:a->associatedObjects())

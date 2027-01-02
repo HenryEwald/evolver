@@ -5,6 +5,7 @@
 // operation into the exact text of an Evolver command, and reports why an
 // operation is not available when it is not. The caller dispatches.
 #include "actions.h"
+#include "menulayout.h"
 #include "install.h"
 #include "selection.h"
 #include "authoring/expression.h"
@@ -331,7 +332,7 @@ void registerSession(QList<ActionSpec> &list)
         "'r'");
     list.last().letterTemplate="r";
 
-    list << make("evolve.scale","Set motion scale","Evolve",
+    list << make("evolve.scale","Set step scale","Evolve",
         "Set the current scale factor. The scale mode is left as it is: this "
         "sets the value the next iteration starts from, and in optimizing mode "
         "the line search is free to move it again.",
@@ -397,7 +398,7 @@ void registerSession(QList<ActionSpec> &list)
             {enumParam("state","State","Explicit engine switch.",{"on","off"})});
         list.last().coverageRow="toggle.numeric";
     }
-    list << make("numeric.approx_curv","Switch approx_curv off","Evolve",
+    list << make("numeric.approx_curv","Turn off approximate curvature","Evolve",
         "Switch off approximate polyhedral curvature. To switch it on, type "
         "approx_curv on at the command prompt.",
         "approx_curv approximate curvature polyhedral","toggle.htm","approx_curv",
@@ -411,7 +412,7 @@ void registerSession(QList<ActionSpec> &list)
         "Find the largest eigenvalue of the mobility matrix.",
         "stability_test mobility eigenvalue","misc.htm","stability_test","stability_test","","stability_test");
     list.last().coverageRow="analysis.extrapolation";
-    list << make("analysis.utest","Delaunay test (utest)","Analysis",
+    list << make("analysis.utest","Delaunay test","Analysis",
         "Report vertices inside the void of a simplex facet (Delaunay test).",
         "utest delaunay simplex test","misc.htm","utest","utest","","utest");
     list.last().coverageRow="analysis.extrapolation";
@@ -435,7 +436,7 @@ void registerSession(QList<ActionSpec> &list)
         "warning_messages print warnings","commands.htm","warning_messages","model_loaded","",
         "print warning_messages");
     list.last().coverageRow="toggle.output";
-    list << make("program.exec","Execute command string...","Scripts",
+    list << make("program.exec","Run command text...","Scripts",
         "Run a command given as a string, through the interpreter (exec).",
         "exec execute string command","commands.htm","exec","model_loaded","","exec {command}",
         {quotedParam("command","Command text","The command, sent as an Evolver string literal.","print total_energy")});
@@ -444,14 +445,14 @@ void registerSession(QList<ActionSpec> &list)
         ParamSpec arguments; arguments.kind=ParamSpec::Text; arguments.id="arguments";
         arguments.label="Arguments"; arguments.defaultValue="total_energy";
         arguments.help="Comma-separated expressions for the format's conversions.";
-        list << make("program.exec_sprintf","Execute built command string...","Scripts",
+        list << make("program.exec_sprintf","Run formatted command text...","Scripts",
             "Build the command with sprintf and run it (exec sprintf format, arguments).",
             "exec sprintf string builder command","commands.htm","exec","model_loaded","",
             "exec sprintf {format},{arguments}",
             {quotedParam("format","Format","A C format string, sent as an Evolver string literal.","print %.17g"),arguments});
         list.last().coverageRow="program.execute";
     }
-    list << make("program.subcommand","Start subcommand interpreter","Scripts",
+    list << make("program.subcommand","Start a nested command prompt","Scripts",
         "Open a nested command prompt (Subcommand:). Answer it in the console; q, quit or exit returns.",
         "subcommand subshell nested prompt","commands.htm","subcommand","model_loaded","","subcommand");
     list.last().coverageRow="program.execute";
@@ -476,11 +477,11 @@ void registerSession(QList<ActionSpec> &list)
         "Remove every breakpoint.","unset breakpoints debug all","debugging.htm","breakpoints","model_loaded","",
         "unset breakpoints");
     list.last().coverageRow="debug.interpreter";
-    list << make("debug.step","Step to next line (n)","Scripts",
+    list << make("debug.step","Step to next line","Scripts",
         "At the Debug prompt: continue to the next line, then stop again.",
         "n step single debug","debugging.htm","single-stepping","model_loaded","","n");
     list.last().coverageRow="debug.interpreter";
-    list << make("debug.continue","Continue (q)","Scripts",
+    list << make("debug.continue","Continue past breakpoint","Scripts",
         "At the Debug prompt: leave it and continue the command.",
         "q continue debug","debugging.htm","breakpoints","model_loaded","","q");
     list.last().coverageRow="debug.interpreter";
@@ -488,14 +489,14 @@ void registerSession(QList<ActionSpec> &list)
         "At the Debug prompt: end the whole executing command and return to the main prompt (error 3234).",
         "abort stop command debug","commands.htm","abort","model_loaded","","abort");
     list.last().coverageRow="debug.interpreter";
-    list << make("debug.whereami","Where am I","Scripts",
+    list << make("debug.whereami","Show stack trace","Scripts",
         "Print the stack trace at a breakpoint.","whereami stack trace debug","commands.htm","whereami",
         "whereami","","whereami");
     list.last().coverageRow="debug.interpreter";
     // alice (alice.c): integrate a test bump over the soap-film facets; it
     // asks for the bump's center, vector and size. misc.htm#alice's text
     // describes burchard, a manual error; the command itself is alice().
-    list << make("debug.alice","Smoothed curvature test (alice)...","Analysis",
+    list << make("debug.alice","Smoothed curvature test...","Analysis",
         "Integrate a fourth-order test bump over the facets (Alice Underwood's smoothed curvature test). "
         "Blank replies keep the engine's current values.",
         "alice smoothed curvature test bump","misc.htm","alice","model_loaded","","alice",
@@ -509,7 +510,7 @@ void registerSession(QList<ActionSpec> &list)
               p.help="A number; blank keeps the current size."; p.optional=true;
               p.prompt="Enter characteristic size of test function"; return p; }()});
     list.last().coverageRow="debug.interpreter";
-    list << make("debug.exprint","Print procedure source...","Scripts",
+    list << make("debug.exprint","Show procedure source...","Scripts",
         "Print the original text defining a user command, including comments (exprint).",
         "exprint procedure source text","commands.htm","exprint","model_loaded","","exprint {procedure}",
         {nameParam("procedure","Procedure","A user-defined command, procedure or function name.","pp")});
@@ -529,7 +530,7 @@ void registerSession(QList<ActionSpec> &list)
             "commands.htm",word,"model_loaded","",word);
         list.last().coverageRow="debug.memory";
     }
-    list << make("analysis.profiling_times","Profiling times (T)","Analysis",
+    list << make("analysis.profiling_times","Show phase times","Analysis",
         "Print elapsed times of the engine's timed phases. This build has no cycle timers and prints that profiling is not enabled.",
         "T profiling times elapsed","single.htm","T","model_loaded","T","'T'");
     list.last().coverageRow="analysis.profiling"; list.last().letterTemplate="T";
@@ -583,27 +584,27 @@ void registerSession(QList<ActionSpec> &list)
     list.last().coverageRow="evolve.autopop_chop";
 
     // 21ak1: engine-owned topology modifiers, including coupled flags.
-    list << make("evolve.immediate_autopop","Immediate autopop deletion","Evolve",
+    list << make("evolve.immediate_autopop","Pop immediately when found","Evolve",
         "Delete short edges or small facets immediately when detected during autopop. This modifier does not enable autopop.",
         "immediate_autopop","toggle.htm","immediate_autopop","model_loaded","","immediate_autopop {state}",
         {enumParam("state","Setting","Explicit on or off.",{"on","off"})});
     list.last().coverageRow="toggle.topology";
-    list << make("evolve.star_finagling","Star finagling","Evolve",
+    list << make("evolve.star_finagling","Rearrange neighbours to allow deletion","Evolve",
         "Enable extra configuration detection when deleting edges or facets; consult the manual for the topology effects.",
         "star_finagling","toggle.htm","star_finagling","model_loaded","","star_finagling {state}",
         {enumParam("state","Setting","Explicit on or off.",{"on","off"})});
     list.last().coverageRow="toggle.topology";
-    list << make("evolve.force_deletion","Force topology deletion","Evolve",
+    list << make("evolve.force_deletion","Force edge and facet deletion","Evolve",
         "Allow edge/facet deletion even when the engine considers the configuration unsuitable. This can change topology.",
         "force_deletion","toggle.htm","force_deletion","model_loaded","","force_deletion {state}",
         {enumParam("state","Setting","Explicit on or off.",{"on","off"})});
     list.last().coverageRow="toggle.topology";
-    list << make("evolve.pop_disjoin","Disjoin popped films","Evolve",
+    list << make("evolve.pop_disjoin","Separate films when popping","Evolve",
         "Prefer disjoined films when popping. Enabling clears pop_enjoin in the engine.",
         "pop_disjoin","toggle.htm","pop_disjoin","model_loaded","","pop_disjoin {state}",
         {enumParam("state","Setting","Explicit on or off.",{"on","off"})});
     list.last().coverageRow="toggle.topology";
-    list << make("evolve.pop_enjoin","Enjoin popped cones","Evolve",
+    list << make("evolve.pop_enjoin","Join cones when popping","Evolve",
         "Prefer a neck between distinct cones. Enabling clears pop_disjoin in the engine.",
         "pop_enjoin","toggle.htm","pop_enjoin","model_loaded","","pop_enjoin {state}",
         {enumParam("state","Setting","Explicit on or off.",{"on","off"})});
@@ -636,7 +637,7 @@ void registerSolver(QList<ActionSpec> &list)
     // Each control sends the command that changes exactly the setting it
     // names, so pressing one can never quietly move another. Second-order and
     // Hessian settings are deliberately absent: they are phase 16.
-    list << make("evolve.optimize","Optimize scale with bound","Evolve",
+    list << make("evolve.optimize","Optimize step scale up to a limit","Evolve",
         "Put the scale in optimizing mode and set its upper bound. Optimizing "
         "mode line-searches along the gradient each iteration.",
         "optimize optimise scale bound line search maxscale scale_limit",
@@ -655,7 +656,7 @@ void registerSolver(QList<ActionSpec> &list)
         "Explicitly recalculate after edits that leave energy stale. Refreshing this panel never runs recalc.",
         "recalc recalculate energy constraints", "commands.htm","recalc","model_loaded","", "recalc");
     list.last().coverageRow="evolve.optimize";
-    list << make("evolve.pause","Pause engine execution","Evolve",
+    list << make("evolve.pause","Pause at the prompt","Evolve",
         "Wait at the engine prompt. Send an empty reply to continue or b to break; the GUI does not automatically resume.",
         "pause return break", "commands.htm","pause","model_loaded","", "pause");
     list.last().coverageRow="evolve.optimize";
@@ -670,14 +671,14 @@ void registerSolver(QList<ActionSpec> &list)
         {countParam("steps","Steps","Limited to 46340 to keep the legacy integer square in range.","5",1,46340)});
     list.last().coverageRow="evolve.optimize";
 
-    list << make("evolve.fix_scale","Fix the scale","Evolve",
+    list << make("evolve.fix_scale","Keep the step scale fixed","Evolve",
         "Turn optimizing mode off, so each iteration moves by exactly the "
         "current scale factor instead of line-searching for one.",
         "fixed scale optimize off motion constant step",
         "commands.htm","optimize","model_loaded","",
         "optimize off");
 
-    list << make("evolve.scale_limit","Set scale bound","Evolve",
+    list << make("evolve.scale_limit","Set largest step scale","Evolve",
         "Set the upper bound on the scale factor without changing the scale "
         "mode.",
         "scale_limit bound maxscale upper limit",
@@ -687,7 +688,7 @@ void registerSolver(QList<ActionSpec> &list)
                      "The upper limit on the scale factor. A number or an "
                      "expression.","1")});
 
-    list << make("evolve.scale_scale","Set motion multiplier","Evolve",
+    list << make("evolve.scale_scale","Set step multiplier","Evolve",
         "Set the over-relaxation factor the actual move is multiplied by: "
         "iterate() moves the vertices by scale_scale times the scale.",
         "scale_scale over-relaxation multiplier relax",
@@ -706,7 +707,7 @@ void registerSolver(QList<ActionSpec> &list)
                    "Whether the solver uses conjugate gradient directions.",
                    {"on","off"})});
 
-    list << make("evolve.ribiere","Polak-Ribiere variant","Evolve",
+    list << make("evolve.ribiere","Polak-Ribiere conjugate gradient","Evolve",
         "Choose the Polak-Ribiere form of the conjugate gradient coefficient. "
         "It handles restarts better than the Fletcher-Reeves form.",
         "ribiere polak fletcher reeves conjugate gradient gamma",
@@ -716,7 +717,7 @@ void registerSolver(QList<ActionSpec> &list)
                    "Whether the Polak-Ribiere coefficient is used.",
                    {"on","off"})});
 
-    list << make("evolve.check_increase","Reject energy increases","Evolve",
+    list << make("evolve.check_increase","Reject steps that raise energy","Evolve",
         "When on, a move that would raise the total energy is refused and the "
         "coordinates are restored.",
         "check_increase increase guard blowup safety energy",
@@ -726,7 +727,7 @@ void registerSolver(QList<ActionSpec> &list)
                    "Whether a move that raises the energy is refused.",
                    {"on","off"})});
 
-    list << make("evolve.normalize_force","Area normalization","Evolve",
+    list << make("evolve.normalize_force","Normalize force by area","Evolve",
         "Normalize the force at each vertex by the area around it, which turns "
         "iteration into motion by mean curvature.",
         "area_normalization mean curvature normalize force a",
@@ -752,7 +753,7 @@ void registerSolver(QList<ActionSpec> &list)
     list.last().parameters[0].optional=true;
     list.last().parameters[0].prompt="Enter temperature for jiggling";
     list.last().coverageRow="evolve.jiggle";
-    list << make("evolve.longj","Long wavelength jiggle...","Evolve",
+    list << make("evolve.longj","Long-wavelength jiggle...","Evolve",
         "Move free vertices by amplitude times sin(position dot wave vector + phase). "
         "Blank fields retain engine defaults; r chooses random values. Energy is refreshed by the next evolution or Recalculate operation.",
         "longj jiggle wavelength perturb", "commands.htm","longj","model_loaded","","longj",
@@ -846,14 +847,14 @@ void registerSolver(QList<ActionSpec> &list)
         "gravity {state}",
         {enumParam("state","Gravity","Keep the stored constant and choose whether gravitational energy is included.",{"on","off"})});
     list.last().coverageRow="evolve.gravity";
-    list << make("evolve.gravity_prompt","Set gravity through G...","Evolve",
+    list << make("evolve.gravity_prompt","Set gravity by prompt...","Evolve",
         "Run built-in G with its constant prompt. Zero turns gravity off, nonzero turns it on; blank keeps the current setting. Recalculates energy.",
         "G gravity constant prompt", "single.htm","G","gravity","G","'G'",
         {numberParam("value","Gravity constant","Number or expression; zero for off, blank to keep the current setting.","1")});
     list.last().coverageRow="evolve.gravity";
     list.last().parameters[0].optional=true;
     list.last().parameters[0].prompt="Enter new constant (0 for OFF)";
-    list << make("evolve.gravity_assign","Assign gravity_constant...","Evolve",
+    list << make("evolve.gravity_assign","Set gravity by expression...","Evolve",
         "Assign the engine variable directly. Zero turns gravity off, a nonzero value turns it on, and the engine recalculates energy.",
         "gravity_constant gravity variable assign", "syntax.htm","gravity_constant","gravity","",
         "gravity_constant := {value}",
@@ -1029,7 +1030,7 @@ void registerAnalysis(QList<ActionSpec> &list)
     // on_method_instance element queries, convert_to_quantities and showq.
     // Quantity names are checked against the published list (Shell::
     // quantityToolProblem); a form shows the published value it reports.
-    list << make("analysis.quantity_report","Report quantities (Q)","Analysis",
+    list << make("analysis.quantity_report","Report quantities","Analysis",
         "Print the current value of every named quantity and attached method "
         "instance. Internal quantities appear only with show_all_quantities on.",
         "Q quantities report method instances values","single.htm","Q","model_loaded","Q","'Q'");
@@ -1077,7 +1078,7 @@ void registerAnalysis(QList<ActionSpec> &list)
         "convert_to_quantities everything_quantities named quantities -q",
         "toggle.htm","convert_to_quantities","model_loaded","","convert_to_quantities");
     list.last().coverageRow="model.quantity_conversion";
-    list << make("display.showq","Publish display (showq)","View",
+    list << make("display.showq","Refresh the display","View",
         "Display the surface without entering Graphics command: the engine "
         "publishes the snapshot and returns to the main prompt.",
         "showq show display graphics snapshot","commands.htm","showq","model_loaded","","showq");
@@ -1102,7 +1103,7 @@ void registerAnalysis(QList<ActionSpec> &list)
         "Take one Newton step using the engine's energy Hessian.",
         "hessian newton second order", "commands.htm","hessian command",
         "hessian","", "hessian");
-    list << make("analysis.hessian_seek","Hessian seek...","Analysis",
+    list << make("analysis.hessian_seek","Hessian step with line search...","Analysis",
         "Seek along the Newton direction with an upper step bound.",
         "hessian seek newton second order", "commands.htm","hessian_seek",
         "hessian","", "hessian_seek {maxscale}",
@@ -1151,27 +1152,27 @@ void registerAnalysis(QList<ActionSpec> &list)
                 "misc.htm":"toggle.htm",item.second,
             "hessian","", item.second+" {state}",
             {enumParam("state","State","The engine toggle state.",{"on","off"})});
-    list << make("hessian.augmented","Set augmented Hessian...","Analysis",
+    list << make("hessian.augmented","Augmented constraint Hessian...","Analysis",
         "Choose whether global constraints use the augmented Hessian form.",
         "augmented hessian constraints", "toggle.htm","augmented_hessian",
         "hessian","", "augmented_hessian {state}",
         {enumParam("state","State","Explicitly enable or disable the augmented form.",{"on","off"})});
-    list << make("hessian.epsilon","Set Hessian epsilon...","Analysis",
+    list << make("hessian.epsilon","Set factoring cutoff...","Analysis",
         "Set the diagonal cutoff used while factoring a Hessian.",
         "hessian epsilon pivot cutoff", "syntax.htm","hessian_epsilon",
         "hessian","", "hessian_epsilon := {value}",
         {numberParam("value","Epsilon","A nonnegative Evolver expression.","1e-10")});
-    list << make("hessian.slant_cutoff","Set normal slant cutoff...","Analysis",
+    list << make("hessian.slant_cutoff","Set slanted normal cutoff...","Analysis",
         "Set the constrained-vertex slant cutoff for normal Hessian motion.",
         "hessian normal slant cutoff", "syntax.htm","hessian_slant_cutoff",
         "hessian","", "hessian_slant_cutoff := {value}",
         {numberParam("value","Slant cutoff","An Evolver expression.","0")});
-    list << make("hessian.factorizer","Select Hessian factorizer...","Analysis",
+    list << make("hessian.factorizer","Choose Hessian factorizer...","Analysis",
         "Choose the built-in sparse Hessian factorizer.",
         "ysmp minimal degree factorizer hessian", "toggle.htm","ysmp",
         "hessian","", "ysmp {state}",
         {enumParam("state","Factorizer","YSMP on, or minimal-degree when off.",{"on","off"})});
-    list << make("hessian.metis_factor","Use METIS Hessian ordering","Analysis",
+    list << make("hessian.metis_factor","Use METIS elimination ordering","Analysis",
         "Use METIS ordering for Hessian factorization when compiled in.",
         "metis factor hessian ordering", "toggle.htm","metis_factor",
         "metis_partitioning","", "metis_factor");
@@ -1222,14 +1223,14 @@ void registerAnalysis(QList<ActionSpec> &list)
     // documented synonym metric_conversion sets the same metric_convert_flag.
     // With a metric, the flag makes g loop forever (iterate.c), so only
     // switching it off is available (capability metric_conversion).
-    list << make("hessian.metric_convert","Switch metric conversion off","Analysis",
+    list << make("hessian.metric_convert","Turn off metric conversion","Analysis",
         "With a Riemannian metric defined, metric conversion converts gradient forms "
         "to vectors with the metric; in this engine g then never returns. Sends the "
         "synonym metric_conversion: the metric_convert spelling fails (ERROR 1329).",
         "metric_convert metric_conversion riemannian metric form vector",
         "toggle.htm","metric_conversion","metric_conversion","","metric_conversion off");
     list.last().coverageRow="toggle.hessian_modes";
-    list << make("hessian.blas_flag","Set blas_flag...","Analysis",
+    list << make("hessian.blas_flag","Use BLAS matrix routines...","Analysis",
         "Use BLAS versions of some matrix routines, in an engine compiled with -DBLAS. "
         "Developer use only.",
         "blas_flag blas matrix routines developer","toggle.htm","blas_flag",
@@ -1247,7 +1248,7 @@ void registerAnalysis(QList<ActionSpec> &list)
         list.last().coverageRow="analysis.hessian";
     }
 
-    list << make("model.order","Model order","Model",
+    list << make("model.order","Change element order","Model",
         "Switch the surface between linear, quadratic and Lagrange elements.",
         "linear quadratic lagrange order model M curved",
         "commands.htm","linear","model_order_change","M",
@@ -1286,7 +1287,7 @@ void registerAnalysis(QList<ActionSpec> &list)
         {countParam("order","Lagrange order","Polynomial order, 1 to the "
                     "engine's MAXLAGRANGE 20.","2",1,20)});
     list.last().coverageRow="model.order";
-    list << make("model.order_prompt","Pick model type through M...","Model",
+    list << make("model.order_prompt","Choose element order by prompt...","Model",
         "Run the built-in M command and answer its model-type prompt: 1 "
         "linear, 2 quadratic, 3 to 9 Lagrange of that order.",
         "M model type prompt linear quadratic lagrange",
@@ -1698,11 +1699,11 @@ void registerMesh(QList<ActionSpec> &list)
         "reverse_orientation edge facet selection", "commands.htm","reverse_orientation",
         "rebody","","reverse_orientation {element}",{oriented});
     list.last().coverageRow="mesh.merge_rebody";
-    list << make("mesh.rebody","Rebuild bodies (rebody)","Mesh",
+    list << make("mesh.rebody","Rebuild bodies","Mesh",
         "Rebuild bodies across the whole model from connected facets, preserving original "
         "lineage. This is a whole-model operation, independent of the current selection. "
         "On torus models inspect volume constants and adjust them when needed. "
-        "Rebody does not request a redraw; use View > Open engine graphics to show the result.",
+        "Rebody does not request a redraw; use Open engine graphics prompt on the Display panel to show the result.",
         "rebody bodies foam connectivity", "commands.htm","rebody","rebody","","rebody");
     list.last().coverageRow="mesh.merge_rebody";
 
@@ -1782,7 +1783,7 @@ void registerMesh(QList<ActionSpec> &list)
                        "`vertices where valence > 4`. The Mesh panel fills "
                        "this from the selection.","edges")});
 
-    list << make("mesh.pop_modes","Pop selected edges a given way...","Mesh",
+    list << make("mesh.pop_modes","Pop edges a chosen way...","Mesh",
         "Perform a directed pop on the elements the generator names, instead "
         "of letting the engine choose: a triangle to an edge, an edge to a "
         "triangle, or a quadrilateral to the other quadrilateral.",
@@ -1807,7 +1808,7 @@ void registerMesh(QList<ActionSpec> &list)
     list.last().parameters.last().prompt="Duplicate which period";
     list.last().letterTemplate="y";
 
-    list << make("analysis.metis","METIS partition","Mesh",
+    list << make("analysis.metis","Partition facets with METIS","Mesh",
         "Partition the surface with METIS.",
         "metis partition parallel graph",
         "commands.htm","metis","metis_partitioning","",
@@ -1817,36 +1818,36 @@ void registerMesh(QList<ActionSpec> &list)
 
     list.last().coverageRow="analysis.metis";
     // 21ba: the other METIS commands, the MPI commands and their non-MPI forms.
-    list << make("analysis.kmetis","KMETIS partition","Mesh",
+    list << make("analysis.kmetis","Partition facets with K-way METIS","Mesh",
         "Partition the facets (edges in the string model) with METIS's k-way method.",
         "kmetis metis partition","commands.htm","kmetis","metis_partitioning","","kmetis {parts}",
         {countParam("parts","Partitions","How many partitions.","2",2,1024)});
     list.last().coverageRow="analysis.metis";
-    list << make("analysis.body_metis","Partition bodies (METIS)","Mesh",
+    list << make("analysis.body_metis","Partition bodies with METIS","Mesh",
         "Partition the bodies with METIS.","body_metis metis partition bodies","commands.htm","body_metis",
         "metis_partitioning","","body_metis {parts}",
         {countParam("parts","Partitions","How many partitions.","2",2,1024)});
     list.last().coverageRow="analysis.metis";
-    list << make("analysis.metis_readjust","Readjust partition (METIS)","Mesh",
+    list << make("analysis.metis_readjust","Readjust METIS partition","Mesh",
         "Partition again with METIS's dual-graph method.","metis_readjust metis partition","commands.htm","metis_readjust",
         "metis_partitioning","","metis_readjust {parts}",
         {countParam("parts","Partitions","How many partitions.","2",2,1024)});
     list.last().coverageRow="analysis.metis";
-    list << make("analysis.ometis","Hessian ordering (OMETIS)","Analysis",
+    list << make("analysis.ometis","METIS elimination ordering","Analysis",
         "Compute an ordering for Hessian factoring with METIS.","ometis metis ordering hessian","commands.htm","ometis",
         "metis_partitioning","","ometis {size}",
         {countParam("size","Smallest partition","Smallest partition size of the nested dissection.","100",1,1000000)});
     list.last().coverageRow="analysis.metis";
-    list << make("parallel.repartition","Repartition MPI tasks","Mesh",
+    list << make("parallel.repartition","Redistribute elements among MPI tasks","Mesh",
         "MPI build only: move elements between tasks to rebalance them.","repartition mpi tasks","commands.htm","repartition",
         "mpi","","repartition");
     list.last().coverageRow="parallel.mpi";
-    list << make("parallel.parallel_exec","Execute on all tasks...","Scripts",
+    list << make("parallel.parallel_exec","Run command on all tasks...","Scripts",
         "Run a command string on all MPI tasks; without MPI it runs on task 0, the only task.",
         "parallel_exec mpi exec tasks","commands.htm","parallel_exec","model_loaded","","parallel_exec {command}",
         {quotedParam("command","Command text","The command, sent as an Evolver string literal.","print total_energy")});
     list.last().coverageRow="parallel.mpi";
-    list << make("parallel.task_exec","Execute on task 0...","Scripts",
+    list << make("parallel.task_exec","Run command on task 0...","Scripts",
         "Run a command string on one MPI task; this build has only task 0 (3169 for any other).",
         "task_exec mpi exec task","commands.htm","task_exec","model_loaded","","task_exec 0,{command}",
         {quotedParam("command","Command text","The command, sent as an Evolver string literal.","print total_energy")});
@@ -1929,7 +1930,7 @@ void registerParameters(QList<ActionSpec> &list)
         {selectorParam("body","Body","A body generator, normally `body[k]`.",
                        "body[1]")});
 
-    list << make("model.body_volconst","Set body volconst...","Model",
+    list << make("model.body_volconst","Set body volume constant...","Model",
         "Set the constant the engine adds to a body's computed volume. It "
         "exists for models whose facets do not enclose the whole body, and it "
         "changes the reported volume, not the surface.",
@@ -2079,7 +2080,7 @@ void registerParameters(QList<ActionSpec> &list)
         "delete_text annotation caption","commands.htm","delete_text","model_loaded","",
         "delete_text({id})",{countParam("id","Text ID","Use the published annotation ID.","1",1,100)});
     list.last().coverageRow="display.text";
-    list << make("display.colorfile","Backend colorfile...","View",
+    list << make("display.colorfile","Set graphics colour file...","View",
         "Select a backend colormap file. Its palette is not carried by the "
         "snapshot and cannot be applied by the integrated viewport.",
         "colorfile colormap palette","toggle.htm","colorfile","display_colormap","",
@@ -2140,7 +2141,7 @@ void registerParameters(QList<ActionSpec> &list)
         {enumParam("key","Graphics command","z: zoom in; s: zoom out; R: fit; m: center; "
             "Arrow keys: up, down, right, left.",{"z","s","R","m","up","down","right","left"})});
     list.last().coverageRow="display.zoom_fit_center";
-    list << make("display.surface_zoom","Isolate surface around vertex (zoom / Z)...","View",
+    list << make("display.surface_zoom","Isolate surface around vertex...","View",
         "Removes surface elements outside this vertex radius and fixes the cut edges. "
         "This changes the model. Save a snapshot first if you need the complete surface. "
         "Sends noninteractive zoom, equivalent to built-in Z with those prompt answers.",
@@ -2377,7 +2378,7 @@ void registerFiles(QList<ActionSpec> &list)
         {fileParam("path","Binary OFF file","Where the engine writes the "
                    "binary OFF file.",false)});
 
-    list << make("export.graphics_menu","Graphics output file menu","File",
+    list << make("export.graphics_menu","Engine graphics export menu","File",
         "Open the engine's own graphics output menu. The engine then prompts "
         "for the format choice and the file name; the Files panel answers "
         "those prompts for the OFF, triangle and Softimage formats.",
@@ -2508,7 +2509,7 @@ void registerDesign(QList<ActionSpec> &list)
                    "fluid design local document","datafile.htm","vertices section","","","",{},false);
         list.last().coverageRow="design.workspace";
     }
-    list<<make("design.create_domed_tank","Create Domed tank","Design","Create a domed tank wall in the local Design document.",
+    list<<make("design.create_domed_tank","Create domed tank","Design","Create a domed tank wall in the local Design document.",
                "fluid design domed tank create","datafile.htm","vertices section","","","",{},false);
     list.last().coverageRow="design.workspace";
     list<<make("design.configure_tank","Configure tank","Design","Set a tank's flat or spheroidal ends, ring baffle and gas start together.",
@@ -2622,7 +2623,7 @@ void registerDesign(QList<ActionSpec> &list)
                  "Convert the selected reference body into one wall: a profile sketch and a Revolve wall when it is axisymmetric, a section sketch and an Extrude Tube wall when it is prismatic, in one Undo step; no engine command.",
                  "cad convert body revolve profile prism tube wall reference whole", "../gui/user-guide.html", "convert-body", "", "", "", {}, false);
     list.last().coverageRow = "design.cad_convert";
-    list << make("design.deviation", "Deviation", "Design",
+    list << make("design.deviation", "Measure deviation", "Design",
                  "Compare the selected reference with the wall converted from it: colour the reference by distance and report the largest and RMS deviation and the cavity volumes; no engine command.",
                  "cad deviation inspect compare reference converted volume distance", "../gui/user-guide.html", "convert-body", "", "", "", {}, false);
     list.last().coverageRow = "design.cad_convert";
@@ -2647,7 +2648,7 @@ void registerDesign(QList<ActionSpec> &list)
                  "Refit the selected reference face as a plane, cylinder, sphere, cone or torus and keep the fit for later conversions; no engine command.",
                  "cad fit face freeform primitive residual", "../gui/user-guide.html", "converting-faces", "", "", "", {}, false);
     list.last().coverageRow = "design.cad_convert";
-    list<<make("fluid.solve","Run generated fluid solve","Scripts","Run the visible generated fluid_solve command through Program.","fluid study solve","commands.htm","command definition","model_loaded","","fluid_solve");
+    list<<make("fluid.solve","Run fluid solve","Scripts","Run the visible generated fluid_solve command through Program.","fluid study solve","commands.htm","command definition","model_loaded","","fluid_solve");
     list.last().coverageRow="fluid.study_solve";
     list<<make("fluid.sweep","Run fluid sweep","Scripts","Run the configured generated sweep on an applied design.","fluid sweep fill continuation","commands.htm","procedure definition","model_loaded","","fluid_sweep()");
     list.last().coverageRow="fluid.study_solve";
@@ -2798,7 +2799,7 @@ void registerDesign(QList<ActionSpec> &list)
                 spec.icon = p.icon;
             }
     {   // CC-7 (Task 38): the design checks panel.
-        auto spec=make("design.checks","Checks","Design","List design health checks with their fixes; errors block Generate.",
+        auto spec=make("design.checks","Design checks","Design","List design health checks with their fixes; errors block Generate.",
                        "fluid design checks warnings errors fix","../gui/user-guide.html","design-checks","","","",{},false);
         spec.coverageRow="design.channels";spec.ribbonTab="DESIGN";spec.ribbonGroup="INSPECT";spec.ribbonOrder=10;spec.icon="ev-checks";list.append(spec);
     }
@@ -2806,10 +2807,10 @@ void registerDesign(QList<ActionSpec> &list)
         auto spec=make("design.regime_map","Regime map","Design","Set up a regime map over fluid shapes, contact angles and volumes: existence first, then energy.",
                        "fluid regime map existence energy plug drop sleeve","../gui/user-guide.html","regime-map","","","",{},false);
         spec.coverageRow="design.regime_map";spec.ribbonTab="STUDY";spec.ribbonGroup="MAP";spec.ribbonOrder=0;spec.ribbonLarge=true;spec.icon="ev-regime";list.append(spec);
-        auto run=make("design.study_run_regime","Run map","Design","Run the regime map stage on private worker engines; Stop keeps partial results.",
+        auto run=make("design.study_run_regime","Run regime map","Design","Run the regime map stage on private worker engines; Stop keeps partial results.",
                       "fluid regime map run existence energy","../gui/user-guide.html","regime-map","","","",{},false);
         run.coverageRow="design.regime_map";run.ribbonTab="STUDY";run.ribbonGroup="MAP";run.ribbonOrder=1;run.icon="ev-run";list.append(run);
-        auto show=make("design.show_regime","Map","Design","Show the regime map results: map, E-V branches, existence table and point inspector.",
+        auto show=make("design.show_regime","Regime map results","Design","Show the regime map results: map, E-V branches, existence table and point inspector.",
                        "fluid regime map results existence winners trace","../gui/user-guide.html","regime-map","","","",{},false);
         show.coverageRow="design.regime_map";show.ribbonTab="RESULTS";show.ribbonGroup="REPORT";show.ribbonOrder=1;show.icon="ev-map";list.append(show);
     }
@@ -2819,17 +2820,17 @@ void registerDesign(QList<ActionSpec> &list)
         for (const auto &entry : QVector<StabilityAction>{
                  {"stability.classify", "Classify point", "Newton check, Hessian inertia and the lowest eigenvalues, then the surface is put back: minimum, saddle, marginal or not critical.",
                   "classify critical point minimum saddle marginal hessian inertia eigenvalue newton stability", "ev-classify", 0, true},
-                 {"stability.modes", "Modes", "Move the surface along one Hessian eigenvector and colour facets by normal displacement; Restore puts it back.",
+                 {"stability.modes", "Show mode shapes", "Move the surface along one Hessian eigenvector and colour facets by normal displacement; Restore puts it back.",
                   "mode eigenvector shape hessian display stability", "ev-modes", 1, false},
-                 {"stability.perturb", "Perturb", "Push along a mode both ways and relax each push: does the surface come back or fall away?",
+                 {"stability.perturb", "Perturb along a mode", "Push along a mode both ways and relax each push: does the surface come back or fall away?",
                   "perturb relax mode saddle stability", "ev-perturb", 2, false},
-                 {"stability.track", "Track λ_min", "Lowest eigenvalue against mesh refinement, or against V* along regime-map branches (folds).",
+                 {"stability.track", "Track lowest eigenvalue", "Lowest eigenvalue against mesh refinement, or against V* along regime-map branches (folds).",
                   "lambda min eigenvalue track refinement fold branch", "ev-lambda", 3, false}}) {
             auto spec = make(entry.id, entry.title, "Analysis", entry.summary, entry.keywords, "../gui/user-guide.html", "stability", "", "", "", {}, false);
             spec.coverageRow = "analysis.critical_point"; spec.ribbonTab = "RESULTS"; spec.ribbonGroup = "STABILITY";
             spec.ribbonOrder = entry.order; spec.ribbonLarge = entry.large; spec.icon = entry.icon; list.append(spec);
         }
-        auto monitor = make("stability.convergence", "Convergence", "Analysis",
+        auto monitor = make("stability.convergence", "Convergence monitor", "Analysis",
                             "Relax steps of the running sweep, regime map or g: relative energy change and normal residual per step, like a CFD residual plot.",
                             "convergence residual monitor sweep relax iterations plot", "../gui/user-guide.html", "convergence-monitor", "", "", "", {}, false);
         monitor.coverageRow = "study.convergence_monitor"; monitor.ribbonTab = "STUDY"; monitor.ribbonGroup = "MONITOR";
@@ -2883,6 +2884,12 @@ QList<ActionSpec> build()
     registerViewport(list);
     registerDesign(list);
     registerAutomation(list);
+    for(auto &action : list) {
+        const auto title=MenuLayout::title(action.id);
+        if(!title.isEmpty()) action.title=title;
+        const auto icon=MenuLayout::icon(action.id);
+        if(!icon.isEmpty()) action.icon=icon;
+    }
     return list;
 }
 
@@ -2953,7 +2960,7 @@ QList<const ActionSpec *> search(const QString &query)
     for(const auto &action : all()) {
         const auto haystack=(action.title+' '+action.id+' '+action.menu+' '+
             action.summary+' '+action.keywords+' '+action.commandTemplate+' '+
-            action.letter).toLower();
+            action.letter+' '+MenuLayout::path(action.id)).toLower();
         bool all=true;
         for(const auto &term : terms) if(!haystack.contains(term)) { all=false; break; }
         if(all) hits << &action;
@@ -3018,7 +3025,7 @@ Status availability(const ActionSpec &action,const QJsonObject &values,bool have
         if(!found) {
             status.state=Availability::Disabled;
             status.explanation="The loaded model defines no "+needed+": apply a Design whose study "
-                "generates it (Design > Study > Apply), then run this.";
+                "generates it (Model > Fluid design > Study > Apply study to Evolve), then run this.";
             return status;
         }
     }
@@ -3088,7 +3095,7 @@ Status availability(const ActionSpec &action,const QJsonObject &values,bool have
         if((hessianRuns.contains(action.id) || action.id.startsWith("hessian_menu.")) &&
            so.contains("pressures_valid") && !so.value("pressures_valid").toBool()) {
             status.state=Availability::Disabled;
-            status.explanation="Run a regular iteration first (Evolve > Step): the model has volume or "
+            status.explanation="Run a regular iteration first (Model > Evolution > Step): the model has volume or "
                 "fixed-quantity constraints whose pressures are not set yet (hessian.c, ERROR 1606).";
             return status;
         }

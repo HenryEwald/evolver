@@ -4,6 +4,7 @@
 {"selection", verifySelection, Serial, Cube, Verify},
 {"design-start", verifyDesignStart, Parallel, NoModel, Preference},
 {"settings", verifySettings, Parallel, Cube, Verify},
+{"menus", verifyMenus, Parallel, Cube, Verify},
 {"model-history", verifyModelHistory, Parallel, Cube, Verify},
 {"evolve-history", verifyEvolveHistory, Serial, Cube, Verify},
 {"model-tree", verifyModelTree, Serial, Cube, Verify},

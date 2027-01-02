@@ -396,7 +396,7 @@ int verifyAgentDrive(Shell &shell, Engine &engine, const QString &directory)
     const auto menuRun = call("ui_act", animateArgs);
     note(menuRun.isError ? error(menuRun) : QString::fromUtf8(QJsonDocument(menuRun.structured).toJson(QJsonDocument::Compact)));
     check(!menuRun.isError && animate->isChecked() != animateBefore
-              && menuRun.structured.value("where") == "View menu > Animate view changes" && menuRun.structured.value("pointer").toBool(),
+              && menuRun.structured.value("where") == "View menu > Camera > Animate view changes" && menuRun.structured.value("pointer").toBool(),
           "ui_act runs Animate view changes from the View menu and the pointer shows the menu");
     call("ui_act", animateArgs);
     check(animate->isChecked() == animateBefore, "a second step sets it back");

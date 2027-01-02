@@ -43,7 +43,7 @@
       "workspace": "Evolve",
       "kind": "try",
       "title": "Classify too early",
-      "text": "This drop has run only one iteration and is still almost a block. Choose Analysis > Classify point. It opens the Stability panel, tests the surface and puts it back.",
+      "text": "This drop has run only one iteration and is still almost a block. Choose Analysis > Stability > Classify point. It opens the Stability panel, tests the surface and puts it back.",
       "target": "control:evolve.stabilityClassify",
       "hints": [
         "Analysis is in the menu bar at the top.",
@@ -127,7 +127,7 @@
       "workspace": "Evolve",
       "kind": "try",
       "title": "Classify again",
-      "text": "Choose Analysis > Classify point again, now that the surface is in balance.",
+      "text": "Choose Analysis > Stability > Classify point again, now that the surface is in balance.",
       "target": "control:evolve.stabilityClassify",
       "hints": [
         "The verdict stands at the top of the Stability panel."

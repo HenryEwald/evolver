@@ -226,6 +226,7 @@ QWidget *WorkspaceChrome::wrap(QWidget *pages)
     connect(drawerAction,&QAction::triggered,this,[this] { setDrawerCollapsed(!drawerCollapsed()); });
     hostLayout->addWidget(drawerBar);
     treeAction=new QAction("Collapse model tree",this);
+    treeAction->setObjectName("collapseTreeAction");
     Theme::themed(treeAction,"panel-left-close");
     connect(treeAction,&QAction::triggered,this,[this] { setTreeCollapsed(!treeCollapsed); });
     edge=new SelectionIndicator(frame,SelectionIndicator::Shape::Edge,"railEdgeIndicator");

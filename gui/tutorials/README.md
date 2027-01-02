@@ -54,7 +54,7 @@ command that is still running collapse the card to a pill in the lower right
 corner (Resume, or Stop). Ctrl+Alt+T focuses the card; Enter runs its primary
 action, Alt+Left goes back and Esc pauses.
 
-Window > Tutorial panel shows the same lesson in the dock instead (for authors,
+Window > Panels > Tutorial panel shows the same lesson in the dock instead (for authors,
 screen readers, or by preference). The panel and the card read the same
 session, so a lesson needs nothing special for either.
 

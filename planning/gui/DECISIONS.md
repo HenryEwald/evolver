@@ -7019,3 +7019,18 @@ factor. A dump must preserve explicit zero for a faithful reload. A local
 uniform_knot_energy selects whole curves because the charge at each vertex
 depends on the lengths of all incident edges. A partial curve gives error
 5937 before evaluation. Disconnected unselected curves contribute nothing.
+
+## D-314 - One table lays out the menu bar (2027-01-01)
+
+The registry appended every action to the menu of its group, so File, View and Model ran past the bottom of the screen.
+`gui/menulayout.cpp` now holds one table of every menu: its entries in order, its submenus with their names, and an icon
+for each action. `MenuLayout::organize` arranges the finished bar at the end of window construction; an action the table
+does not name lands in its group's own menu and fails the `menus` route. The bar has ten menus: File, Edit, View, Model,
+Mesh, Analysis, Scripts, History, Window and Help. Every menu fits a 768 px high screen.
+
+- Titles say what the action does. The engine command stays in the action's summary, search terms and help, so a typed
+  command name still finds it. Action ids, command templates and the protocol are unchanged.
+- No two actions share an icon. Lists that fill themselves (recent files, saved views, lessons) use one icon for each
+  kind, and history states have none. Ribbon actions use `ev-` icons, as before.
+- `MenuLayout::path` is the source of an action's menu path in search. Write paths in docs and help the same way.
+- Menus stay owned by the code that made them and keep their object names, so a workspace can still enable or fill them.

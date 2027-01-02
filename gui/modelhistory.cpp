@@ -93,6 +93,7 @@ ModelHistory::ModelHistory(Shell &owner,QToolBar *bar):QObject(&owner),shell(own
     Theme::themed(redo,"ev-redo");
     all=new QAction("Undo all",this);
     all->setObjectName("modelUndoAll");
+    Theme::themed(all,"rewind");
     connect(undo,&QAction::triggered,this,[this] { restore(cursor-1); });
     connect(redo,&QAction::triggered,this,[this] { restore(cursor+1); });
     connect(all,&QAction::triggered,this,[this] { restore(0); });

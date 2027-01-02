@@ -1692,6 +1692,7 @@ void Shell::rebuildRecent()
         if(number<10) text="&"+QString::number(number)+"  "+text;
         if(missing) text+="  (missing)";
         auto action=recentMenu->addAction(text);
+        Theme::themed(action,missing?"file-x-2":"file-symlink");
         action->setToolTip(missing?"This file no longer exists; choose it to remove it from the list"
                                   :QDir::toNativeSeparators(path));
         connect(action,&QAction::triggered,this,[this,path] {
@@ -1709,6 +1710,7 @@ void Shell::rebuildRecent()
     recentMenu->setToolTipsVisible(true);
     recentMenu->addSeparator();
     auto clear=recentMenu->addAction("Clear list");
+    Theme::themed(clear,"list-x");
     connect(clear,&QAction::triggered,this,[this] {
         recentModels.clear();
         workflowSettings().remove("recentModels");

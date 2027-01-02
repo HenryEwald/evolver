@@ -200,6 +200,7 @@ channel-authoring
 worker-crash
 startup-failure
 settings
+menus
 stl-export
 sequence
 viewer

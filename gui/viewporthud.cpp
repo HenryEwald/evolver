@@ -69,15 +69,18 @@ void ViewportHud::populate(QMenu *view,QToolButton *section,Shell &shell)
     auto &store=*shell.settingsStore;
     collapsed=store.value("viewport/hudCollapsed").toBool();   // D-275 Task 11; defaults while verifying
     auto styles=view->addMenu("Visual style");
+    styles->setObjectName("visualStyleMenu");
+    const QStringList styleTitles={"Engine display","Shaded","Shaded with edges","Wireframe","Hidden line"};
     auto styleGroup=new QActionGroup(styles);
     for(int i=0;i<5;++i) {
-        auto a=action("viewport.style_"+QString::number(i),styleName(ViewPresentation::Style(i)),"eye");
+        auto a=action("viewport.style_"+QString::number(i),styleTitles[i],"eye");
         view->removeAction(a);styles->addAction(a);a->setCheckable(true);a->setData(styleName(ViewPresentation::Style(i)));styleGroup->addAction(a);
         connect(a,&QAction::triggered,this,[this,i]{if(triggered)triggered("style:"+styleName(ViewPresentation::Style(i)));});
     }
     Settings::bind(styleGroup,"viewport/style",store);
     button(styles->menuAction(),"eye")->setObjectName("hud_viewport.visual_style");
     auto lights=view->addMenu("Lighting");
+    lights->setObjectName("lightingMenu");
     auto lightGroup=new QActionGroup(lights);
     for(int i=0;i<2;++i) {
         auto a=action("viewport.lighting_"+QString::number(i),i?"Legacy":"Studio","sun");
@@ -85,7 +88,7 @@ void ViewportHud::populate(QMenu *view,QToolButton *section,Shell &shell)
         connect(a,&QAction::triggered,this,[this,i]{if(triggered)triggered(i?"lighting:Legacy":"lighting:Studio");});
     }
     Settings::bind(lightGroup,"viewport/lighting",store);
-    button(lights->menuAction(),"sun")->setObjectName("hud_viewport.lighting");
+    button(lights->menuAction(),"lamp")->setObjectName("hud_viewport.lighting");
     for(auto a:view->actions())if(a->objectName()=="action_display.constraints")
         button(a,"layers");
     group();   // section and overlays: section, X-ray, grid, display options
@@ -105,7 +108,8 @@ void ViewportHud::populate(QMenu *view,QToolButton *section,Shell &shell)
     });
     Theme::themed(section->defaultAction(),"scissors");
     connect(section->defaultAction(),&QAction::triggered,this,[this]{if(triggered)triggered("section");});
-    auto options=view->addMenu("Display options (local)");
+    auto options=view->addMenu("Display options");
+    options->setObjectName("displayOptionsMenu");
     const QStringList keys={"xray","grid","edgeClasses","vertexMarkers","orientationTint"};
     const QStringList ids={"xray","grid","edges","vertices","tint"},titles={"X-ray","Ground grid","Edge classes","Vertex markers","Orientation tint"},icons={"ghost","grid-3x3","grid-2x2","circle-dot","eye"};
     for(int i=0;i<keys.size();++i) {
@@ -117,7 +121,7 @@ void ViewportHud::populate(QMenu *view,QToolButton *section,Shell &shell)
     auto shrink=action("viewport.shrink","Element shrink (0.15)","box");shrink->setCheckable(true);view->removeAction(shrink);options->addAction(shrink);
     connect(shrink,&QAction::triggered,this,[s=&store](bool on){s->setValue("viewport/shrink",on?.15:0.0,"page");});
     connect(shrink,&QAction::triggered,this,[this]{if(triggered)triggered("shrink");});
-    button(options->menuAction(),"settings-2")->setObjectName("hud_viewport.display_options");
+    button(options->menuAction(),"layers-2")->setObjectName("hud_viewport.display_options");
     group();   // collapse
     view->addSeparator();
     auto copy=action("viewport.copy_image","Copy viewport image","copy");

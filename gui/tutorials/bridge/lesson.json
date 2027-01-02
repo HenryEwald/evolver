@@ -77,7 +77,7 @@
       "workspace": "Design",
       "kind": "try",
       "title": "Solve the bridge between plates",
-      "text": "In the Study panel, choose Study apply and wait until the model has loaded. Then choose Study solve.",
+      "text": "In the Study panel, choose Apply study to Evolve and wait until the model has loaded. Then choose Solve study.",
       "target": "design.study",
       "hints": [
         "Show target opens the Study panel. The two buttons are under Prepare and Run.",
@@ -94,7 +94,7 @@
             "label": "Solve finished",
             "value": "parameters[gui_converge_steps].value",
             "above": 0,
-            "wrong": "The design in the engine has not been solved. Choose Study apply, wait until the model has loaded, then choose Study solve and wait until it ends."
+            "wrong": "The design in the engine has not been solved. Choose Apply study to Evolve, wait until the model has loaded, then choose Solve study and wait until it ends."
           }
         ]
       },
@@ -162,7 +162,7 @@
       "workspace": "Design",
       "kind": "try",
       "title": "Solve the bridge between rods",
-      "text": "In the Browser, suppress Between plates and bring back Between rods, which is suppressed. Then choose Study apply, Study solve and Update report as before.",
+      "text": "In the Browser, suppress Between plates and bring back Between rods, which is suppressed. Then choose Apply study to Evolve, Solve study and Update report as before.",
       "target": "design.browser",
       "hints": [
         "Right-click a feature in the Browser and choose Suppress. On a suppressed feature the same command brings it back.",
@@ -197,7 +197,7 @@
       "workspace": "Design",
       "kind": "try",
       "title": "Solve the bridge between spheres",
-      "text": "Now suppress Between rods and bring back Between spheres. These spheres have radius 1 and are 0.2 apart, and the liquid meets them at 45°. Choose Study apply, then Study solve.",
+      "text": "Now suppress Between rods and bring back Between spheres. These spheres have radius 1 and are 0.2 apart, and the liquid meets them at 45°. Choose Apply study to Evolve, then Solve study.",
       "target": "design.browser",
       "hints": [
         "Right-click a feature in the Browser and choose Suppress. On a suppressed feature the same command brings it back."
@@ -221,7 +221,7 @@
             "label": "Solve finished",
             "value": "parameters[gui_converge_steps].value",
             "above": 0,
-            "wrong": "The design in the engine has not been solved. Choose Study apply, wait until the model has loaded, then choose Study solve and wait until it ends."
+            "wrong": "The design in the engine has not been solved. Choose Apply study to Evolve, wait until the model has loaded, then choose Solve study and wait until it ends."
           }
         ]
       },

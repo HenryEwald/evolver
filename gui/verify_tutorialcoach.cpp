@@ -818,7 +818,7 @@ int verifyTutorialCoach(Shell &shell, Engine &engine, const QString &directory)
         check(reached(6), "a click on it completes the step");
         // A command that only a menu has: the card says which one.
         auto *reachLine = card->findChild<QLabel *>("coachReach");
-        check(wait([&] { return reachLine->isVisible() && reachLine->text().contains("Design menu &gt; Save design As. ") && player->ringTarget().isNull(); }, 3000) && primary->text() == "Next",
+        check(wait([&] { return reachLine->isVisible() && reachLine->text().contains("File menu &gt; Design document &gt; Save design as. ") && player->ringTarget().isNull(); }, 3000) && primary->text() == "Next",
               "a command without a button says its menu: " + reachLine->text() + " (" + primary->text() + ")");
         Verify::captureWindow(&shell, out, "menu-target");
         player->close();

@@ -87,7 +87,7 @@
       "target": "evolve.consoleInput",
       "hints": [
         "Ctrl+L goes to the console.",
-        "Analysis > Eigenvalue probe sends the same command from a form."
+        "Analysis > Eigenvalues > Eigenvalue probe sends the same command from a form."
       ],
       "manual": {
         "page": "eigentut.htm#eigenprobe",
@@ -111,7 +111,7 @@
       "workspace": "Evolve",
       "kind": "try",
       "title": "Get its value",
-      "text": "Choose Analysis > Classify point. It repeats the count and also finds the lowest eigenvalues.",
+      "text": "Choose Analysis > Stability > Classify point. It repeats the count and also finds the lowest eigenvalues.",
       "target": "control:evolve.stabilityClassify",
       "hints": [
         "Show target opens the Stability panel."
@@ -228,7 +228,7 @@
       "workspace": "Evolve",
       "kind": "try",
       "title": "Count again",
-      "text": "Choose Analysis > Classify point for this film.",
+      "text": "Choose Analysis > Stability > Classify point for this film.",
       "target": "control:evolve.stabilityClassify",
       "hints": [
         "Show target opens the Classify tab of the Stability panel."

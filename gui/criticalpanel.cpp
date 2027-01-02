@@ -866,8 +866,9 @@ Panel *panel(Shell &s) { return static_cast<Panel *>(s.property("criticalPanel")
 
 void addToWindowMenu(Shell &s, QDockWidget *dock)
 {
-    for (auto action : s.menuBar()->actions())
-        if (action->menu() && action->text() == "&Window") { action->menu()->addAction(dock->toggleViewAction()); break; }
+    auto toggle = dock->toggleViewAction();
+    Theme::themed(toggle, dock->objectName() == "stabilityDock" ? "shield-half" : "chart-area");
+    if (auto panels = s.findChild<QMenu *>("panelsMenu")) panels->addAction(toggle);
 }
 
 QDockWidget *placeDock(Shell &s, QDockWidget *dock)

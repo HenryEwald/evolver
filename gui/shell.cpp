@@ -6,6 +6,7 @@
 #include <QStyle>
 #include "fluid/accelerationpanel.h"
 #include "shell.h"
+#include "menulayout.h"
 #include "saveprompt.h"
 #include "historypolicy.h"
 #include "modelhistory.h"
@@ -547,7 +548,7 @@ Shell::Shell()
     auto sectionButton=new QToolButton(viewport);sectionButton->setObjectName("sectionHudButton");
     sectionButton->setAccessibleName("Section plane");sectionButton->setDefaultAction(sectionAction);
     sectionButton->setPopupMode(QToolButton::MenuButtonPopup);sectionButton->setGeometry(16,40,130,28);
-    auto popup=new QMenu("Section plane options",sectionButton);sectionButton->setMenu(popup);
+    auto popup=new QMenu("Section plane options",sectionButton);popup->setObjectName("sectionOptionsMenu");sectionButton->setMenu(popup);
     const QStringList choices={"X","Y","Z","Align to view","Flip side"};
     for(int i=0;i<choices.size();++i){auto choice=popup->addAction(choices[i]);choice->setObjectName(QString("sectionChoice%1").arg(i));choice->setProperty("navigationId",QString("viewport.section_%1").arg(i));connect(choice,&QAction::triggered,this,[this,i]{viewport->sectionChoice(i);});}
     connect(sectionAction,&QAction::triggered,this,[this](bool on){viewport->setSection(on);});
@@ -1631,7 +1632,7 @@ void Shell::attachEngine(Engine *controller)
                     "[Fit needs a published snapshot and a ready boundary]");
             });
             fit->setObjectName("fitViewAction");
-            auto standards=view->addMenu("Standard views");
+            auto standards=view->addMenu("Standard views");standards->setObjectName("standardViewsMenu");
             auto navigation=view->addMenu("Navigation");
             for(int i=0;i<viewport->navigationActions.size();++i)
                 (i<7?standards:navigation)->addAction(viewport->navigationActions[i]);
@@ -1661,13 +1662,13 @@ void Shell::attachEngine(Engine *controller)
             });saveView->setObjectName("saveNamedViewAction");
             viewport->addAction(saveView);   // as the standard views: a tutorial can ring the viewport for it
             saveView->setProperty("navigationId","viewport.save_view");
-            auto saved=view->addMenu("Views");saved->setObjectName("namedViewsMenu");
+            auto saved=view->addMenu("Go to saved view");saved->setObjectName("namedViewsMenu");
             connect(saved,&QMenu::aboutToShow,this,[this,saved] {
-                saved->clear();for(const auto &v:viewport->presentation.views) saved->addAction(v.name,this,[this,v]{viewport->restoreView(v);});
+                saved->clear();for(const auto &v:viewport->presentation.views) Theme::themed(saved->addAction(v.name,this,[this,v]{viewport->restoreView(v);}),"signpost");
                 if(saved->isEmpty()){auto empty=saved->addAction("No saved views");empty->setEnabled(false);}
             });
             auto perspective=viewport->navigationActions[8];perspective->setCheckable(true);perspective->setChecked(viewport->presentation.perspective);view->addAction(perspective);
-            auto presets=view->addMenu("Mouse preset");
+            auto presets=view->addMenu("Mouse preset");presets->setObjectName("mousePresetMenu");
             const QStringList presetNames={"Evolver","Fusion 360","ANSYS"};
             // D-275 Task 10: bound to viewport/mousePreset and viewport/animateViews.
             auto presetGroup=new QActionGroup(presets);
@@ -1820,7 +1821,7 @@ void Shell::attachEngine(Engine *controller)
             startGroup->addAction(a);
         }
         Settings::bind(startGroup,"startup/workspace",*settingsStore);
-        auto themes=preferences->addMenu("Theme");
+        auto themes=preferences->addMenu("Theme");themes->setObjectName("themeMenu");
         const QStringList schemes={"System","Dark","Light"},schemeValues={"system","dark","light"};
         setProperty("themeScheme",qMax(0,schemeValues.indexOf(settingsStore->value("theme").toString())));
         auto themeGroup=new QActionGroup(themes);
@@ -1869,7 +1870,8 @@ void Shell::attachEngine(Engine *controller)
                 const ChromeStyle style=chrome.value(a->objectName(),{"settings-2","help",false});
                 Theme::themed(a,style.icon);
                 auto title=a->text().remove('&');
-                a->setToolTip(title+(a->shortcut().isEmpty()?" (Window menu)":" ("+a->shortcut().toString()+")"));
+                // Force terminate keeps its own text: it says why it is disabled.
+                if(a->objectName()!="forceTerminateAction") a->setToolTip(title+(a->shortcut().isEmpty()?QString():" ("+a->shortcut().toString()+")"));
                 button->setAccessibleName(title);
                 if(session) Theme::setToolbarRole(button,style.role,style.icon,style.labelled);
                 // Critique F17: Restart engine is used rarely; red only when hot.
@@ -1878,7 +1880,7 @@ void Shell::attachEngine(Engine *controller)
                 // console items; list each operation there once only.
                 bool listed=false;
                 if(windowPath)for(auto item:windowPath->actions())listed|=item->text().remove('&')==title;
-                if(windowPath && !listed)windowPath->addAction(a);
+                if(windowPath && !listed && a->objectName()!="modelUndo")windowPath->addAction(a);   // History has it
             }
         }
         if(auto tools=findChild<QToolBar *>("workspace")) {
@@ -1922,6 +1924,7 @@ void Shell::attachEngine(Engine *controller)
             initialLayout=saveState();
         });
     }
+    MenuLayout::organize(menuBar());
     orderMenuBar();
     updateWorkflow();
 }

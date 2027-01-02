@@ -10,7 +10,7 @@
   "title": "Sweep a parameter",
   "summary": "Step the fill of a tank through four values in one run and check every row against a known shape.",
   "objective": "Sweep the fill of a tank, read the rows and check them against a formula.",
-  "requires": "Start opens a practice tank in Design. If your Design document has unsaved changes, you are asked first. The live model is replaced when you choose Study apply.",
+  "requires": "Start opens a practice tank in Design. If your Design document has unsaved changes, you are asked first. The live model is replaced when you choose Apply study to Evolve.",
   "result": "A table of four solved cases, one for each fill.",
   "icon": "step-forward",
   "level": "intermediate",
@@ -145,14 +145,14 @@
       "kind": "try",
       "title": "Run the four cases",
       "target": "design.study",
-      "text": "Choose Study generate, then Study apply, and wait until the model has loaded. Then choose Run sweep. The four cases take about 3 seconds.\n\nThe rows appear in Results, on the Sweep tab.",
+      "text": "Choose Generate study, then Apply study to Evolve, and wait until the model has loaded. Then choose Run sweep. The four cases take about 3 seconds.\n\nThe rows appear in Results, on the Sweep tab.",
       "manual": {
         "page": "../gui/user-guide.html#fluid-sweep",
         "label": "User guide: Fluid sweeps"
       },
       "hints": [
         "All three buttons are in the Study panel.",
-        "Run sweep stays off until you have chosen both Study generate and Study apply for the design you see."
+        "Run sweep stays off until you have chosen both Generate study and Apply study to Evolve for the design you see."
       ],
       "try": {
         "goal": "Four rows, with the known energy at both ends.",
@@ -161,7 +161,7 @@
             "label": "Sweep",
             "value": "design:sweep.result",
             "text": "done",
-            "wrong": "The sweep is \"{value}\". Choose Study generate, Study apply and Run sweep, then wait until it ends."
+            "wrong": "The sweep is \"{value}\". Choose Generate study, Apply study to Evolve and Run sweep, then wait until it ends."
           },
           {
             "label": "Rows",

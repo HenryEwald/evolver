@@ -78,9 +78,9 @@
       "requires": "model",
       "text": "Right-click empty space in the viewport and choose Save view. Type a name such as front, and choose OK.",
       "hints": [
-        "View > Save view in the menu bar does the same."
+        "View > Saved views > Save view in the menu bar does the same."
       ],
-      "success": "Your view is in View > Views. Choose it there whenever you want this picture again, for example after a change to the surface."
+      "success": "Your view is in View > Saved views > Go to saved view. Choose it there whenever you want this picture again, for example after a change to the surface."
     },
     "cut": {
       "workspace": "Evolve",

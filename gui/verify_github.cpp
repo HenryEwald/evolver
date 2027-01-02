@@ -44,7 +44,7 @@ int verifyGithub(Shell &shell,Engine &,const QString &directory)
     auto manual=shell.findChild<QAction *>("githubCheck");
     auto report=shell.findChild<QAction *>("githubReportAction");
     auto help=manual?qobject_cast<QMenu *>(manual->parent()):nullptr;
-    check(help && help->title().remove('&')=="Help" && help->actions().contains(manual)
+    check(help && Help::menuPathOf(manual)=="Help menu > Updates > Check for Updates"
           && manual->isVisible() && manual->text()=="Check for Updates...","manual check appears under Help");
     check(automatic && automatic->isChecked() && manual && manual->isEnabled() && report &&
           !qApp->property("interactiveStartup").toBool(),"Help actions available without automatic network access in verification");

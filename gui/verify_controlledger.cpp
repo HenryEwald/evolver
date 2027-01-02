@@ -19,6 +19,7 @@
 // workspace in the loaded state are taken at 1600x960 in the light and dark
 // schemes.
 #include "actions.h"
+#include "help/controllocator.h"
 #include "commandhistory.h"
 #include "engine.h"
 #include "ribbon.h"
@@ -99,6 +100,16 @@ public:
         ++rows;
     }
 
+    // A menu entry: one click for the menu and one for each level below it.
+    static Reach menuReach(QAction *action)
+    {
+        const auto chain=Help::menuChain(action);
+        if(chain.size()<2) return {};
+        QStringList names;
+        for(auto a : chain) names<<clean(a->text());
+        return {int(chain.size()),names.join(" > ")};
+    }
+
     // The clicks to bring a dock's content on screen from this workspace's
     // arrangement: the redesign's panel rail or bottom selector, the Design
     // task tab that raises it, a dock tab (with any scroll-button presses
@@ -158,11 +169,7 @@ public:
             }
         }
         // Closed: its Window menu toggle.
-        for(auto a : shell.menuBar()->actions()) {
-            if(!a->menu() || clean(a->text())!="Window") continue;
-            for(auto item : a->menu()->actions())
-                if(item==dock->toggleViewAction()) return {2,"Window > "+title};
-        }
+        if(const auto r=menuReach(dock->toggleViewAction()); r.clicks>=0) return r;
         return {-1,"no entry point for closed dock "+title};
     }
 
@@ -252,8 +259,7 @@ public:
             auto item=shell.findChild<QAction *>("action_"+spec.id);
             QString where; Reach r;
             if(item) {
-                for(auto top : shell.menuBar()->actions())
-                    if(top->menu() && top->menu()->actions().contains(item)) { where=clean(top->text())+" > "+clean(item->text()); r={2,where}; }
+                if(const auto m=menuReach(item); m.clicks>=0) { where=m.path; r=m; }
                 if(where.isEmpty()) where="menu item without a visible menu";
             }
             if(shell.designMode && shell.ribbon) {

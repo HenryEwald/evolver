@@ -1,4 +1,5 @@
 ﻿#include "shell.h"
+#include "help/controllocator.h"
 #include "verifyhistory.h"
 #include "verifysettle.h"
 #include "engine.h"
@@ -42,7 +43,7 @@ int verifySection(Shell &shell,Engine &engine,const QString &directory)
     check(action&&action->isCheckable()&&hud&&!hud->accessibleName().isEmpty(),"View and HUD production controls exist");
     if(!action||!hud)return 1;
     bool menuPath=false;
-    for(auto entry:shell.menuBar()->actions())if(entry->menu() && QString(entry->text()).remove('&')=="View")menuPath=entry->menu()->actions().contains(action);
+    for(auto entry:shell.menuBar()->actions())if(entry->menu() && QString(entry->text()).remove('&')=="View")menuPath=Help::menuPathOf(action).startsWith("View menu >");
     check(menuPath,"checkable Section action remains reachable in View after menu construction");
     // lexinit.c initializes plane 1 to {1,0,0,0}, even with clip_view off.
     // Establish the all-zero fixture required to exercise choosing plane 1.

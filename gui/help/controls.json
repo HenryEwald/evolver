@@ -5,7 +5,7 @@
       "id": "analysis.area",
       "object": "analysis.area",
       "workspace": "evolve",
-      "title": "Inspect element area",
+      "title": "Facet area",
       "short": "Print the selected facet's area.",
       "what": "Prints the area of the selected facet.",
       "sources": [
@@ -33,7 +33,7 @@
       "id": "analysis.axial_point",
       "object": "analysis.axial_point",
       "workspace": "evolve",
-      "title": "Inspect element axial_point",
+      "title": "Is vertex on a symmetry axis",
       "short": "Print the vertex's axial_point flag.",
       "what": "Prints whether the selected vertex is marked axial_point: on a rotation axis of a symmetry group such as cubocta or rotate.",
       "sources": [
@@ -61,7 +61,7 @@
       "id": "analysis.body_metis",
       "object": "analysis.body_metis",
       "workspace": "evolve",
-      "title": "Partition bodies (METIS)",
+      "title": "Partition bodies with METIS",
       "short": "Partition the bodies with METIS.",
       "what": "Partitions the bodies with METIS.",
       "sources": [
@@ -178,7 +178,7 @@
       "id": "analysis.dihedral",
       "object": "analysis.dihedral",
       "workspace": "evolve",
-      "title": "Inspect element dihedral",
+      "title": "Dihedral angle",
       "short": "Print the edge's dihedral angle (radians).",
       "what": "Prints the angle, in radians, between the normals of the two facets on the selected edge. It is 0 when the edge does not have exactly two facets.",
       "sources": [
@@ -206,7 +206,7 @@
       "id": "analysis.dirichlet",
       "object": "analysis.dirichlet",
       "workspace": "evolve",
-      "title": "dirichlet",
+      "title": "Dirichlet step",
       "short": "One step minimizing the Dirichlet integral (Polthier-Pinkall).",
       "what": "One step minimizing the Dirichlet integral (Polthier-Pinkall). Area with a fixed boundary only: no volume or other constraints.",
       "sources": [
@@ -229,7 +229,7 @@
       "id": "analysis.dirichlet_seek",
       "object": "analysis.dirichlet_seek",
       "workspace": "evolve",
-      "title": "dirichlet_seek",
+      "title": "Dirichlet step with line search",
       "short": "One step minimizing the Dirichlet integral (Polthier-Pinkall).",
       "what": "One step minimizing the Dirichlet integral (Polthier-Pinkall). The step is used as a direction for an energy line search.",
       "sources": [
@@ -376,7 +376,7 @@
       "id": "analysis.hessian_seek",
       "object": "analysis.hessian_seek",
       "workspace": "evolve",
-      "title": "Hessian seek",
+      "title": "Hessian step with line search",
       "short": "Seek along the Newton direction with an upper step bound.",
       "what": "Seeks along the Newton direction with an upper step bound.",
       "sources": [
@@ -486,7 +486,7 @@
       "id": "analysis.kmetis",
       "object": "analysis.kmetis",
       "workspace": "evolve",
-      "title": "KMETIS partition",
+      "title": "Partition facets with K-way METIS",
       "short": "Partition the facets (edges in the string model) with METIS's k-way method.",
       "what": "Partitions the facets (edges in the string model) with METIS's k-way method.",
       "sources": [
@@ -577,7 +577,7 @@
       "id": "analysis.length",
       "object": "analysis.length",
       "workspace": "evolve",
-      "title": "Inspect element length",
+      "title": "Edge length",
       "short": "Print the selected edge's length.",
       "what": "Prints the length of the selected edge.",
       "sources": [
@@ -705,7 +705,7 @@
       "id": "analysis.mean_curvature",
       "object": "analysis.mean_curvature",
       "workspace": "evolve",
-      "title": "Inspect vertex mean_curvature",
+      "title": "Mean curvature at vertex",
       "short": "Print the vertex's mean curvature.",
       "what": "Prints the mean curvature at the selected vertex: the magnitude of the area gradient divided by the area associated with the vertex.",
       "sources": [
@@ -733,7 +733,7 @@
       "id": "analysis.metis",
       "object": "analysis.metis",
       "workspace": "evolve",
-      "title": "METIS partition",
+      "title": "Partition facets with METIS",
       "short": "Partition the surface with METIS.",
       "what": "Partitions the surface with METIS.",
       "sources": [
@@ -762,7 +762,7 @@
       "id": "analysis.metis_readjust",
       "object": "analysis.metis_readjust",
       "workspace": "evolve",
-      "title": "Readjust partition (METIS)",
+      "title": "Readjust METIS partition",
       "short": "Partition again with METIS's dual-graph method.",
       "what": "Partitions again with METIS's dual-graph method.",
       "sources": [
@@ -791,7 +791,7 @@
       "id": "analysis.mid_edge",
       "object": "analysis.mid_edge",
       "workspace": "evolve",
-      "title": "Inspect element mid_edge",
+      "title": "Is vertex an edge control point",
       "short": "Print whether the vertex is an edge midpoint.",
       "what": "Prints 1 if the selected vertex lies on an edge but is not an endpoint, as in the quadratic and Lagrange models.",
       "sources": [
@@ -819,7 +819,7 @@
       "id": "analysis.mid_facet",
       "object": "analysis.mid_facet",
       "workspace": "evolve",
-      "title": "Inspect element mid_facet",
+      "title": "Is vertex a facet control point",
       "short": "Print whether the vertex is a facet control point.",
       "what": "Prints 1 if the selected vertex is an interior control point of a facet in the Lagrange model.",
       "sources": [
@@ -847,7 +847,7 @@
       "id": "analysis.midv",
       "object": "analysis.midv",
       "workspace": "evolve",
-      "title": "Inspect element midv",
+      "title": "Midpoint vertex of edge",
       "short": "Print the edge's midpoint vertex ID.",
       "what": "Prints the ID of the midpoint vertex of the selected edge in the quadratic model.",
       "sources": [
@@ -875,7 +875,7 @@
       "id": "analysis.oid",
       "object": "analysis.oid",
       "workspace": "evolve",
-      "title": "Inspect element oid",
+      "title": "Element ID with orientation",
       "short": "Print the selected element's oriented ID.",
       "what": "Prints the oriented ID of the selected element: its ID, negative when the element is used with the opposite orientation to the one it is stored with.",
       "sources": [
@@ -903,7 +903,7 @@
       "id": "analysis.ometis",
       "object": "analysis.ometis",
       "workspace": "evolve",
-      "title": "Hessian ordering (OMETIS)",
+      "title": "METIS elimination ordering",
       "short": "Compute an ordering for Hessian factoring with METIS.",
       "what": "Computes an ordering for Hessian factoring with METIS.",
       "sources": [
@@ -998,7 +998,7 @@
       "id": "analysis.profiling_times",
       "object": "analysis.profiling_times",
       "workspace": "evolve",
-      "title": "Profiling times (T)",
+      "title": "Show phase times",
       "short": "Print elapsed times of the engine's timed phases.",
       "what": "Prints elapsed times of the engine's timed phases. This build has no cycle timers and prints that profiling is not enabled.",
       "sources": [
@@ -1020,7 +1020,7 @@
       "id": "analysis.quantity_report",
       "object": "analysis.quantity_report",
       "workspace": "evolve",
-      "title": "Report quantities (Q)",
+      "title": "Report quantities",
       "short": "Print the current value of every named quantity and attached method instance.",
       "what": "Prints the current value of every named quantity and attached method instance. Internal quantities appear only with show_all_quantities on.",
       "sources": [
@@ -1151,7 +1151,7 @@
       "id": "analysis.sobolev",
       "object": "analysis.sobolev",
       "workspace": "evolve",
-      "title": "sobolev",
+      "title": "Sobolev step",
       "short": "Newton step with a positive definite area Hessian.",
       "what": "Newton step with a positive definite approximation of the area Hessian (Renka-Neuberger). The engine warns that it is not working properly.",
       "sources": [
@@ -1174,7 +1174,7 @@
       "id": "analysis.sobolev_seek",
       "object": "analysis.sobolev_seek",
       "workspace": "evolve",
-      "title": "sobolev_seek",
+      "title": "Sobolev step with line search",
       "short": "Line search along a Sobolev (Renka-Neuberger) step.",
       "what": "Newton step with a positive definite approximation of the area Hessian (Renka-Neuberger). The engine warns that it is not working properly.",
       "sources": [
@@ -1227,7 +1227,7 @@
       "id": "analysis.sqcurve",
       "object": "analysis.sqcurve",
       "workspace": "evolve",
-      "title": "Inspect element sqcurve",
+      "title": "Squared mean curvature at vertex",
       "short": "Print the vertex's squared mean curvature.",
       "what": "Prints the squared mean curvature at the selected vertex. Valid only when squared mean curvature is part of the energy or a quantity, and not for the star versions of those methods.",
       "sources": [
@@ -1277,7 +1277,7 @@
       "id": "analysis.tetra_point",
       "object": "analysis.tetra_point",
       "workspace": "evolve",
-      "title": "Inspect element tetra_point",
+      "title": "Is vertex a tetrahedral point",
       "short": "Print the vertex's tetra_point flag.",
       "what": "Prints whether the selected vertex is marked tetra_point, where six films meet. With effective_area on, its effective area is 1/sqrt(6) of the actual area.",
       "sources": [
@@ -1355,7 +1355,7 @@
       "id": "analysis.triple_point",
       "object": "analysis.triple_point",
       "workspace": "evolve",
-      "title": "Inspect element triple_point",
+      "title": "Is vertex a triple point",
       "short": "Print the vertex's triple_point flag.",
       "what": "Prints whether the selected vertex is marked triple_point, where three films meet. With effective_area on, its effective area is 1/sqrt(3) of the actual area.",
       "sources": [
@@ -1383,7 +1383,7 @@
       "id": "analysis.utest",
       "object": "analysis.utest",
       "workspace": "evolve",
-      "title": "Delaunay test (utest)",
+      "title": "Delaunay test",
       "short": "Report vertices inside the void of a simplex facet (Delaunay test).",
       "what": "Reports vertices inside the void of a simplex facet (Delaunay test).",
       "sources": [
@@ -1405,7 +1405,7 @@
       "id": "analysis.valence",
       "object": "analysis.valence",
       "workspace": "evolve",
-      "title": "Inspect element valence",
+      "title": "Element valence",
       "short": "Print the selected vertex's valence.",
       "what": "Prints the valence of the selected vertex: the number of edges it belongs to.",
       "sources": [
@@ -1433,7 +1433,7 @@
       "id": "analysis.vertexnormal",
       "object": "analysis.vertexnormal",
       "workspace": "evolve",
-      "title": "Inspect vertex vertexnormal",
+      "title": "Vertex normal",
       "short": "Print the vertex's unit normal.",
       "what": "Prints the unit normal at the selected vertex, the same normal hessian_normal mode uses.",
       "sources": [
@@ -1483,7 +1483,7 @@
       "id": "curvature.boundary_curvature",
       "object": "curvature.boundary_curvature",
       "workspace": "evolve",
-      "title": "boundary_curvature",
+      "title": "Curvature at boundary vertices",
       "short": "Turn the legacy boundary_curvature switch on or off.",
       "what": "Turns the legacy boundary_curvature curvature switch on or off. Named-quantity models set curvature through their methods instead.",
       "sources": [
@@ -1505,7 +1505,7 @@
       "id": "curvature.conf_edge",
       "object": "curvature.conf_edge",
       "workspace": "evolve",
-      "title": "conf_edge",
+      "title": "Conformal edge curvature",
       "short": "Choose an edge curvature formula.",
       "what": "Chooses an edge curvature formula. Either command clears the other edge formula, even when switching off.",
       "sources": [
@@ -1527,7 +1527,7 @@
       "id": "curvature.div_normal_curvature",
       "object": "curvature.div_normal_curvature",
       "workspace": "evolve",
-      "title": "div_normal_curvature",
+      "title": "Curvature from normal divergence",
       "short": "Unavailable for evolution: the legacy engine has no force implementation.",
       "what": "Unavailable for evolution: the legacy engine has no force implementation.",
       "sources": [
@@ -1549,7 +1549,7 @@
       "id": "curvature.effective_area",
       "object": "curvature.effective_area",
       "workspace": "evolve",
-      "title": "effective_area",
+      "title": "Area share by projected star",
       "short": "Use projected star area for curvature.",
       "what": "Uses projected star area for curvature. Enabling also enables area_normalization; disabling does not reset it.",
       "sources": [
@@ -1571,7 +1571,7 @@
       "id": "curvature.kusner",
       "object": "curvature.kusner",
       "workspace": "evolve",
-      "title": "kusner",
+      "title": "Kusner edge curvature",
       "short": "Choose an edge curvature formula.",
       "what": "Chooses an edge curvature formula. Either command clears the other edge formula, even when switching off.",
       "sources": [
@@ -1593,7 +1593,7 @@
       "id": "curvature.mean_curvature_integral",
       "object": "curvature.mean_curvature_integral",
       "workspace": "evolve",
-      "title": "mean_curvature_integral",
+      "title": "Mean curvature integral",
       "short": "Turn the legacy mean_curvature_integral switch on or off.",
       "what": "Turns the legacy mean_curvature_integral curvature switch on or off. Named-quantity models set curvature through their methods instead.",
       "sources": [
@@ -1615,7 +1615,7 @@
       "id": "curvature.normal_curvature",
       "object": "curvature.normal_curvature",
       "workspace": "evolve",
-      "title": "normal_curvature",
+      "title": "Curvature from vertex normals",
       "short": "Turn the legacy normal_curvature switch on or off.",
       "what": "Turns the legacy normal_curvature curvature switch on or off. Named-quantity models set curvature through their methods instead.",
       "sources": [
@@ -1637,7 +1637,7 @@
       "id": "curvature.sqgauss",
       "object": "curvature.sqgauss",
       "workspace": "evolve",
-      "title": "sqgauss",
+      "title": "Squared Gaussian curvature",
       "short": "Turn the legacy sqgauss switch on or off.",
       "what": "Turns the legacy sqgauss curvature switch on or off. Named-quantity models set curvature through their methods instead.",
       "sources": [
@@ -1681,7 +1681,7 @@
       "id": "debug.alice",
       "object": "debug.alice",
       "workspace": "evolve",
-      "title": "Smoothed curvature test (alice)",
+      "title": "Smoothed curvature test",
       "short": "Run the smoothed curvature test (alice).",
       "what": "Integrates a fourth-order test bump over the facets (Alice Underwood's smoothed curvature test). Blank replies keep the engine's current values.",
       "sources": [
@@ -1736,7 +1736,7 @@
       "id": "debug.continue",
       "object": "debug.continue",
       "workspace": "evolve",
-      "title": "Continue (q)",
+      "title": "Continue past breakpoint",
       "short": "At the Debug prompt: leave it and continue the command.",
       "what": "At the Debug prompt: leave it and continue the command.",
       "sources": [
@@ -1758,7 +1758,7 @@
       "id": "debug.exprint",
       "object": "debug.exprint",
       "workspace": "evolve",
-      "title": "Print procedure source",
+      "title": "Show procedure source",
       "short": "Print the original text defining a user command, including comments (exprint).",
       "what": "Prints the original text defining a user command, including comments (exprint).",
       "sources": [
@@ -1786,7 +1786,7 @@
       "id": "debug.step",
       "object": "debug.step",
       "workspace": "evolve",
-      "title": "Step to next line (n)",
+      "title": "Step to next line",
       "short": "At the Debug prompt: continue to the next line, then stop again.",
       "what": "At the Debug prompt: continue to the next line, then stop again.",
       "sources": [
@@ -1863,7 +1863,7 @@
       "id": "debug.whereami",
       "object": "debug.whereami",
       "workspace": "evolve",
-      "title": "Where am I",
+      "title": "Show stack trace",
       "short": "Print the stack trace at a breakpoint.",
       "what": "Prints the stack trace at a breakpoint.",
       "sources": [
@@ -2042,7 +2042,7 @@
       "id": "display.backcull",
       "object": "display.backcull",
       "workspace": "evolve",
-      "title": "Set backcull",
+      "title": "Hide back faces",
       "short": "Turn the engine's back-face culling setting on or off.",
       "what": "Turns the engine's back-face culling setting on or off.",
       "sources": [
@@ -2064,7 +2064,7 @@
       "id": "display.bezier_basis",
       "object": "display.bezier_basis",
       "workspace": "evolve",
-      "title": "Set bezier_basis",
+      "title": "Bezier basis for curved elements",
       "short": "Turn the engine's Bezier basis polynomials setting on or off.",
       "what": "Turns the engine's Bezier basis polynomials setting on or off.",
       "sources": [
@@ -2152,7 +2152,7 @@
       "id": "display.circular_arc_draw",
       "object": "display.circular_arc_draw",
       "workspace": "evolve",
-      "title": "Set circular_arc_draw",
+      "title": "Draw edges as circular arcs",
       "short": "Turn the engine's circular arc drawing setting on or off.",
       "what": "Turns the engine's circular arc drawing setting on or off.",
       "sources": [
@@ -2233,7 +2233,7 @@
       "id": "display.close_show",
       "object": "display.close_show",
       "workspace": "evolve",
-      "title": "Close native display (close_show)",
+      "title": "Close native display",
       "short": "Close the engine's native graphics window, where one exists.",
       "what": "Closes the engine's native graphics window, where one exists.",
       "sources": [
@@ -2255,7 +2255,7 @@
       "id": "display.colorfile",
       "object": "display.colorfile",
       "workspace": "evolve",
-      "title": "Backend colorfile",
+      "title": "Set graphics colour file",
       "short": "Select a backend colormap file.",
       "what": "Selects a backend colormap file. Its palette is not carried by the snapshot and cannot be applied by the integrated viewport.",
       "sources": [
@@ -2283,7 +2283,7 @@
       "id": "display.colormap",
       "object": "display.colormap",
       "workspace": "evolve",
-      "title": "Set colormap",
+      "title": "Use the colour map",
       "short": "Turn the engine's colormap colouring setting on or off.",
       "what": "Turns the engine's colormap colouring setting on or off.",
       "sources": [
@@ -2327,7 +2327,7 @@
       "id": "display.crossings",
       "object": "display.crossings",
       "workspace": "evolve",
-      "title": "Set crossingflag",
+      "title": "Edge crossings in PostScript",
       "short": "Turn the engine's PostScript crossings setting on or off.",
       "what": "Turns the engine's PostScript crossings setting on or off.",
       "sources": [
@@ -2393,7 +2393,7 @@
       "id": "display.facet_colors",
       "object": "display.facet_colors",
       "workspace": "evolve",
-      "title": "Set facet_colors",
+      "title": "Facet colours",
       "short": "Turn the engine's facet colouring setting on or off.",
       "what": "Turns the engine's facet colouring setting on or off.",
       "sources": [
@@ -2459,7 +2459,7 @@
       "id": "display.full_bounding_box",
       "object": "display.full_bounding_box",
       "workspace": "evolve",
-      "title": "Set full_bounding_box",
+      "title": "Full bounding box in PostScript",
       "short": "Turn the engine's full window bounding box setting on or off.",
       "what": "Turns the engine's full window bounding box setting on or off.",
       "sources": [
@@ -2481,7 +2481,7 @@
       "id": "display.grid_lines",
       "object": "display.grid_lines",
       "workspace": "evolve",
-      "title": "Set gridflag",
+      "title": "Grid lines in PostScript",
       "short": "Turn the engine's PostScript grid lines setting on or off.",
       "what": "Turns the engine's PostScript grid lines setting on or off.",
       "sources": [
@@ -2525,7 +2525,7 @@
       "id": "display.interp_normals",
       "object": "display.interp_normals",
       "workspace": "evolve",
-      "title": "Set interp_normals",
+      "title": "Smooth shading normals",
       "short": "Turn the engine's interpolated normals setting on or off.",
       "what": "Turns the engine's interpolated normals setting on or off.",
       "sources": [
@@ -2547,7 +2547,7 @@
       "id": "display.labels",
       "object": "display.labels",
       "workspace": "evolve",
-      "title": "Set labelflag",
+      "title": "Element labels in PostScript",
       "short": "Turn the engine's element-number labels setting on or off.",
       "what": "Turns the engine's element-number labels setting on or off.",
       "sources": [
@@ -2647,7 +2647,7 @@
       "id": "display.ps_colors",
       "object": "display.ps_colors",
       "workspace": "evolve",
-      "title": "Set ps_colorflag",
+      "title": "Colour in PostScript",
       "short": "Turn the engine's PostScript colour setting on or off.",
       "what": "Turns the engine's PostScript colour setting on or off.",
       "sources": [
@@ -2669,7 +2669,7 @@
       "id": "display.rgb_colors",
       "object": "display.rgb_colors",
       "workspace": "evolve",
-      "title": "Set rgb_colors",
+      "title": "RGB colours",
       "short": "Turn the engine's RGBA element colours setting on or off.",
       "what": "Turns the engine's RGBA element colours setting on or off.",
       "sources": [
@@ -2713,7 +2713,7 @@
       "id": "display.rotate_C",
       "object": "display.rotate_C",
       "workspace": "evolve",
-      "title": "Roll counterclockwise (graphics C)",
+      "title": "Roll counterclockwise",
       "short": "Roll the camera 6 degrees counterclockwise.",
       "what": "Rolls the camera 6 degrees counterclockwise, as graphics command C does.",
       "sources": [
@@ -2735,7 +2735,7 @@
       "id": "display.rotate_c",
       "object": "display.rotate_c",
       "workspace": "evolve",
-      "title": "Roll clockwise (graphics c)",
+      "title": "Roll clockwise",
       "short": "Roll the camera 6 degrees clockwise.",
       "what": "Rolls the camera 6 degrees clockwise, as graphics command c does.",
       "sources": [
@@ -2757,7 +2757,7 @@
       "id": "display.rotate_d",
       "object": "display.rotate_d",
       "workspace": "evolve",
-      "title": "Tip down (graphics d)",
+      "title": "Tip down",
       "short": "Turn the view 6 degrees down.",
       "what": "Turns the view 6 degrees down, as graphics command d does.",
       "sources": [
@@ -2779,7 +2779,7 @@
       "id": "display.rotate_l",
       "object": "display.rotate_l",
       "workspace": "evolve",
-      "title": "Rotate left (graphics l)",
+      "title": "Rotate left",
       "short": "Turn the view 6 degrees left.",
       "what": "Turns the view 6 degrees left, as graphics command l does.",
       "sources": [
@@ -2801,7 +2801,7 @@
       "id": "display.rotate_r",
       "object": "display.rotate_r",
       "workspace": "evolve",
-      "title": "Rotate right (graphics r)",
+      "title": "Rotate right",
       "short": "Turn the view 6 degrees right.",
       "what": "Turns the view 6 degrees right, as graphics command r does.",
       "sources": [
@@ -2823,7 +2823,7 @@
       "id": "display.rotate_u",
       "object": "display.rotate_u",
       "workspace": "evolve",
-      "title": "Tip up (graphics u)",
+      "title": "Tip up",
       "short": "Turn the view 6 degrees up.",
       "what": "Turns the view 6 degrees up, as graphics command u does.",
       "sources": [
@@ -2845,7 +2845,7 @@
       "id": "display.shading",
       "object": "display.shading",
       "workspace": "evolve",
-      "title": "Set shading",
+      "title": "Shading",
       "short": "Turn the engine's orientation shading setting on or off.",
       "what": "Turns the engine's orientation shading setting on or off.",
       "sources": [
@@ -2867,7 +2867,7 @@
       "id": "display.show",
       "object": "display.show",
       "workspace": "evolve",
-      "title": "Set show predicate",
+      "title": "Choose which elements show",
       "short": "Redraw; with autodisplay off this enters Graphics command (q returns).",
       "what": "Redraw; with autodisplay off this enters Graphics command (q returns).",
       "sources": [
@@ -2900,7 +2900,7 @@
       "id": "display.show_default",
       "object": "display.show_default",
       "workspace": "evolve",
-      "title": "Restore show defaults",
+      "title": "Show default elements",
       "short": "Restore all facets or the engine's special-edge default.",
       "what": "Restores all facets or the engine's special-edge default. Redraw; with autodisplay off this enters Graphics command (q returns).",
       "sources": [
@@ -2929,7 +2929,7 @@
       "id": "display.show_expr",
       "object": "display.show_expr",
       "workspace": "evolve",
-      "title": "Set show_expr predicate",
+      "title": "Choose which elements show by expression",
       "short": "Set the predicate; redraw only while autodisplay is on.",
       "what": "Sets the predicate; redraw only while autodisplay is on. Otherwise use Open engine graphics prompt.",
       "sources": [
@@ -2962,7 +2962,7 @@
       "id": "display.show_expr_default",
       "object": "display.show_expr_default",
       "workspace": "evolve",
-      "title": "Restore show_expr defaults",
+      "title": "Restore default element filter",
       "short": "Restore all facets or the engine's special-edge default.",
       "what": "Restores all facets or the engine's special-edge default. Set the predicate; redraw only while autodisplay is on.",
       "sources": [
@@ -2991,7 +2991,7 @@
       "id": "display.show_inner",
       "object": "display.show_inner",
       "workspace": "evolve",
-      "title": "Set show_inner",
+      "title": "Show inner surfaces",
       "short": "Turn the engine's inner facets setting on or off.",
       "what": "Turns the engine's inner facets setting on or off.",
       "sources": [
@@ -3013,7 +3013,7 @@
       "id": "display.show_off",
       "object": "display.show_off",
       "workspace": "evolve",
-      "title": "Close native display (show_off)",
+      "title": "Turn off native display",
       "short": "Close the engine's native graphics window, where one exists.",
       "what": "Closes the engine's native graphics window, where one exists.",
       "sources": [
@@ -3035,7 +3035,7 @@
       "id": "display.show_outer",
       "object": "display.show_outer",
       "workspace": "evolve",
-      "title": "Set show_outer",
+      "title": "Show outer surfaces",
       "short": "Turn the engine's outer facets setting on or off.",
       "what": "Turns the engine's outer facets setting on or off.",
       "sources": [
@@ -3057,7 +3057,7 @@
       "id": "display.showq",
       "object": "display.showq",
       "workspace": "evolve",
-      "title": "Publish display (showq)",
+      "title": "Refresh the display",
       "short": "Publish the display and return to the main prompt.",
       "what": "Displays the surface without entering Graphics command: the engine publishes the snapshot and returns to the main prompt.",
       "sources": [
@@ -3133,7 +3133,7 @@
       "id": "display.smooth_graph",
       "object": "display.smooth_graph",
       "workspace": "evolve",
-      "title": "Set smooth_graph",
+      "title": "Smooth curved elements",
       "short": "Turn the engine's smooth Lagrange plotting setting on or off.",
       "what": "Turns the engine's smooth Lagrange plotting setting on or off.",
       "sources": [
@@ -3183,7 +3183,7 @@
       "id": "display.surface_zoom",
       "object": "display.surface_zoom",
       "workspace": "evolve",
-      "title": "Isolate surface around vertex (zoom / Z)",
+      "title": "Isolate surface around vertex",
       "short": "Removes surface elements outside this vertex radius and fixes the cut edges.",
       "what": "Removes surface elements outside this vertex radius and fixes the cut edges. This changes the model.",
       "sources": [
@@ -3268,7 +3268,7 @@
       "id": "display.thicken",
       "object": "display.thicken",
       "workspace": "evolve",
-      "title": "Set thicken",
+      "title": "Separate facet sides",
       "short": "Turn the engine's thickened facet backs setting on or off.",
       "what": "Turns the engine's thickened facet backs setting on or off.",
       "sources": [
@@ -3479,7 +3479,7 @@
       "id": "display.view_4d",
       "object": "display.view_4d",
       "workspace": "evolve",
-      "title": "Set view_4d",
+      "title": "Four-dimensional view",
       "short": "Turn the engine's four-dimensional output setting on or off.",
       "what": "Turns the engine's four-dimensional output setting on or off.",
       "sources": [
@@ -3501,7 +3501,7 @@
       "id": "display.visibility_test",
       "object": "display.visibility_test",
       "workspace": "evolve",
-      "title": "Set visibility_test",
+      "title": "Visibility test in PostScript",
       "short": "Turn the engine's PostScript visibility testing setting on or off.",
       "what": "Turns the engine's PostScript visibility testing setting on or off.",
       "sources": [
@@ -4531,7 +4531,7 @@
       "id": "evolve.autopop_quartic",
       "object": "evolve.autopop_quartic",
       "workspace": "evolve",
-      "title": "Quartic autopop threshold",
+      "title": "Quartic popping threshold",
       "short": "Use the fourth-derivative threshold for autopop.",
       "what": "Uses the fourth-derivative threshold for autopop. This does not enable autopop or change scale.",
       "sources": [
@@ -4682,7 +4682,7 @@
       "id": "evolve.check_increase",
       "object": "evolve.check_increase",
       "workspace": "evolve",
-      "title": "Reject energy increases",
+      "title": "Reject steps that raise energy",
       "short": "Refuse any move that raises the total energy.",
       "what": "When on, a move that would raise the total energy is refused and the coordinates are restored.",
       "sources": [
@@ -9175,7 +9175,7 @@
       "id": "evolve.fix_scale",
       "object": "evolve.fix_scale",
       "workspace": "evolve",
-      "title": "Fix the scale",
+      "title": "Keep the step scale fixed",
       "short": "Use the scale as a fixed step (optimize off).",
       "what": "Turns optimizing mode off, so each iteration moves by exactly the current scale factor instead of line-searching for one.",
       "sources": [
@@ -9235,7 +9235,7 @@
       "id": "evolve.force_deletion",
       "object": "evolve.force_deletion",
       "workspace": "evolve",
-      "title": "Force topology deletion",
+      "title": "Force edge and facet deletion",
       "short": "Allow deletions the engine considers unsuitable.",
       "what": "Allows edge/facet deletion even when the engine considers the configuration unsuitable. This can change topology.",
       "sources": [
@@ -9541,7 +9541,7 @@
       "id": "evolve.gravity_assign",
       "object": "evolve.gravity_assign",
       "workspace": "evolve",
-      "title": "Assign gravity_constant",
+      "title": "Set gravity by expression",
       "short": "Assign the engine variable directly.",
       "what": "Assigns the engine variable directly. Zero turns gravity off, a nonzero value turns it on, and the engine recalculates energy.",
       "sources": [
@@ -9569,7 +9569,7 @@
       "id": "evolve.gravity_prompt",
       "object": "evolve.gravity_prompt",
       "workspace": "evolve",
-      "title": "Set gravity through G",
+      "title": "Set gravity by prompt",
       "short": "Run built-in G with its constant prompt.",
       "what": "Runs built-in G with its constant prompt. Zero turns gravity off, nonzero turns it on; blank keeps the current setting.",
       "sources": [
@@ -9913,7 +9913,7 @@
       "id": "evolve.immediate_autopop",
       "object": "evolve.immediate_autopop",
       "workspace": "evolve",
-      "title": "Immediate autopop deletion",
+      "title": "Pop immediately when found",
       "short": "Delete short edges or small facets immediately when detected during autopop.",
       "what": "Deletes short edges or small facets immediately when detected during autopop. This modifier does not enable autopop.",
       "sources": [
@@ -10834,7 +10834,7 @@
       ],
       "manual": "../gui/user-guide.html#stability",
       "act": "trigger",
-      "how": "Open Analysis > Classify point. The button is on the Classify tab of the Stability panel.",
+      "how": "Open Analysis > Stability > Classify point. The button is on the Classify tab of the Stability panel.",
       "effects": [
         "history"
       ],
@@ -11102,7 +11102,7 @@
       "id": "evolve.longj",
       "object": "evolve.longj",
       "workspace": "evolve",
-      "title": "Long wavelength jiggle",
+      "title": "Long-wavelength jiggle",
       "short": "Move free vertices by amplitude times sin(position dot wave vector + phase).",
       "what": "Moves free vertices by amplitude times sin(position dot wave vector + phase). Blank fields retain engine defaults; r chooses random values.",
       "sources": [
@@ -12666,7 +12666,7 @@
       "id": "evolve.normalize_force",
       "object": "evolve.normalize_force",
       "workspace": "evolve",
-      "title": "Area normalization",
+      "title": "Normalize force by area",
       "short": "Divide each force by vertex area (mean curvature motion).",
       "what": "Normalizes the force at each vertex by the area around it, which turns iteration into motion by mean curvature.",
       "sources": [
@@ -12744,7 +12744,7 @@
       "id": "evolve.optimize",
       "object": "evolve.optimize",
       "workspace": "evolve",
-      "title": "Optimize scale with bound",
+      "title": "Optimize step scale up to a limit",
       "short": "Put the scale in optimizing mode and set its upper bound.",
       "what": "Puts the scale in optimizing mode and set its upper bound. Optimizing mode line-searches along the gradient each iteration.",
       "sources": [
@@ -13579,7 +13579,7 @@
       "id": "evolve.pause",
       "object": "evolve.pause",
       "workspace": "evolve",
-      "title": "Pause engine execution",
+      "title": "Pause at the prompt",
       "short": "Wait at the engine prompt.",
       "what": "Waits at the engine prompt. Send an empty reply to continue or b to break; the GUI does not automatically resume.",
       "sources": [
@@ -13809,7 +13809,7 @@
       "id": "evolve.pop_disjoin",
       "object": "evolve.pop_disjoin",
       "workspace": "evolve",
-      "title": "Disjoin popped films",
+      "title": "Separate films when popping",
       "short": "Prefer disjoined films when popping. Enabling clears pop_enjoin in the engine.",
       "what": "Prefers disjoined films when popping. Enabling clears pop_enjoin in the engine.",
       "sources": [
@@ -13831,7 +13831,7 @@
       "id": "evolve.pop_enjoin",
       "object": "evolve.pop_enjoin",
       "workspace": "evolve",
-      "title": "Enjoin popped cones",
+      "title": "Join cones when popping",
       "short": "Prefer a neck between distinct cones. Enabling clears pop_disjoin in the engine.",
       "what": "Prefers a neck between distinct cones. Enabling clears pop_disjoin in the engine.",
       "sources": [
@@ -14366,7 +14366,7 @@
       "id": "evolve.ribiere",
       "object": "evolve.ribiere",
       "workspace": "evolve",
-      "title": "Polak-Ribiere variant",
+      "title": "Polak-Ribiere conjugate gradient",
       "short": "Choose the Polak-Ribiere form of the conjugate gradient coefficient.",
       "what": "Chooses the Polak-Ribiere form of the conjugate gradient coefficient. It handles restarts better than the Fletcher-Reeves form.",
       "sources": [
@@ -14556,7 +14556,7 @@
       "id": "evolve.scale",
       "object": "evolve.scale",
       "workspace": "evolve",
-      "title": "Set motion scale",
+      "title": "Set step scale",
       "short": "Set the current scale factor.",
       "what": "Sets the current scale factor. The scale mode is left as it is: this sets the value the next iteration starts from, and in optimizing mode the line search is free to move it again.",
       "sources": [
@@ -14584,7 +14584,7 @@
       "id": "evolve.scale_limit",
       "object": "evolve.scale_limit",
       "workspace": "evolve",
-      "title": "Set scale bound",
+      "title": "Set largest step scale",
       "short": "Set the upper bound on the scale factor without changing the scale mode.",
       "what": "Sets the upper bound on the scale factor without changing the scale mode.",
       "sources": [
@@ -14612,7 +14612,7 @@
       "id": "evolve.scale_scale",
       "object": "evolve.scale_scale",
       "workspace": "evolve",
-      "title": "Set motion multiplier",
+      "title": "Set step multiplier",
       "short": "Set the multiplier applied to every move (scale_scale).",
       "what": "Sets the over-relaxation factor the actual move is multiplied by: iterate() moves the vertices by scale_scale times the scale.",
       "sources": [
@@ -17517,7 +17517,7 @@
       "id": "evolve.star_finagling",
       "object": "evolve.star_finagling",
       "workspace": "evolve",
-      "title": "Star finagling",
+      "title": "Rearrange neighbours to allow deletion",
       "short": "Detect extra configurations when deleting edges or facets.",
       "what": "Enables extra configuration detection when deleting edges or facets; consult the manual for the topology effects.",
       "sources": [
@@ -17695,7 +17695,7 @@
       "id": "export.geomview_8",
       "object": "export.geomview_8",
       "workspace": "evolve",
-      "title": "Start Geomview (P 8)",
+      "title": "Start Geomview",
       "short": "Geomview transport through the engine's P menu; requires a connected reader.",
       "what": "Geomview transport through the engine's P menu; requires a connected reader.",
       "sources": [
@@ -17718,7 +17718,7 @@
       "id": "export.geomview_9",
       "object": "export.geomview_9",
       "workspace": "evolve",
-      "title": "Stop Geomview (P 9)",
+      "title": "Stop Geomview",
       "short": "Geomview transport through the engine's P menu; requires a connected reader.",
       "what": "Geomview transport through the engine's P menu; requires a connected reader.",
       "sources": [
@@ -17741,7 +17741,7 @@
       "id": "export.geomview_A",
       "object": "export.geomview_A",
       "workspace": "evolve",
-      "title": "Geomview named pipe (P A)",
+      "title": "Start Geomview named pipe",
       "short": "Geomview transport through the engine's P menu; requires a connected reader.",
       "what": "Geomview transport through the engine's P menu; requires a connected reader.",
       "sources": [
@@ -17764,7 +17764,7 @@
       "id": "export.geomview_B",
       "object": "export.geomview_B",
       "workspace": "evolve",
-      "title": "Stop Geomview pipe (P B)",
+      "title": "Stop Geomview named pipe",
       "short": "Geomview transport through the engine's P menu; requires a connected reader.",
       "what": "Geomview transport through the engine's P menu; requires a connected reader.",
       "sources": [
@@ -17787,7 +17787,7 @@
       "id": "export.geomview_C",
       "object": "export.geomview_C",
       "workspace": "evolve",
-      "title": "Geomview command pipe (P C)",
+      "title": "Start Geomview command pipe",
       "short": "Geomview transport through the engine's P menu; requires a connected reader.",
       "what": "Geomview transport through the engine's P menu; requires a connected reader.",
       "sources": [
@@ -17810,7 +17810,7 @@
       "id": "export.graphics_menu",
       "object": "export.graphics_menu",
       "workspace": "evolve",
-      "title": "Graphics output file menu",
+      "title": "Engine graphics export menu",
       "short": "Open the engine's own graphics output menu.",
       "what": "Opens the engine's own graphics output menu. The engine then prompts for the format choice and the file name; the Files panel answers those prompts for the OFF, triangle and Softimage formats.",
       "sources": [
@@ -18140,7 +18140,7 @@
       "id": "fluid.solve",
       "object": "fluid.solve",
       "workspace": "evolve",
-      "title": "Run generated fluid solve",
+      "title": "Run fluid solve",
       "short": "Run the visible generated fluid_solve command through Program.",
       "what": "Runs the visible generated fluid_solve command through Program.",
       "sources": [
@@ -18230,7 +18230,7 @@
       "id": "hessian.augmented",
       "object": "hessian.augmented",
       "workspace": "evolve",
-      "title": "Set augmented Hessian",
+      "title": "Augmented constraint Hessian",
       "short": "Solve constrained Hessians with an augmented matrix.",
       "what": "Solves constrained Hessians by putting the body and quantity constraint gradients in an augmented matrix with the Hessian. This is much faster when there are many constraints.",
       "sources": [
@@ -18252,7 +18252,7 @@
       "id": "hessian.blas_flag",
       "object": "hessian.blas_flag",
       "workspace": "evolve",
-      "title": "Set blas_flag",
+      "title": "Use BLAS matrix routines",
       "short": "Use BLAS versions of some matrix routines, in an engine compiled with -DBLAS.",
       "what": "Uses BLAS versions of some matrix routines, in an engine compiled with -DBLAS. Developer use only.",
       "sources": [
@@ -18274,7 +18274,7 @@
       "id": "hessian.bunch_kaufman",
       "object": "hessian.bunch_kaufman",
       "workspace": "evolve",
-      "title": "Set bunch_kaufman",
+      "title": "Bunch-Kaufman factoring",
       "short": "Use Bunch-Kaufman factoring (minimal degree method).",
       "what": "Turns Bunch-Kaufman factoring of the Hessian on or off, in the alternative minimal degree factoring method (ysmp off).",
       "sources": [
@@ -18296,7 +18296,7 @@
       "id": "hessian.double_normal",
       "object": "hessian.double_normal",
       "workspace": "evolve",
-      "title": "Set hessian_double_normal",
+      "title": "Copy normal into upper dimensions",
       "short": "Copy normal components into the second half of the dimensions.",
       "what": "With hessian_normal on and an even space dimension, copies the normal components of the first half of the dimensions into the last half.",
       "sources": [
@@ -18318,7 +18318,7 @@
       "id": "hessian.epsilon",
       "object": "hessian.epsilon",
       "workspace": "evolve",
-      "title": "Set Hessian epsilon",
+      "title": "Set factoring cutoff",
       "short": "Set the diagonal cutoff used while factoring a Hessian.",
       "what": "Sets the diagonal cutoff used while factoring a Hessian.",
       "sources": [
@@ -18346,7 +18346,7 @@
       "id": "hessian.factorizer",
       "object": "hessian.factorizer",
       "workspace": "evolve",
-      "title": "Select Hessian factorizer",
+      "title": "Choose Hessian factorizer",
       "short": "Choose YSMP or minimal degree Hessian factoring.",
       "what": "Switches between the Yale Sparse Matrix Package routines and the built-in minimal degree factoring for Hessians. YSMP is off by default.",
       "sources": [
@@ -18368,7 +18368,7 @@
       "id": "hessian.finite_difference",
       "object": "hessian.finite_difference",
       "workspace": "evolve",
-      "title": "Set hessian_diff",
+      "title": "Finite-difference Hessian",
       "short": "Compute the Hessian by finite differences (debugging).",
       "what": "Computes the Hessian by finite differences. It is very slow and meant only for debugging.",
       "sources": [
@@ -18390,7 +18390,7 @@
       "id": "hessian.force_positive_definite",
       "object": "hessian.force_positive_definite",
       "workspace": "evolve",
-      "title": "Set force_pos_def",
+      "title": "Force positive definite Hessian",
       "short": "Make an indefinite Hessian positive definite while factoring.",
       "what": "When the Hessian turns out indefinite during YSMP factoring, adds to the diagonal to make it positive definite.",
       "sources": [
@@ -18412,7 +18412,7 @@
       "id": "hessian.function_quantity_sparse",
       "object": "hessian.function_quantity_sparse",
       "workspace": "evolve",
-      "title": "Set function_quantity_sparse",
+      "title": "Sparse quantity-function Hessian",
       "short": "Use sparse matrices for function quantities' Hessians.",
       "what": "For named quantities defined as functions of named methods, uses sparse matrices when calculating Hessians.",
       "sources": [
@@ -18434,7 +18434,7 @@
       "id": "hessian.inverse_metric",
       "object": "hessian.inverse_metric",
       "workspace": "evolve",
-      "title": "Set h_inverse_metric",
+      "title": "Hessian inverse metric",
       "short": "Replace the force by its Laplacian.",
       "what": "Replaces the force by the Laplacian of the force, for motion by the Laplacian of mean curvature.",
       "sources": [
@@ -18456,7 +18456,7 @@
       "id": "hessian.linear_metric",
       "object": "hessian.linear_metric",
       "workspace": "evolve",
-      "title": "Set linear_metric",
+      "title": "Linear-interpolation metric",
       "short": "Define eigenvalues with a metric that imitates the smooth surface.",
       "what": "Defines the Hessian's eigenvalues and eigenvectors with respect to a metric that imitates the smooth surface.",
       "sources": [
@@ -18478,7 +18478,7 @@
       "id": "hessian.metis_factor",
       "object": "hessian.metis_factor",
       "workspace": "evolve",
-      "title": "Use METIS Hessian ordering",
+      "title": "Use METIS elimination ordering",
       "short": "Use METIS ordering for Hessian factorization when compiled in.",
       "what": "Uses METIS ordering for Hessian factorization when compiled in.",
       "sources": [
@@ -18500,7 +18500,7 @@
       "id": "hessian.metric_convert",
       "object": "hessian.metric_convert",
       "workspace": "evolve",
-      "title": "Switch metric conversion off",
+      "title": "Turn off metric conversion",
       "short": "Switch metric_conversion off.",
       "what": "With a Riemannian metric defined, metric conversion converts gradient forms to vectors with the metric; in this engine g then never returns. Sends the synonym metric_conversion: the metric_convert spelling fails (ERROR 1329).",
       "sources": [
@@ -18522,7 +18522,7 @@
       "id": "hessian.normal",
       "object": "hessian.normal",
       "workspace": "evolve",
-      "title": "Set hessian_normal",
+      "title": "Move along normals only",
       "short": "Move each vertex only along the surface normal in Hessian steps.",
       "what": "Constrains Hessian motion so each vertex moves perpendicular to the surface. This removes sideways vertex motion that makes convergence difficult.",
       "sources": [
@@ -18544,7 +18544,7 @@
       "id": "hessian.normal_one",
       "object": "hessian.normal_one",
       "workspace": "evolve",
-      "title": "Set hessian_normal_one",
+      "title": "One normal direction per point",
       "short": "Use a one-dimensional normal at triple junctions.",
       "what": "With hessian_normal on, makes the normal one-dimensional everywhere. Meant for soap films with Plateau borders, where triple junctions have tangent films.",
       "sources": [
@@ -18566,7 +18566,7 @@
       "id": "hessian.normal_perp",
       "object": "hessian.normal_perp",
       "workspace": "evolve",
-      "title": "Set hessian_normal_perp",
+      "title": "Perpendicular normal in metric",
       "short": "Use only the normal component perpendicular to the facet.",
       "what": "Makes the linear_metric use only the component of the normal perpendicular to the facet or edge. This raises eigenvalues slightly.",
       "sources": [
@@ -18588,7 +18588,7 @@
       "id": "hessian.quantities_only",
       "object": "hessian.quantities_only",
       "workspace": "evolve",
-      "title": "Set quantities_only",
+      "title": "Named quantities only",
       "short": "Inactivate all energies except named quantities (debugging).",
       "what": "Inactivates all energies except named quantities. Meant for debugging.",
       "sources": [
@@ -18610,7 +18610,7 @@
       "id": "hessian.quiet",
       "object": "hessian.quiet",
       "workspace": "evolve",
-      "title": "Set hessian_quiet",
+      "title": "Hide Hessian messages",
       "short": "Suppress information printed during Hessian calculations.",
       "what": "Suppresses the information printed during Hessian calculations. On by default.",
       "sources": [
@@ -18632,7 +18632,7 @@
       "id": "hessian.slant_cutoff",
       "object": "hessian.slant_cutoff",
       "workspace": "evolve",
-      "title": "Set normal slant cutoff",
+      "title": "Set slanted normal cutoff",
       "short": "Set the constrained-vertex slant cutoff for normal Hessian motion.",
       "what": "Sets the constrained-vertex slant cutoff for normal Hessian motion.",
       "sources": [
@@ -18660,7 +18660,7 @@
       "id": "hessian.sparse_constraints",
       "object": "hessian.sparse_constraints",
       "workspace": "evolve",
-      "title": "Set sparse_constraints",
+      "title": "Sparse constraint Hessian",
       "short": "Handle body and quantity gradients as sparse matrices.",
       "what": "Uses sparse matrix techniques for body and quantity gradients in iteration and Hessian commands. On by default.",
       "sources": [
@@ -18682,7 +18682,7 @@
       "id": "hessian.special_normal",
       "object": "hessian.special_normal",
       "workspace": "evolve",
-      "title": "Set hessian_special_normal",
+      "title": "Use the special normal field",
       "short": "Perturb along the datafile's special vector field.",
       "what": "With hessian_normal on, perturbs along the vector field in the datafile's hessian_special_normal_vector section instead of the surface normal.",
       "sources": [
@@ -18704,7 +18704,7 @@
       "id": "hessian.squared_gradient",
       "object": "hessian.squared_gradient",
       "workspace": "evolve",
-      "title": "Set squared_gradient",
+      "title": "Minimize squared gradient",
       "short": "Make hessian_seek minimize the squared gradient.",
       "what": "Makes hessian_seek minimize the square of the energy gradient instead of the energy.",
       "sources": [
@@ -18726,7 +18726,7 @@
       "id": "hessian_menu.chebyshev_eigenvector",
       "object": "hessian_menu.chebyshev_eigenvector",
       "workspace": "evolve",
-      "title": "Hessian menu: Chebyshev eigenvector",
+      "title": "Eigenvector by Chebyshev iteration",
       "short": "Hessian menu C: Chebyshev iteration for the lowest eigenvalue.",
       "what": "Fills the Hessian (1), then Chebyshev iteration for the most negative eigenvalue (C). The second Max iterations reply is 0, which ends it.",
       "sources": [
@@ -18748,7 +18748,7 @@
       "id": "hessian_menu.chebyshev_solution",
       "object": "hessian_menu.chebyshev_solution",
       "workspace": "evolve",
-      "title": "Hessian menu: Chebyshev solution",
+      "title": "Solve by Chebyshev iteration",
       "short": "Fill the Hessian (1), then Chebyshev iteration for the Hessian solution (B).",
       "what": "Fills the Hessian (1), then Chebyshev iteration for the Hessian solution (B). Runs hessian_menu, answers its prompts and exits with 0.",
       "sources": [
@@ -18770,7 +18770,7 @@
       "id": "hessian_menu.dump",
       "object": "hessian_menu.dump",
       "workspace": "evolve",
-      "title": "Hessian menu: Dump Hessian",
+      "title": "Write Hessian to file",
       "short": "Fill the Hessian (1) and write its upper triangle to <base>_H.dat (D).",
       "what": "Fills the Hessian (1) and write its upper triangle to <base>_H.dat (D). Factor files need a factored Hessian in minimal degree mode.",
       "sources": [
@@ -18793,7 +18793,7 @@
       "id": "hessian_menu.eigenprobe",
       "object": "hessian_menu.eigenprobe",
       "workspace": "evolve",
-      "title": "Hessian menu: Eigenvalue probe",
+      "title": "Count eigenvalues at a probe",
       "short": "Hessian menu P: count eigenvalues around a probe value.",
       "what": "Fills the Hessian (1) and report the eigencounts below, at and above one probe value by factoring (P). Runs hessian_menu, answers its prompts and exits with 0.",
       "sources": [
@@ -18815,7 +18815,7 @@
       "id": "hessian_menu.inverse_iteration",
       "object": "hessian_menu.inverse_iteration",
       "workspace": "evolve",
-      "title": "Hessian menu: Probe with eigenvector",
+      "title": "Eigenvector nearest a probe",
       "short": "Hessian menu V: eigenvector nearest the probe value.",
       "what": "Fills the Hessian (1), then inverse iteration for the eigenvector nearest the probe value (V). Runs hessian_menu, answers its prompts and exits with 0.",
       "sources": [
@@ -18837,7 +18837,7 @@
       "id": "hessian_menu.lanczos",
       "object": "hessian_menu.lanczos",
       "workspace": "evolve",
-      "title": "Hessian menu: Lanczos",
+      "title": "List Lanczos eigenvalues",
       "short": "Fill the Hessian (1), then list Lanczos eigenvalues near the probe value (L).",
       "what": "Fills the Hessian (1), then list Lanczos eigenvalues near the probe value (L). Runs hessian_menu, answers its prompts and exits with 0.",
       "sources": [
@@ -18859,7 +18859,7 @@
       "id": "hessian_menu.lowest_eigenvalue",
       "object": "hessian_menu.lowest_eigenvalue",
       "workspace": "evolve",
-      "title": "Hessian menu: Lowest eigenvalue",
+      "title": "Find lowest eigenvalue",
       "short": "Hessian menu E: lowest eigenvalue and its eigenvector.",
       "what": "Fills the Hessian (1), then find the lowest eigenvalue and its eigenvector by factoring (E). Runs hessian_menu, answers its prompts and exits with 0.",
       "sources": [
@@ -18881,7 +18881,7 @@
       "id": "hessian_menu.newton",
       "object": "hessian_menu.newton",
       "workspace": "evolve",
-      "title": "Hessian menu: Newton solve",
+      "title": "Solve Newton motion",
       "short": "Fill the Hessian (1) and right side (2), then solve for the Newton motion (3).",
       "what": "Fills the Hessian (1) and right side (2), then solve for the Newton motion (3). Runs hessian_menu, answers its prompts and exits with 0.",
       "sources": [
@@ -18904,7 +18904,7 @@
       "id": "hessian_menu.project_constraints",
       "object": "hessian_menu.project_constraints",
       "workspace": "evolve",
-      "title": "Hessian menu: Toggle constraint projection",
+      "title": "Toggle constraint projection",
       "short": "Toggle projecting to global constraints in move (M).",
       "what": "Toggles projecting to global constraints in move (M). The manual says to leave this alone.",
       "sources": [
@@ -18926,7 +18926,7 @@
       "id": "hessian_menu.ritz",
       "object": "hessian_menu.ritz",
       "workspace": "evolve",
-      "title": "Hessian menu: Ritz vector",
+      "title": "Move along a Ritz vector",
       "short": "Hessian menu Z, X: use a Ritz vector as the motion.",
       "what": "Fills the Hessian (1), run Ritz subspace iteration (Z) and pick one Ritz vector as the motion direction (X). Runs hessian_menu, answers its prompts and exits with 0.",
       "sources": [
@@ -18949,7 +18949,7 @@
       "id": "hessian_menu.selective_lanczos",
       "object": "hessian_menu.selective_lanczos",
       "workspace": "evolve",
-      "title": "Hessian menu: Selective Lanczos",
+      "title": "List selective Lanczos eigenvalues",
       "short": "Fill the Hessian (1), then Lanczos with selective reorthogonalization (R).",
       "what": "Fills the Hessian (1), then Lanczos with selective reorthogonalization (R). Runs hessian_menu, answers its prompts and exits with 0.",
       "sources": [
@@ -19367,7 +19367,7 @@
       "id": "mesh.pop_modes",
       "object": "mesh.pop_modes",
       "workspace": "evolve",
-      "title": "Pop selected edges a given way",
+      "title": "Pop edges a chosen way",
       "short": "Pop the selected elements a chosen way.",
       "what": "Performs a directed pop on the elements the generator names, instead of letting the engine choose: a triangle to an edge, an edge to a triangle, or a quadrilateral to the other quadrilateral.",
       "sources": [
@@ -19452,7 +19452,7 @@
       "id": "mesh.rebody",
       "object": "mesh.rebody",
       "workspace": "evolve",
-      "title": "Rebuild bodies (rebody)",
+      "title": "Rebuild bodies",
       "short": "Rebuild bodies from connected facets.",
       "what": "Rebuilds bodies across the whole model from connected facets, preserving original lineage. This is a whole-model operation, independent of the current selection.",
       "sources": [
@@ -19462,7 +19462,7 @@
       "command": "rebody",
       "manual": "commands.htm#rebody",
       "act": "trigger",
-      "how": "Sends `rebody`. On torus models inspect volume constants and adjust them when needed. Rebody does not request a redraw; use View > Open engine graphics to show the result.",
+      "how": "Sends `rebody`. On torus models inspect volume constants and adjust them when needed. Rebody does not request a redraw; use Open engine graphics prompt on the Display panel to show the result.",
       "when": "Use to repair or restructure the mesh.",
       "effects": [
         "mesh",
@@ -19557,7 +19557,7 @@
       "id": "mesh.vertex_merge",
       "object": "mesh.vertex_merge",
       "workspace": "evolve",
-      "title": "Merge two vertexs",
+      "title": "Merge two vertices",
       "short": "Join two confirmed selected elements.",
       "what": "Joins two confirmed selected elements. Vertices must not share an edge; edges must not share a facet.",
       "sources": [
@@ -19644,7 +19644,7 @@
       "id": "model.bare",
       "object": "model.bare",
       "workspace": "evolve",
-      "title": "Set bare flag",
+      "title": "Mark edges as bare",
       "short": "Mark vertices or edges as bare, to avoid warnings.",
       "what": "Marks vertices or edges as bare: not expected to have an adjacent facet (or edge, in the string model), which avoids warnings.",
       "sources": [
@@ -19791,7 +19791,7 @@
       "id": "model.body_volconst",
       "object": "model.body_volconst",
       "workspace": "evolve",
-      "title": "Set body volconst",
+      "title": "Set body volume constant",
       "short": "Set the constant the engine adds to a body's computed volume.",
       "what": "Sets the constant the engine adds to a body's computed volume. It exists for models whose facets do not enclose the whole body, and it changes the reported volume, not the surface.",
       "sources": [
@@ -20135,7 +20135,7 @@
       "id": "model.hit_partner",
       "object": "model.hit_partner",
       "workspace": "evolve",
-      "title": "Set hit_partner flag",
+      "title": "Mark vertices as having hit a partner",
       "short": "Mark vertices that hit their partner boundary.",
       "what": "Marks vertices as having hit their partner on a partner_hitting boundary, so their velocities are averaged.",
       "sources": [
@@ -20302,7 +20302,7 @@
       "id": "model.no_refine",
       "object": "model.no_refine",
       "workspace": "evolve",
-      "title": "Set no_refine flag",
+      "title": "Keep elements from refining",
       "short": "Keep edges or facets from being refined.",
       "what": "Keeps edges from being refined; facets pass the flag to edges refining creates inside them.",
       "sources": [
@@ -20325,7 +20325,7 @@
       "id": "model.nodisplay",
       "object": "model.nodisplay",
       "workspace": "evolve",
-      "title": "Set nodisplay flag",
+      "title": "Hide facets in graphics",
       "short": "Hide facets in graphics. no_display is the same flag.",
       "what": "Hides facets in graphics. no_display is the same flag.",
       "sources": [
@@ -20348,7 +20348,7 @@
       "id": "model.noncontent",
       "object": "model.noncontent",
       "workspace": "evolve",
-      "title": "Set noncontent flag",
+      "title": "Leave elements out of content",
       "short": "Leave elements out of volume or area calculations.",
       "what": "Leaves edges or facets out of body volume (soapfilm) or facet area (string) calculations. Not in everything_quantities mode (ERROR 2484).",
       "sources": [
@@ -20371,7 +20371,7 @@
       "id": "model.order",
       "object": "model.order",
       "workspace": "evolve",
-      "title": "Model order",
+      "title": "Change element order",
       "short": "Switch the surface between linear, quadratic and Lagrange elements.",
       "what": "Switches the surface between linear, quadratic and Lagrange elements.",
       "sources": [
@@ -20394,7 +20394,7 @@
       "id": "model.order_prompt",
       "object": "model.order_prompt",
       "workspace": "evolve",
-      "title": "Pick model type through M",
+      "title": "Choose element order by prompt",
       "short": "Choose the model type through the M command.",
       "what": "Runs the built-in M command and answer its model-type prompt: 1 linear, 2 quadratic, 3 to 9 Lagrange of that order.",
       "sources": [
@@ -20627,7 +20627,7 @@
       "id": "numeric.approx_curv",
       "object": "numeric.approx_curv",
       "workspace": "evolve",
-      "title": "Switch approx_curv off",
+      "title": "Turn off approximate curvature",
       "short": "Switch off approximate polyhedral curvature.",
       "what": "Switches off approximate polyhedral curvature. Switching it on is not offered: g then crashes this engine on many models.",
       "sources": [
@@ -20649,7 +20649,7 @@
       "id": "numeric.estimate",
       "object": "numeric.estimate",
       "workspace": "evolve",
-      "title": "estimate",
+      "title": "Estimate energy change each step",
       "short": "Print the estimated and actual energy change of each iteration.",
       "what": "Prints the estimated and actual energy change of each iteration.",
       "sources": [
@@ -20671,7 +20671,7 @@
       "id": "numeric.normal_motion",
       "object": "numeric.normal_motion",
       "workspace": "evolve",
-      "title": "normal_motion",
+      "title": "Move along surface normals only",
       "short": "Project vertex motion onto the surface normal.",
       "what": "Projects vertex motion onto the surface normal.",
       "sources": [
@@ -20693,7 +20693,7 @@
       "id": "numeric.old_area",
       "object": "numeric.old_area",
       "workspace": "evolve",
-      "title": "old_area",
+      "title": "Old string area normalization",
       "short": "Use the old effective area for area normalization of strings.",
       "what": "Uses the old effective area for area normalization of strings.",
       "sources": [
@@ -20715,7 +20715,7 @@
       "id": "numeric.post_project",
       "object": "numeric.post_project",
       "workspace": "evolve",
-      "title": "post_project",
+      "title": "Project to constraints after each step",
       "short": "Project to quantity constraints after each motion.",
       "what": "Projects to quantity constraints after each motion.",
       "sources": [
@@ -20737,7 +20737,7 @@
       "id": "output.break_after_warning",
       "object": "output.break_after_warning",
       "workspace": "evolve",
-      "title": "break_after_warning",
+      "title": "Stop at the first warning",
       "short": "Stop the running command after any warning.",
       "what": "Stops the running command and return to the prompt after any warning (as option -y).",
       "sources": [
@@ -20759,7 +20759,7 @@
       "id": "output.quiet",
       "object": "output.quiet",
       "workspace": "evolve",
-      "title": "quiet",
+      "title": "Hide command output",
       "short": "Suppress normal command output.",
       "what": "Suppresses normal command output.",
       "sources": [
@@ -20781,7 +20781,7 @@
       "id": "output.quietgo",
       "object": "output.quietgo",
       "workspace": "evolve",
-      "title": "quietgo",
+      "title": "Hide iteration lines",
       "short": "Suppress the per-iteration lines of g.",
       "what": "Suppresses the per-iteration lines of g.",
       "sources": [
@@ -20803,7 +20803,7 @@
       "id": "output.quietload",
       "object": "output.quietload",
       "workspace": "evolve",
-      "title": "quietload",
+      "title": "Hide output while loading",
       "short": "Suppress output while a datafile's read section runs.",
       "what": "Suppresses output while a datafile's read section runs.",
       "sources": [
@@ -20825,7 +20825,7 @@
       "id": "output.show_all_quantities",
       "object": "output.show_all_quantities",
       "workspace": "evolve",
-      "title": "show_all_quantities",
+      "title": "Show internal quantities",
       "short": "List default (internal) quantities too, as in Q.",
       "what": "Lists default (internal) quantities too, as in Q.",
       "sources": [
@@ -20847,7 +20847,7 @@
       "id": "output.verbose",
       "object": "output.verbose",
       "workspace": "evolve",
-      "title": "verbose",
+      "title": "Extra progress messages",
       "short": "Print extra progress messages.",
       "what": "Prints extra progress messages.",
       "sources": [
@@ -20891,7 +20891,7 @@
       "id": "parallel.parallel_exec",
       "object": "parallel.parallel_exec",
       "workspace": "evolve",
-      "title": "Execute on all tasks",
+      "title": "Run command on all tasks",
       "short": "Run a command string on all MPI tasks.",
       "what": "Runs a command string on all MPI tasks; without MPI it runs on task 0, the only task.",
       "sources": [
@@ -20919,7 +20919,7 @@
       "id": "parallel.repartition",
       "object": "parallel.repartition",
       "workspace": "evolve",
-      "title": "Repartition MPI tasks",
+      "title": "Redistribute elements among MPI tasks",
       "short": "MPI build only: move elements between tasks to rebalance them.",
       "what": "MPI build only: move elements between tasks to rebalance them.",
       "sources": [
@@ -20941,7 +20941,7 @@
       "id": "parallel.task_exec",
       "object": "parallel.task_exec",
       "workspace": "evolve",
-      "title": "Execute on task 0",
+      "title": "Run command on task 0",
       "short": "Run a command string on MPI task 0.",
       "what": "Runs a command string on one MPI task; this build has only task 0 (3169 for any other).",
       "sources": [
@@ -21035,7 +21035,7 @@
       "id": "platform.debug",
       "object": "platform.debug",
       "workspace": "evolve",
-      "title": "Parser trace (debug)",
+      "title": "Trace the command parser",
       "short": "Developer: print the YACC parse trace of every command. Very verbose.",
       "what": "Developer: print the YACC parse trace of every command. Very verbose.",
       "sources": [
@@ -21057,7 +21057,7 @@
       "id": "platform.itdebug",
       "object": "platform.itdebug",
       "workspace": "evolve",
-      "title": "Iteration debugging",
+      "title": "Trace iterations",
       "short": "Developer: print debugging information during g.",
       "what": "Developer: print debugging information during g.",
       "sources": [
@@ -21101,7 +21101,7 @@
       "id": "platform.memdebug",
       "object": "platform.memdebug",
       "workspace": "evolve",
-      "title": "Memory debugging",
+      "title": "Trace memory use",
       "short": "Developer: report memory usage.",
       "what": "Developer: memory usage statistics in c, and allocation messages on some systems.",
       "sources": [
@@ -21123,7 +21123,7 @@
       "id": "platform.mpi_debug",
       "object": "platform.mpi_debug",
       "workspace": "evolve",
-      "title": "MPI debugging",
+      "title": "Trace MPI tasks",
       "short": "MPI build only: debugging messages of the MPI tasks.",
       "what": "MPI build only: debugging messages of the MPI tasks.",
       "sources": [
@@ -21145,7 +21145,7 @@
       "id": "program.exec",
       "object": "program.exec",
       "workspace": "evolve",
-      "title": "Execute command string",
+      "title": "Run command text",
       "short": "Run a command given as a string, through the interpreter (exec).",
       "what": "Runs a command given as a string, through the interpreter (exec).",
       "sources": [
@@ -21173,7 +21173,7 @@
       "id": "program.exec_sprintf",
       "object": "program.exec_sprintf",
       "workspace": "evolve",
-      "title": "Execute built command string",
+      "title": "Run formatted command text",
       "short": "Build the command with sprintf and run it (exec sprintf format, arguments).",
       "what": "Builds the command with sprintf and run it (exec sprintf format, arguments).",
       "sources": [
@@ -21195,7 +21195,7 @@
       "id": "program.subcommand",
       "object": "program.subcommand",
       "workspace": "evolve",
-      "title": "Start subcommand interpreter",
+      "title": "Start a nested command prompt",
       "short": "Open a nested command prompt (Subcommand:).",
       "what": "Opens a nested command prompt (Subcommand:). Answer it in the console; q, quit or exit returns.",
       "sources": [
@@ -22782,7 +22782,7 @@
       "id": "design.checks",
       "object": "design.checks",
       "workspace": "design",
-      "title": "Checks",
+      "title": "Design checks",
       "short": "List design health checks; errors block Generate.",
       "what": "Opens the Checks list of design health checks. It is recomputed after every edit, and the status chip shows the error and warning counts.",
       "sources": [
@@ -23285,7 +23285,7 @@
       "id": "design.create_0",
       "object": "design.create_0",
       "workspace": "design",
-      "title": "Create Box",
+      "title": "Create box",
       "short": "Create a box from its width, depth and height.",
       "what": "Inserts a Box feature. Its role (liquid by default) and fluid can be chosen in the dialog.",
       "sources": [
@@ -23327,7 +23327,7 @@
       "id": "design.create_1",
       "object": "design.create_1",
       "workspace": "design",
-      "title": "Create Cylinder",
+      "title": "Create cylinder",
       "short": "Create a cylinder from its radius and height.",
       "what": "Inserts a Cylinder feature. Its role and fluid can be chosen in the dialog; Properties adds inner_radius and top_shift_x/y for annular or skewed shapes.",
       "sources": [
@@ -23363,7 +23363,7 @@
       "id": "design.create_10",
       "object": "design.create_10",
       "workspace": "design",
-      "title": "Create Revolve",
+      "title": "Revolve",
       "short": "Revolve a closed sketch profile about an axis.",
       "what": "Turns a finished closed sketch profile about an axis through an angle in (0, 360] degrees. Partial revolutions have end caps.",
       "sources": [
@@ -23404,7 +23404,7 @@
       "id": "design.create_2",
       "object": "design.create_2",
       "workspace": "design",
-      "title": "Create Sphere",
+      "title": "Create sphere",
       "short": "Create a sphere from its radius.",
       "what": "Inserts a Sphere feature, for example a free drop or a gas bubble. Its role and fluid can be chosen in the dialog.",
       "sources": [
@@ -23434,7 +23434,7 @@
       "id": "design.create_3",
       "object": "design.create_3",
       "workspace": "design",
-      "title": "Create Spherical cap",
+      "title": "Create spherical cap",
       "short": "Create a spherical cap from its radius and contact angle.",
       "what": "Inserts a Spherical cap feature, such as a sessile drop whose initial cap already has the requested angle. Properties adds support_radius for a curved base.",
       "sources": [
@@ -23470,7 +23470,7 @@
       "id": "design.create_4",
       "object": "design.create_4",
       "workspace": "design",
-      "title": "Create Plate",
+      "title": "Create plate",
       "short": "Create a flat plate wall from its width, depth and thickness.",
       "what": "Inserts a Plate feature with the Wall role. A plate can also be made an obstacle or a baffle.",
       "sources": [
@@ -23512,7 +23512,7 @@
       "id": "design.create_5",
       "object": "design.create_5",
       "workspace": "design",
-      "title": "Create Rod",
+      "title": "Create rod",
       "short": "Create a rod from its radius and height.",
       "what": "Inserts a Rod feature, for example the rod whose flat end a liquid bridge wets.",
       "sources": [
@@ -23548,7 +23548,7 @@
       "id": "design.create_6",
       "object": "design.create_6",
       "workspace": "design",
-      "title": "Create Ring",
+      "title": "Create ring",
       "short": "Create a ring that pins a contact line, from its radius.",
       "what": "Inserts a Ring feature with the Pinned edge role. Pinned rings use circle boundaries with fixed vertices and edges; the missing disk's volume and gravity are kept as constants.",
       "sources": [
@@ -23579,7 +23579,7 @@
       "id": "design.create_7",
       "object": "design.create_7",
       "workspace": "design",
-      "title": "Create Cylindrical tank",
+      "title": "Create cylindrical tank",
       "short": "Create a cylindrical tank wall: radius, height, wall thickness.",
       "what": "Inserts a Cylindrical tank feature with the Wall role. Fill tank then puts liquid in it.",
       "sources": [
@@ -23621,7 +23621,7 @@
       "id": "design.create_8",
       "object": "design.create_8",
       "workspace": "design",
-      "title": "Create Box tank",
+      "title": "Create box tank",
       "short": "Create a box tank wall: width, depth, height, wall thickness.",
       "what": "Inserts a Box tank feature with the Wall role. Fill tank then puts liquid in it.",
       "sources": [
@@ -23670,7 +23670,7 @@
       "id": "design.create_9",
       "object": "design.create_9",
       "workspace": "design",
-      "title": "Create Extrude",
+      "title": "Extrude",
       "short": "Extrude a closed sketch profile into a solid or a Tube wall.",
       "what": "Sweeps a finished closed sketch profile by a distance, optionally symmetric. Result Tube wall makes a capillary channel with the liquid inside. Operation New, Join, Cut or Intersect combines it with other bodies.",
       "sources": [
@@ -23714,7 +23714,7 @@
       "id": "design.create_domed_tank",
       "object": "design.create_domed_tank",
       "workspace": "design",
-      "title": "Create Domed tank",
+      "title": "Create domed tank",
       "short": "Create a domed tank wall: radius, length, dome aspects, wall.",
       "what": "Inserts a Domed tank feature with the Wall role: a cylinder with a dome at each end.",
       "sources": [
@@ -25642,7 +25642,7 @@
       "id": "design.deviation",
       "object": "design.deviation",
       "workspace": "design",
-      "title": "Deviation",
+      "title": "Measure deviation",
       "short": "Colour a reference by its distance from the converted wall.",
       "what": "Compares the selected reference with the wall converted from it. It colours the reference by distance and reports the largest and RMS deviation and the two cavity volumes.",
       "sources": [
@@ -30516,7 +30516,7 @@
       "id": "design.save_as",
       "object": "design.save_as",
       "workspace": "design",
-      "title": "Save design As",
+      "title": "Save design as",
       "short": "Save the design under a new file name.",
       "what": "Saves the design to a new .fe or .evfd file and makes that the design's file.",
       "sources": [
@@ -30643,7 +30643,7 @@
       "id": "design.show_regime",
       "object": "design.show_regime",
       "workspace": "design",
-      "title": "Map",
+      "title": "Regime map results",
       "short": "Show the regime map, E-V branches and existence table.",
       "what": "Shows the regime map results: V* against contact angle with existence bands or least-energy regions, the E-V branches at the selected angle, the existence table and a point inspector.",
       "sources": [
@@ -30665,7 +30665,7 @@
       "id": "design.show_results",
       "object": "design.show_results",
       "workspace": "design",
-      "title": "Results",
+      "title": "Show results",
       "short": "Open Results: contact angles, pressures, volumes and forces.",
       "what": "Opens the Results dock. After Apply and Solve, Update report measures contact angles and height and fills tables with pressure, volumes, wetted areas, contact lengths and forces.",
       "sources": [
@@ -31919,7 +31919,7 @@
       "id": "design.sketch_tool_project",
       "object": "design.sketch_tool_project",
       "workspace": "design",
-      "title": "Project",
+      "title": "Project face edges",
       "short": "Project the edges of a picked design face into the sketch as fixed geometry.",
       "what": "Projects the edges of a picked design face into the sketch as fixed geometry.",
       "sources": [
@@ -32183,7 +32183,7 @@
       "id": "design.study_run_regime",
       "object": "design.study_run_regime",
       "workspace": "design",
-      "title": "Run map",
+      "title": "Run regime map",
       "short": "Run the regime map stage on private worker engines.",
       "what": "Runs the current regime map stage. Existence continues each branch from its seed in both directions; Energy reads the complete existence output and writes winners.csv.",
       "sources": [
@@ -32327,7 +32327,7 @@
       "id": "design.topology",
       "object": "design.topology",
       "workspace": "design",
-      "title": "Topology",
+      "title": "Topology check",
       "short": "Open Results at the topology and volume moment cards.",
       "what": "Opens the Results dock, where Topology gives an advisory voxel estimate and Volume moments shows recorded engine body volumes and named integral quantities.",
       "sources": [
@@ -35673,7 +35673,7 @@
       "id": "stability.convergence",
       "object": "stability.convergence",
       "workspace": "design",
-      "title": "Convergence",
+      "title": "Convergence monitor",
       "short": "Plot relative energy change per relax step, like a residual plot.",
       "what": "Opens the Convergence monitor: relative energy change per relax step on a log scale, the normal residual where the output has it, and a line at the tolerance.",
       "sources": [
@@ -35694,7 +35694,7 @@
       "id": "stability.modes",
       "object": "stability.modes",
       "workspace": "design",
-      "title": "Modes",
+      "title": "Show mode shapes",
       "short": "Show a Hessian eigenvector as a displacement of the surface.",
       "what": "Moves the surface along one Hessian eigenvector by a chosen amplitude and colours facets by normal displacement, blue inward and red outward.",
       "sources": [
@@ -35714,7 +35714,7 @@
       "id": "stability.perturb",
       "object": "stability.perturb",
       "workspace": "design",
-      "title": "Perturb",
+      "title": "Perturb along a mode",
       "short": "Push along a mode both ways and relax: does the surface come back?",
       "what": "Moves along a mode by plus and minus an amplitude, relaxes each side with g, and reports each side's energy change and distance.",
       "sources": [
@@ -39539,7 +39539,7 @@
         "gui/tutorial/player.cpp:tutorialDock",
         "gui/user-guide.html#tutorials"
       ],
-      "how": "Window > Tutorial panel shows it. Every control of the window stays usable. Nothing is sent to the engine.",
+      "how": "Window > Panels > Tutorial panel shows it. Every control of the window stays usable. Nothing is sent to the engine.",
       "effects": [
         "none"
       ],

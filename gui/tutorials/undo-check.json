@@ -117,7 +117,7 @@
       "text": "A checkpoint is different: it is a file that you choose to save. In the Checkpoints panel, type refined in Label and choose Create checkpoint.",
       "hints": [
         "The panel rail in Evolve opens the Checkpoints panel.",
-        "File > Create checkpoint does the same."
+        "File > Workspace and checkpoints > Create checkpoint does the same."
       ],
       "manual": {
         "page": "commands.htm#dump",

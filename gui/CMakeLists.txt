@@ -6,7 +6,7 @@ if (WIN32 AND NOT (CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND
   message(FATAL_ERROR "The phase-03 Windows GUI kit is Qt 6.8.3 / MinGW-w64 GCC 13.1.0")
 endif ()
 add_executable(evolver-gui WIN32 main.cpp verificationroutes.cpp install.cpp shell.cpp viewport.cpp camera.cpp snapshot.cpp detailregion.cpp
-  workflow.cpp actions.cpp actionform.cpp actionshell.cpp constraintview.cpp
+  workflow.cpp actions.cpp menulayout.cpp menuorganizer.cpp actionform.cpp actionshell.cpp constraintview.cpp
   selection.cpp inspector.cpp evolution.cpp mesh.cpp model.cpp analysis.cpp
   display.cpp files.cpp checkpoints.cpp startup.cpp session.cpp sessionfiles.cpp externalio.cpp
   authoring/modeldocument.cpp authoring/sourceimport.cpp authoring/validation.cpp
@@ -85,7 +85,7 @@ target_sources(evolver-gui-unit PRIVATE fluid/fluiddesign.cpp
   authoring/modeldocument.cpp authoring/expression.cpp authoring/methodcatalog.cpp authoring/symmetrycatalog.cpp)
 target_sources(evolver-gui-unit PRIVATE authoring/programdocument.cpp authoring/programsource.cpp authoring/sourceimport.cpp
   tests/test_programoperands.cpp)
-target_sources(evolver-gui-unit PRIVATE actions.cpp)
+target_sources(evolver-gui-unit PRIVATE actions.cpp menulayout.cpp tests/test_menulayout.cpp)
 target_sources(evolver-gui-unit PRIVATE install.cpp selection.cpp)
 set(fluid_calculations
   fluid/units.cpp fluid/oracles.cpp fluid/evaluator.cpp fluid/poly.cpp fluid/wallfields.cpp)
@@ -158,7 +158,7 @@ target_sources(evolver-gui PRIVATE fluid/sketchcontroller.cpp fluid/sketchpick.c
 target_sources(evolver-gui PRIVATE fluid/sketchpalette.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/sketchcontroller.cpp fluid/sketchpick.cpp fluid/sketchshapes.cpp fluid/sketchdimension.cpp fluid/sketchselect.cpp fluid/sketchannotate.cpp)
 target_sources(evolver-gui PRIVATE verify_sketch.cpp)
-target_sources(evolver-gui PRIVATE verifycapture.cpp verify_designlayout.cpp verify_visualfixes.cpp verify_designstart.cpp verify_settings.cpp)
+target_sources(evolver-gui PRIVATE verifycapture.cpp verify_designlayout.cpp verify_visualfixes.cpp verify_designstart.cpp verify_settings.cpp verify_menus.cpp)
 target_sources(evolver-gui PRIVATE verify_evolvestart.cpp about.cpp verify_about.cpp)
 target_sources(evolver-gui PRIVATE verify_viewportimage.cpp)
 target_sources(evolver-gui PRIVATE verify_evolvehistory.cpp)
@@ -436,7 +436,7 @@ target_sources(evolver-gui-unit PRIVATE fluid/fieldlabels.cpp tests/test_fieldla
 qt6_wrap_cpp(EVOLVER_MCP_MOC mcp/mcpserver.h mcp/workspace.h)
 add_custom_target(evolver-mcp-metaobjects DEPENDS ${EVOLVER_MCP_MOC})
 set(EVOLVER_MCP_SOURCES mcp/version.cpp mcp/jsonrpc.cpp mcp/toolregistry.cpp mcp/tools_catalog.cpp mcp/schema.cpp mcp/mcpserver.cpp mcp/policy.cpp mcp/headlessworkspace.cpp mcp/enginepool.cpp mcp/stdiotransport.cpp mcp/sessions.cpp mcp/tools_core.cpp mcp/tools_actions.cpp mcp/designops.cpp ${EVOLVER_MCP_MOC})
-set(EVOLVER_MCP_HEADLESS_SOURCES engine.cpp install.cpp protocol/protocol.c protocol/vendor/cJSON.c fluid/fluiddesign.cpp fluid/sketch.cpp fluid/evaluator.cpp fluid/units.cpp fluid/datafiledoc.cpp fluid/geometry.cpp fluid/booleans.cpp fluid/featuremods.cpp fluid/profiles.cpp fluid/revolvedprofile.cpp fluid/containment.cpp fluid/tankvolume.cpp fluid/sketchgeom.cpp fluid/sketchsolver.cpp fluid/spline.cpp fluid/historymodel.cpp fluid/constraintrole.cpp authoring/modeldocument.cpp authoring/expression.cpp authoring/methodcatalog.cpp authoring/symmetrycatalog.cpp authoring/programdocument.cpp authoring/programsource.cpp actions.cpp selection.cpp)
+set(EVOLVER_MCP_HEADLESS_SOURCES engine.cpp install.cpp protocol/protocol.c protocol/vendor/cJSON.c fluid/fluiddesign.cpp fluid/sketch.cpp fluid/evaluator.cpp fluid/units.cpp fluid/datafiledoc.cpp fluid/geometry.cpp fluid/booleans.cpp fluid/featuremods.cpp fluid/profiles.cpp fluid/revolvedprofile.cpp fluid/containment.cpp fluid/tankvolume.cpp fluid/sketchgeom.cpp fluid/sketchsolver.cpp fluid/spline.cpp fluid/historymodel.cpp fluid/constraintrole.cpp authoring/modeldocument.cpp authoring/expression.cpp authoring/methodcatalog.cpp authoring/symmetrycatalog.cpp authoring/programdocument.cpp authoring/programsource.cpp actions.cpp menulayout.cpp selection.cpp)
 list(APPEND EVOLVER_MCP_HEADLESS_SOURCES fluid/wallrepresentation.cpp fluid/chebfit.cpp fluid/poly.cpp)
 list(APPEND EVOLVER_MCP_SOURCES mcp/tools_design.cpp)
 list(APPEND EVOLVER_MCP_SOURCES mcp/tools_study.cpp)

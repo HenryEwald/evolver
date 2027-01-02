@@ -64,7 +64,7 @@ Spec startup(const QString &key,Type type,const QVariant &defaultValue,const QSt
     Spec s;
     s.key=key;s.scope=Scope::EngineStartup;s.category="startup";s.type=type;s.defaultValue=defaultValue;
     s.title=title;s.summary=summary;s.icon="power";s.controls={control};
-    s.pages={QStringLiteral("File › Startup options")};
+    s.pages={QStringLiteral("Window › Engine › Startup options")};
     s.exportable=type!=Type::Path;    // a command file path is machine-local
     return s;
 }
@@ -149,13 +149,13 @@ QList<Spec> build()
           "Element shrink a new window starts with.","box",{display},"remembered new window");
     s.minimum=0;s.maximum=0.3;s.step=0.05;list<<s;
     s=app("viewport/mousePreset","viewport",Type::Choice,"evolver","Mouse preset",
-          "Which buttons orbit, pan and zoom.","mouse",{QStringLiteral("View › Mouse preset")},
+          "Which buttons orbit, pan and zoom.","mouse",{QStringLiteral("View › Camera › Mouse preset")},
           "navigation orbit pan zoom fusion ansys");
     s.choices=choices({{"evolver","Evolver"},{"fusion","Fusion 360"},{"ansys","Ansys"}});
     s.preview=Preview::MouseMap;list<<s;
     list<<app("viewport/animateViews","viewport",Type::Bool,true,"Animate view changes",
               "Standard views and Fit move smoothly instead of jumping.","move-3d",
-              {QStringLiteral("View › Navigation")});
+              {QStringLiteral("View › Camera")});
     list<<app("viewport/hudCollapsed","viewport",Type::Bool,false,"Collapse viewport controls",
               "Start with the viewport HUD folded.","chevron-down",{QStringLiteral("viewport HUD")});
 
