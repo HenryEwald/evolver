@@ -1,4 +1,4 @@
-Menu bar reorganization (D-314), 2027-01-01, branch claude/menu-reorg on a91e36f7, uncommitted.
+Menu bar reorganization (D-315), 2027-01-01, branch claude/menu-reorg on a91e36f7, uncommitted.
 Engine: 2.70a from build-native-270. Runner: planning/gui/validation/regressions.ps1, windows off the desktop.
 
 Routes, last result of each:

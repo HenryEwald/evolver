@@ -7020,7 +7020,7 @@ uniform_knot_energy selects whole curves because the charge at each vertex
 depends on the lengths of all incident edges. A partial curve gives error
 5937 before evaluation. Disconnected unselected curves contribute nothing.
 
-## D-314 - One table lays out the menu bar (2027-01-01)
+## D-315 - One table lays out the menu bar (2027-01-01)
 
 The registry appended every action to the menu of its group, so File, View and Model ran past the bottom of the screen.
 `gui/menulayout.cpp` now holds one table of every menu: its entries in order, its submenus with their names, and an icon
