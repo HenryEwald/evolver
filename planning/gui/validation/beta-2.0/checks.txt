@@ -1,0 +1,25 @@
+2027-01-01 Windows Beta 2.0, v2.0-beta.1, commit 33654456, D-317
+build-gui (Qt 6.8.3, MinGW 13.1.0) and build-native (TDM-GCC 10.3), Release,
+clean worktree, stage.ps1 -NoCad. Engine and CLI sources equal Beta 1.5.
+CLI smoke PASS 6 -> 4.90465376265612.
+Unit suites, one process each, 10 at a time: 526 suites, 19254 checks, 0 failed.
+20270101-224800-455d1558, 43 window routes, 8 at a time: 41 PASS, 2 FAIL.
+  ide-port-chrome 188/189, the known FIX-754.
+  manual-browser 34/36, Select example on CRLF pages, FIX-756. Fixed.
+20270101-225631-3e1a45a9 after the fix: manual-browser 36/36, about 16/16,
+github 31/31, updates 37/37, state 37/37. The other routes and the unit suites
+ran on the build before that two-line change to the manual reader.
+safety-check.ps1 stage 18/18, selftest 9/9, lifecycle 13/13. Layout and
+consistency passed.
+Staged package PASS 26/26 and manual-browser 36/36 with Windows-only PATH and
+no EVOLVERPATH. Manifest PASS 230/230.
+Both assets downloaded from the draft equal the local build. Published digests
+match.
+  installer 43839480 bytes
+  f8294a2ea90bfdb93b4ee56c14b8bdee79282c376b1c2433035ebdbcec7ac6af
+  update package 56944441 bytes
+  3ebd371495be8a5e2aeb49c631259cfbc1a21bf25cc28b2d12362655c7f7f767
+Not run: shell and the other routes that take keyboard focus (shell ran for
+Beta 1.5), selftest.ps1, clean-machine installation and removal, installing
+over Beta 1.5, an update from a published release, code signing.
+Beta 1.3 to 1.5 do not offer this release. They need the installer once.

@@ -2,18 +2,20 @@
 
 How to stage and build is in `../../gui/README.md` ("Windows package").
 
-Last package: 2027-01-01, `main` at 56055f3e, for the prerelease
-[v2.70a-beta.5](https://github.com/HenryEwald/evolver/releases/tag/v2.70a-beta.5).
+Last package: 2027-01-01, `main` at 33654456, for the prerelease
+[v2.0-beta.1](https://github.com/HenryEwald/evolver/releases/tag/v2.0-beta.1).
 The SHA-256 hashes apply to this build only.
 
-- installer `1c9035e664049d891401624d2bc2064d8b49ebaf449ec802002b72e1a4304da7`
-- GUI `8a30b2834400053dcbecc93fc609710cbc1add9cb9bfb6cbbca6219b99c0ed32`
-- engine `f5ced7bf1fab3d383c21cfbd82f1061ed6f89579636b92f41368419ce9f8f781`
-- CLI `6bdd78fd3282efc97207a8d75bc9c9bd37d555fbb5dfe924c912150b0675e136`
+- installer `f8294a2ea90bfdb93b4ee56c14b8bdee79282c376b1c2433035ebdbcec7ac6af`
+- update package `3ebd371495be8a5e2aeb49c631259cfbc1a21bf25cc28b2d12362655c7f7f767`
+- GUI `7acf204ab20106e7411487867d312c36c26d3043f0bb5ae43ec6bc5444293159`
+- engine `b5c5cb1c6c33e8fad51f0059aba2309ef3a7e28fbd1b9a2ad0365741854a108c`
+- CLI `71c22d0d2fb5781e1216f3497e93b70c1b81620dfc1673b0c5f9712cfd0e5fd4`
 
-The downloaded installer matched the local build. All 214 staged files matched
-the manifest. The CLI smoke test, 295 selected GUI checks and 26 staged package
-checks passed. See [the checks](../../planning/gui/validation/beta-1.5/checks.txt).
+The downloaded installer and update package matched the local build. All 230
+staged files matched the manifest. The CLI smoke test, 526 unit suites and 26
+staged package checks passed, and 42 of 43 selected GUI routes (FIX-754 is
+open). See [the checks](../../planning/gui/validation/beta-2.0/checks.txt).
 
 `stage.ps1` also writes `SurfaceEvolver-<VERSION>-win64-update.evup`, which
 installed copies from D-314 on download to update themselves. Upload it beside
