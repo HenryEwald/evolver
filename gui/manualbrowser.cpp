@@ -65,6 +65,8 @@ public:
         const auto data=file.readAll();
         if(image) return data;
         auto html=data.isValidUtf8()?QString::fromUtf8(data):QString::fromLatin1(data);
+        // Windows checkouts and packages carry CRLF pages. Qt would read each line end in <pre> as two.
+        html.replace("\r\n","\n");
         // In a package the guide and doc/ are siblings.
         if(file.fileName()==guide && QFileInfo(guide).absolutePath()==QFileInfo(root).absolutePath())
             html.replace("href=\"../doc/","href=\"doc/");

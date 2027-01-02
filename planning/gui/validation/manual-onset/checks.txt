@@ -1,0 +1,78 @@
+2027-01-01 D-311. Volume, pressure and stability. Shared checkout 103e3c94
+plus local work. Stop and unrelated ledger entries excluded. Raw files in
+build-gui-main/manual-onset. Examples remain plain text.
+
+CLI 2.70a build-native-270/bin/evolver.exe, fe/catbody.fe.
+Legacy section 14 through ritz(0,5) gave five WARNING 1055 messages and
+8.881025037203129 instead of 0.398411128930840. Replaced that unreliable
+sequence with continuation from gogo. No engine changes.
+
+verify.py read doc/onset.htm pre blocks and compared area, residuals,
+pressure, eigenvalues and counts to match.log and branch.log. Source and
+staged replays each matched 93 and 182 records exactly, no warnings.
+Checked 34 link, illustration and Learn targets against each tree.
+
+gogo, adjust, linear_metric. Volume 1.01009956018691, residual 4.44e-16,
+pressure -3.56e-16 (both below 1e-10). Area 6.99949416218257 before and
+after unset body target. Fixed volume 0/0/719, lowest 1.608838220450822.
+Free volume 1/0/719, lowest -6.4090198578175.
+
+Fresh gogo, linear_metric. Five Hessian steps per target, ritz(0,3) under
+volume control, then at the same pressure, restore target. 1536 facets.
+Max absolute volume residual 2.23e-16 or less. Fixed counts 0/0/719.
+Pressure-controlled counts 1/0/719 through 1.72, then 0/0/720.
+At 1.72 the negative value was second in the Ritz output.
+chart.py plotted the final seven points from the CLI output.
+ V       pressure       fixed V mode     fixed pressure mode
+1.10    -0.15296484      1.524304         -4.476852
+1.20    -0.25540571      1.571640         -3.306355
+1.30    -0.32539066      1.689069         -2.476258
+1.40    -0.37462289      1.855848         -1.800570
+1.50    -0.40811293      2.064189         -1.203793
+1.60    -0.42836220      2.310488         -0.647897
+1.70    -0.43668684      2.592669         -0.111308
+1.72    -0.43698945      2.653265         -0.005038
+1.73    -0.43697351      2.684072          0.048033
+1.80    -0.43376726      2.909062          0.419008
+1.90    -0.41990948      3.257778          0.950696
+Discrete bracket only. No continuum threshold claimed.
+
+resolution.py and rescheck.py. Same block from 1.10 to 1.70 by 0.05,
+then 1.705 to 1.75 by 0.005. Fresh gogo each time, insert r after gogo
+for the second mesh. Source and staged CLI matched 362 records per mesh.
+All 46 absolute volume residuals and changes in area on the last Newton
+step were below 1e-10. Pressure-controlled counts and near-zero modes
+ facets  target   negative  mode
+   1536  1.720       1      -0.00449734424
+   1536  1.725       0      +0.02203694655
+   6144  1.710       1      -0.02165534359
+   6144  1.715       0      +0.00497857479
+   6144  1.720       0      +0.03160263236
+
+build-gui-main Qt 6.8.3 MinGW 13.1.0 GUI and unit targets built.
+regressions.ps1 -Parallel 1 with build-native-270 engine
+RUN 20270101-223938-763b8d08 manual-browser PASS 36/36 5s exit=0
+First index timing overlapped another build and was excluded.
+stage.ps1 -GuiBuild build-gui-main -EngineBuild build-native-270 -NoCad
+-Out build-gui-main/manual-onset/final. Direct PowerShell redirection stopped
+on the windeployqt translation warning. Running via powershell -File
+completed with warnings about translations, DX compiler and runtime lookup.
+Windows-only PATH, EVOLVERPATH cleared. Staged --verify-manual-browser
+36 PASS and --verify-package 26 PASS, exits 0. Reviewed offline onset.png.
+Existing per-user installation guard previously blocked selftest.ps1.
+No install, uninstall, clean-machine test or full suite.
+installer sha256 346314178294d89d9d4a9967963fbd036ac81241e1c8351537af99b6929adc22
+update package sha256 0e3b1420d55c2d9efb79518a45dd331a85185f851e96051954ec675ecebf2c45
+gui sha256 876ae6a8db369eb8758bd470ec645d0c3c4b2c50e5aee79af4e48b62f5917f2e
+engine sha256 f5ced7bf1fab3d383c21cfbd82f1061ed6f89579636b92f41368419ce9f8f781
+cli sha256 6bdd78fd3282efc97207a8d75bc9c9bd37d555fbb5dfe924c912150b0675e136
+
+After concurrent compilation cleared, isolated manualindex PASS 22/22
+1358 topics 162 ms, slowest step 24 ms. Serial Learn walk with
+EVOLVER_WALK_ONLY=eigenmodes,pendant
+RUN 20270101-224528-79a045c6 learn-walk-first PASS 164/164 43s exit=0
+git diff --check and layout passed. STATUS length warning (264 lines).
+Direct close redirection stopped on a Git line-ending warning. Retried
+session-close.ps1 via powershell -File, exit 0. 649 ledger entries,
+213 declared routes, 0 route errors. Unassigned issue warnings remain.
+Previous Unknown class FIX-751 did not recur. No ledger edits here.

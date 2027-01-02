@@ -10196,3 +10196,19 @@ renumbered here. The checks.txt of D-279 cites the first as FIX-178. -->
 - Session: Claude Code, 2027-01-01 (model entrance)
 - Triage: the answer names the menu place instead of Design. Cause not confirmed.
 - Status: open
+
+### FIX-756: Select example fails on manual pages with Windows line endings
+
+- Date: 2027-01-01
+- Build: clean checkout for Beta 2.0 (D-317)
+- Kind: broken
+- Class: application
+- Origin: existing
+- Tried: route `manual-browser` on a clean Windows checkout, whose manual pages have CRLF line endings.
+- Observed: 34/36; Select example does not select exactly the one command block.
+- Expected: all checks pass, as with LF pages.
+- Evidence: planning/gui/validation/beta-2.0/checks.txt.
+- Workaround: select the lines by hand.
+- Session: Claude Code, 2027-01-01 (Beta 2.0 release)
+- Triage: Qt read the CR and the LF in preformatted text as separate line ends. The reader now normalizes them when it loads a page.
+- Status: fixed

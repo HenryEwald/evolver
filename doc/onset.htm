@@ -57,6 +57,14 @@ unset body pressure
 set body target 1.1</pre>
 <p>Check that the last Newton areas agree and the printed volume error is below 10<sup>&minus;10</sup> in magnitude. The first <a href="commands.htm#ritz">Ritz</a> count stays at 0 / 0 / 719. The second changes from 1 / 0 / 719 to 0 / 0 / 720. Read all three values near zero. At 1.72 the negative value printed <b>second</b>. The count covers the full matrix even when the few reported values miss a mode.</p>
 <p><b>Report a bracket.</b> On this 1536-facet mesh the sign changes between 1.72 and 1.73. To narrow it, repeat from the last settled state with an intermediate target. If Newton steps jump to a different shape, restore the earlier state and shorten the step. Repeat on a finer mesh before assigning physical significance to extra digits.</p>
+<h2 id="mesh-shift">Does a smaller step buy another digit?</h2>
+<p>Try two fresh runs. First use <code>gogo</code> as before. For the second, insert one <code>r</code> between <code>gogo</code> and <code>linear_metric</code>. In both runs use the same block above, starting at 1.10 and stepping by 0.05 through 1.70, then by 0.005 through 1.75. Enter each target as a decimal. Compare the fixed-pressure mode at the last negative and first positive samples.</p>
+<table width="97%" cellpadding="6" cellspacing="2">
+<tr bgcolor="#dce8f1"><th>Facets</th><th>Last negative</th><th>First positive</th></tr>
+<tr bgcolor="#e4edf4"><td>1536</td><td>1.720 (&minus;0.004497)</td><td>1.725 (+0.022037)</td></tr>
+<tr bgcolor="#e0efea"><td>6144</td><td>1.710 (&minus;0.021655)</td><td>1.715 (+0.004979)</td></tr>
+</table>
+<p>At 1.720 even the <b>sign</b> depends on resolution. The finer mesh gives +0.031603. Smaller steps narrow each bracket, but the brackets do not overlap. Keep the mesh and step sequence with your result. Normal Newton moves can leave different vertex distributions after different step sequences. Compare <a href="eigentut.htm#eigenvalue accuracy">eigenvalue accuracy</a> before extrapolating.</p>
 <h2 id="drop-limit">Try a different limit in Learn</h2>
 <p>Open <b>Hanging drop and when it falls</b>. At <b>A little more load</b>, compare the lowest eigenvalue at Bond number 3.1 with your settled result at 3. Return to <b>Classify point</b> after each solve. Which run is closer to zero?</p>
 <p>At <b>Go past the limit</b>, observe the shape at 3.5. The settled minimum at 3.1 and runaway at 3.5 give a working bracket. An early failure at 3 was followed by a successful solve there. A failed solve alone cannot locate a limit. Here you observe a runaway, whereas the ring experiment follows equilibria on both sides of a sign change.</p>
